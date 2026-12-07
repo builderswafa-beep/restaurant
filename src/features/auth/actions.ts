@@ -60,7 +60,13 @@ export async function signUpAction(input: SignUpInput): Promise<ActionResult<{ n
     if (error.code === "weak_password") return fail("Choose a stronger password.");
     // Supabase's built-in email service only sends to members of the Supabase team and
     // only a few emails an hour; production needs custom SMTP (DEPLOYMENT.md §3).
-    if (error.code === "email_address_not_authorized" || error.code === "over_email_send_rate_limit") {
+    // "Error sending confirmation email" (unexpected_failure, 500) means the SMTP provider
+    // refused the email, e.g. an unverified sender domain in Resend.
+    if (
+      error.code === "email_address_not_authorized" ||
+      error.code === "over_email_send_rate_limit" ||
+      /sending .*email/i.test(error.message)
+    ) {
       return fail("We couldn't send the confirmation email right now. Please try again later or contact support.");
     }
     if (error.code === "user_already_exists" || error.code === "email_exists") {
