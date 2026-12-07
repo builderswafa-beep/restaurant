@@ -454,7 +454,7 @@ export function GuestOrdering({
       <Sheet open={cartOpen} onOpenChange={setCartOpen}>
         <SheetContent
           side="bottom"
-          className="mx-auto max-h-[90vh] max-w-2xl overflow-y-auto rounded-t-2xl"
+          className="mx-auto max-h-[90dvh] max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl pb-[env(safe-area-inset-bottom)] *:shrink-0"
         >
           <SheetHeader className="pr-12">
             <SheetTitle className="font-display text-lg">Your order</SheetTitle>
@@ -562,7 +562,7 @@ export function GuestOrdering({
       <Sheet open={ordersOpen} onOpenChange={setOrdersOpen}>
         <SheetContent
           side="bottom"
-          className="mx-auto max-h-[90vh] max-w-2xl overflow-y-auto rounded-t-2xl"
+          className="mx-auto max-h-[90dvh] max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl pb-[env(safe-area-inset-bottom)] *:shrink-0"
         >
           <SheetHeader className="pr-12">
             <SheetTitle className="font-display text-lg">Table orders</SheetTitle>

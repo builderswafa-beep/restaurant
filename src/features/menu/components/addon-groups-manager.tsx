@@ -67,7 +67,7 @@ function GroupDialog({ slug, group, onClose }: { slug: string; group: AddonGroup
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto overscroll-contain sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{group ? `Edit ${group.name}` : "New option group"}</DialogTitle>
         </DialogHeader>

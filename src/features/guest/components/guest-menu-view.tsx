@@ -93,7 +93,10 @@ function ItemDetail({
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side="bottom"
-        className="mx-auto max-h-[92vh] max-w-2xl overflow-y-auto rounded-t-2xl p-0"
+        // dvh = the visible screen height on phones (vh includes the area behind the
+        // browser bars, which hid the bottom of the sheet). Children must not shrink,
+        // or long option lists squash the photo instead of scrolling.
+        className="mx-auto max-h-[92dvh] max-w-2xl touch-pan-y overflow-y-auto overscroll-contain rounded-t-2xl p-0 pb-[env(safe-area-inset-bottom)] *:shrink-0"
       >
         {item.model && show3d && (
           <ModelViewer
