@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
+import { playTone, type ToneKind } from "@/features/notifications/chime";
 import {
   BellRing,
   ClipboardList,
@@ -125,8 +126,15 @@ const REQUEST_LABEL: Record<string, string> = {
 
 function announceChanges(prev: GuestState | null, next: GuestState) {
   if (!prev) return; // first load: nothing has changed yet
+  // One tone per refresh, the most important change wins.
+  let tone: ToneKind | null = null;
+  const ring = (kind: ToneKind) => {
+    if (tone === "error" || (tone === "success" && kind === "alert")) return;
+    tone = kind;
+  };
   if (prev.guest.status === "pending" && next.guest.status === "approved") {
     toast.success("You're in! Your server approved you. You can order now.");
+    ring("success");
   }
   const before = new Map(prev.orders.map((o) => [o.id, o]));
   for (const order of next.orders) {
@@ -140,6 +148,7 @@ function announceChanges(prev: GuestState | null, next: GuestState) {
       id: `order-${order.id}-${order.status}`,
       duration: alert.kind === "info" ? 5000 : 8000,
     });
+    ring(alert.kind === "info" ? "alert" : alert.kind);
   }
   // The guest state lists open and acknowledged requests; a request that drops out
   // of the list has been handled by staff.
@@ -154,10 +163,13 @@ function announceChanges(prev: GuestState | null, next: GuestState) {
           : `${label}: your server has seen your request.`,
         { id: `req-${r.id}-ack` },
       );
+      ring("alert");
     } else if (now === undefined) {
       toast.success(`${label}: taken care of.`, { id: `req-${r.id}-done` });
+      ring("success");
     }
   }
+  if (tone) playTone(tone);
 }
 
 async function postJson(url: string, body: unknown) {

@@ -7,7 +7,8 @@ import { Bell } from "lucide-react";
 import { toast } from "sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { isUrgent, notificationHref, SOUND_KEY } from "../shared";
+import { playTone } from "../chime";
+import { isUrgent, notificationHref } from "../shared";
 
 type Row = {
   id: string;
@@ -17,30 +18,6 @@ type Row = {
   branch_id: string | null;
   data: { actor_id?: string | null } | null;
 };
-
-let audio: AudioContext | null = null;
-/** Short two-tone chime. Browsers allow it once the user has clicked anything on the page. */
-function chime() {
-  try {
-    if (localStorage.getItem(SOUND_KEY) === "off") return;
-    audio ??= new AudioContext();
-    if (audio.state === "suspended") void audio.resume();
-    const t = audio.currentTime;
-    for (const [i, freq] of [880, 1175].entries()) {
-      const osc = audio.createOscillator();
-      const gain = audio.createGain();
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, t + i * 0.16);
-      gain.gain.exponentialRampToValueAtTime(0.25, t + i * 0.16 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.16 + 0.3);
-      osc.connect(gain).connect(audio.destination);
-      osc.start(t + i * 0.16);
-      osc.stop(t + i * 0.16 + 0.32);
-    }
-  } catch {
-    // Sound is a nice-to-have; the pop-up still shows.
-  }
-}
 
 /**
  * Dashboard bell. Listens for new notifications this user may see (Realtime applies
@@ -85,7 +62,9 @@ export function NotificationBell({
           setExtra((c) => c + 1);
           if (activeBranchId && n.branch_id && n.branch_id !== activeBranchId) return;
           const urgent = isUrgent(n.type);
-          if (urgent) chime();
+          if (urgent) playTone("alert");
+          else if (n.type === "payment.received") playTone("success");
+          else if (n.type === "stock.low") playTone("error");
           const href = notificationHref(slug, n.type);
           const show = n.type === "stock.low" ? toast.warning : n.type === "payment.received" ? toast.success : toast.info;
           show(n.title, {
