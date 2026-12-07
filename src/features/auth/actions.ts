@@ -58,6 +58,16 @@ export async function signUpAction(input: SignUpInput): Promise<ActionResult<{ n
   });
   if (error) {
     if (error.code === "weak_password") return fail("Choose a stronger password.");
+    // Supabase's built-in email service only sends to members of the Supabase team and
+    // only a few emails an hour; production needs custom SMTP (DEPLOYMENT.md §3).
+    if (error.code === "email_address_not_authorized" || error.code === "over_email_send_rate_limit") {
+      return fail("We couldn't send the confirmation email right now. Please try again later or contact support.");
+    }
+    if (error.code === "user_already_exists" || error.code === "email_exists") {
+      return fail("An account with this email already exists. Sign in instead.");
+    }
+    if (error.code === "signup_disabled") return fail("New sign-ups are turned off.");
+    console.error("signUp failed", { code: error.code, status: error.status });
     return fail("We couldn't create the account. Please try again.");
   }
   if (data.session) {
