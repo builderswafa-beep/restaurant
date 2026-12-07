@@ -40,6 +40,8 @@ import { addLine, cartCount, cartEstimate, setQuantity } from "../cart";
 import { useCart } from "../cart-store";
 import type { GuestMenu } from "../menu-data";
 import { GuestMenuView } from "./guest-menu-view";
+import { OrderCelebration, type CelebrationFood } from "./order-celebration";
+import { motion } from "motion/react";
 
 type OrderItem = {
   id: string;
@@ -198,6 +200,11 @@ export function GuestOrdering({
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [notes, setNotes] = useState("");
   const [placing, setPlacing] = useState(false);
+  const [celebration, setCelebration] = useState<{ number: string; foods: CelebrationFood[] } | null>(null);
+  const endCelebration = useCallback(() => {
+    setCelebration(null);
+    setOrdersOpen(true);
+  }, []);
   const [pin, setPin] = useState("");
   const idempotency = useRef<{ key: string; cart: string } | null>(null);
 
@@ -313,10 +320,16 @@ export function GuestOrdering({
         return;
       }
       idempotency.current = null;
+      const images = new Map(
+        menu.categories.flatMap((c) => c.items).map((i) => [i.id, i.image?.url ?? null]),
+      );
+      setCelebration({
+        number: String(res.data.order_number),
+        foods: cart.map((l) => ({ name: l.name, imageUrl: images.get(l.itemId) ?? null })),
+      });
       updateCart(() => []);
       setNotes("");
       setCartOpen(false);
-      setOrdersOpen(true);
       toast.success(
         `Order ${res.data.order_number as string} sent to the kitchen.`,
       );
@@ -493,9 +506,16 @@ export function GuestOrdering({
               </Button>
             )}
             {ordering && (
+              <motion.div
+                key={cartCount(cart)}
+                className="ml-auto flex flex-1"
+                initial={cartCount(cart) > 0 ? { scale: 1.12, y: -6 } : false}
+                animate={{ scale: 1, y: 0 }}
+                transition={{ type: "spring", stiffness: 420, damping: 12 }}
+              >
               <Button
                 size="lg"
-                className="ml-auto h-11 flex-1 rounded-xl font-semibold shadow-xs"
+                className="h-11 flex-1 rounded-xl font-semibold shadow-xs"
                 style={cart.length > 0 ? { backgroundColor: "var(--brand)", color: "var(--brand-foreground)" } : undefined}
                 disabled={cart.length === 0}
                 onClick={() => setCartOpen(true)}
@@ -505,6 +525,7 @@ export function GuestOrdering({
                   ? `${cartCount(cart)} · ${formatMoney(cartEstimate(cart), currency)}`
                   : "Cart is empty"}
               </Button>
+              </motion.div>
             )}
           </div>
         </div>
@@ -706,6 +727,7 @@ export function GuestOrdering({
           </ul>
         </SheetContent>
       </Sheet>
+      <OrderCelebration order={celebration} onDone={endCelebration} />
     </>
   );
 }

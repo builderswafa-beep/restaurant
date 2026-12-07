@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,10 +26,13 @@ export function ItemConfigurator({
   item,
   currency,
   onAdd,
+  footerSlot,
 }: {
   item: GuestMenuItem;
   currency: string;
   onAdd: (line: CartLine) => void;
+  /** Where to render the quantity + Add bar, e.g. a footer pinned below a scrolling sheet. */
+  footerSlot?: HTMLElement | null;
 }) {
   const [variantId, setVariantId] = useState<string | null>(
     item.variants.find((v) => v.isDefault)?.id ?? item.variants[0]?.id ?? null,
@@ -177,36 +181,47 @@ export function ItemConfigurator({
         </label>
       )}
 
-      <div className="bg-background sticky bottom-0 flex items-center gap-3 border-t pt-3">
-        <div className="flex items-center rounded-md border">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Decrease quantity"
-            disabled={quantity <= 1}
-            onClick={() => setQuantity((q) => q - 1)}
+      {(() => {
+        const bar = (
+          <div
+            className={
+              footerSlot
+                ? "flex items-center gap-3"
+                : "bg-background sticky bottom-0 flex items-center gap-3 border-t pt-3"
+            }
           >
-            <Minus />
-          </Button>
-          <span className="w-8 text-center tabular-nums" aria-live="polite">
-            {quantity}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Increase quantity"
-            disabled={quantity >= item.maxQuantity}
-            onClick={() => setQuantity((q) => q + 1)}
-          >
-            <Plus />
-          </Button>
-        </div>
-        <Button type="button" className="flex-1" size="lg" onClick={add}>
-          Add · {formatMoney(unit * quantity, currency)}
-        </Button>
-      </div>
+            <div className="flex items-center rounded-md border">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Decrease quantity"
+                disabled={quantity <= 1}
+                onClick={() => setQuantity((q) => q - 1)}
+              >
+                <Minus />
+              </Button>
+              <span className="w-8 text-center tabular-nums" aria-live="polite">
+                {quantity}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Increase quantity"
+                disabled={quantity >= item.maxQuantity}
+                onClick={() => setQuantity((q) => q + 1)}
+              >
+                <Plus />
+              </Button>
+            </div>
+            <Button type="button" className="flex-1" size="lg" onClick={add}>
+              Add · {formatMoney(unit * quantity, currency)}
+            </Button>
+          </div>
+        );
+        return footerSlot ? createPortal(bar, footerSlot) : bar;
+      })()}
     </div>
   );
 }

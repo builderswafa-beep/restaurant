@@ -53,7 +53,10 @@ function Highlights({ item }: { item: GuestMenuItem }) {
   return (
     <>
       {item.model && (
-        <Badge variant="outline" className="border-primary/30 text-primary bg-primary/5">
+        <Badge
+          variant="outline"
+          className="border-primary/30 text-primary bg-primary/5"
+        >
           <Box /> 3D
         </Badge>
       )}
@@ -88,163 +91,185 @@ function ItemDetail({
 }) {
   const canAdd = Boolean(onAdd) && !item.soldOut;
   const [show3d, setShow3d] = useState(false);
+  // The quantity + Add bar renders here, pinned under the scrolling details,
+  // so guests never have to scroll to reach it.
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const price = itemDisplayPrice(item, currency);
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side="bottom"
         // dvh = the visible screen height on phones (vh includes the area behind the
-        // browser bars, which hid the bottom of the sheet). Children must not shrink,
-        // or long option lists squash the photo instead of scrolling.
-        className="mx-auto max-h-[92dvh] max-w-2xl touch-pan-y overflow-y-auto overscroll-contain rounded-t-2xl p-0 pb-[env(safe-area-inset-bottom)] *:shrink-0"
+        // browser bars). The details scroll; the Add bar below them stays put.
+        className="mx-auto max-h-[92dvh] max-w-2xl gap-0 overflow-hidden rounded-t-2xl p-0"
       >
-        {item.model && show3d && (
-          <ModelViewer
-            model={item.model}
-            alt={`3D model of ${item.name}`}
-            className="aspect-square max-h-[55vh] w-full rounded-none sm:aspect-[16/10]"
+        <div className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain *:shrink-0">
+          {item.model && show3d && (
+            <ModelViewer
+              model={item.model}
+              alt={`3D model of ${item.name}`}
+              className="aspect-square max-h-[55vh] w-full rounded-none sm:aspect-[16/10]"
+            />
+          )}
+          {item.image && !(item.model && show3d) && (
+            <div className="bg-muted relative aspect-[16/10] w-full overflow-hidden">
+              <Image
+                src={item.image.url}
+                alt={item.image.alt}
+                fill
+                sizes="(max-width: 672px) 100vw, 672px"
+                className="object-cover"
+                placeholder={item.image.blurDataUrl ? "blur" : "empty"}
+                blurDataURL={item.image.blurDataUrl ?? undefined}
+                unoptimized={isLocalStorageUrl(item.image.url)}
+              />
+            </div>
+          )}
+          <SheetHeader className="px-5 pt-5 pb-2 pr-12">
+            <SheetTitle className="font-display flex items-center gap-2 text-xl">
+              <DietMark diet={item.dietType} /> {item.name}
+            </SheetTitle>
+            <SheetDescription className="flex flex-wrap items-baseline gap-2">
+              <span className="text-foreground tabular text-base font-semibold">
+                {price.label}
+              </span>
+              {!price.hasRange &&
+                item.compareAtMinor !== null &&
+                item.compareAtMinor > item.priceMinor && (
+                  <s className="text-muted-foreground tabular">
+                    {formatMoney(item.compareAtMinor, currency)}
+                  </s>
+                )}
+              {item.portionLabel && <span>· {item.portionLabel}</span>}
+              {item.soldOut && <Badge variant="destructive">Sold out</Badge>}
+            </SheetDescription>
+          </SheetHeader>
+          <div className="grid gap-5 px-5 pt-2 pb-8 text-sm">
+            {item.model && (
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 justify-self-start rounded-xl"
+                aria-pressed={show3d}
+                onClick={() => setShow3d((v) => !v)}
+              >
+                {show3d ? <ImageIcon /> : <Box />}
+                {show3d
+                  ? item.image
+                    ? "Show photo"
+                    : "Hide 3D view"
+                  : item.model.arEnabled
+                    ? "View in 3D and on your table"
+                    : "View in 3D"}
+              </Button>
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              <Highlights item={item} />
+            </div>
+            {item.description && (
+              <p className="text-foreground/90 leading-relaxed">
+                {item.description}
+              </p>
+            )}
+            {item.ingredients && (
+              <section>
+                <h3 className="mb-1 font-medium">Ingredients</h3>
+                <p className="text-muted-foreground leading-relaxed">
+                  {item.ingredients}
+                </p>
+              </section>
+            )}
+            {!canAdd && (
+              <>
+                {item.variants.length > 0 && (
+                  <section>
+                    <h3 className="mb-2 font-medium">Sizes and variants</h3>
+                    <ul className="divide-y rounded-xl border">
+                      {item.variants.map((v) => (
+                        <li
+                          key={v.id}
+                          className="flex justify-between px-3.5 py-2.5"
+                        >
+                          <span>{v.name}</span>
+                          <span className="tabular font-medium">
+                            {formatMoney(v.priceMinor, currency)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                {item.addonGroups.map((g) => (
+                  <section key={g.id}>
+                    <h3 className="mb-2 flex items-baseline justify-between font-medium">
+                      {g.name}
+                      <span className="text-muted-foreground text-xs font-normal">
+                        {selectionHint(g.minSelect, g.maxSelect)}
+                      </span>
+                    </h3>
+                    <ul className="divide-y rounded-xl border">
+                      {g.options.map((o) => (
+                        <li
+                          key={o.id}
+                          className="flex justify-between px-3.5 py-2.5"
+                        >
+                          <span>{o.name}</span>
+                          {o.priceMinor > 0 && (
+                            <span className="tabular">
+                              +{formatMoney(o.priceMinor, currency)}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </>
+            )}
+            {(item.prepTimeMinutes !== null || item.caloriesKcal !== null) && (
+              <dl className="text-muted-foreground flex flex-wrap gap-4 text-xs">
+                {item.prepTimeMinutes !== null && (
+                  <div className="flex items-center gap-1.5">
+                    <dt className="sr-only">Preparation time</dt>
+                    <dd className="flex items-center gap-1">
+                      <Clock className="size-3.5" /> About{" "}
+                      {item.prepTimeMinutes} min
+                    </dd>
+                  </div>
+                )}
+                {item.caloriesKcal !== null && (
+                  <div>
+                    <dt className="sr-only">Energy</dt>
+                    <dd>{item.caloriesKcal} kcal</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+            {item.allergens.length > 0 && (
+              <p className="border-warning/30 bg-warning-muted text-warning rounded-xl border p-3 text-xs leading-relaxed">
+                <strong>Contains:</strong> {item.allergens.join(", ")}. Tell
+                your server about any allergies.
+              </p>
+            )}
+            {canAdd && onAdd && (
+              <ItemConfigurator
+                item={item}
+                currency={currency}
+                footerSlot={footer}
+                onAdd={(line) => {
+                  onAdd(line);
+                  onClose();
+                }}
+              />
+            )}
+          </div>
+        </div>
+        {canAdd && onAdd && (
+          <div
+            ref={setFooter}
+            className="bg-background shrink-0 border-t px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.06)]"
           />
         )}
-        {item.image && !(item.model && show3d) && (
-          <div className="bg-muted relative aspect-[16/10] w-full overflow-hidden">
-            <Image
-              src={item.image.url}
-              alt={item.image.alt}
-              fill
-              sizes="(max-width: 672px) 100vw, 672px"
-              className="object-cover"
-              placeholder={item.image.blurDataUrl ? "blur" : "empty"}
-              blurDataURL={item.image.blurDataUrl ?? undefined}
-              unoptimized={isLocalStorageUrl(item.image.url)}
-            />
-          </div>
-        )}
-        <SheetHeader className="px-5 pt-5 pb-2 pr-12">
-          <SheetTitle className="font-display flex items-center gap-2 text-xl">
-            <DietMark diet={item.dietType} /> {item.name}
-          </SheetTitle>
-          <SheetDescription className="flex flex-wrap items-baseline gap-2">
-            <span className="text-foreground tabular text-base font-semibold">
-              {price.label}
-            </span>
-            {!price.hasRange &&
-              item.compareAtMinor !== null &&
-              item.compareAtMinor > item.priceMinor && (
-                <s className="text-muted-foreground tabular">
-                  {formatMoney(item.compareAtMinor, currency)}
-                </s>
-              )}
-            {item.portionLabel && <span>· {item.portionLabel}</span>}
-            {item.soldOut && <Badge variant="destructive">Sold out</Badge>}
-          </SheetDescription>
-        </SheetHeader>
-        <div className="grid gap-5 px-5 pt-2 pb-8 text-sm">
-          {item.model && (
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 justify-self-start rounded-xl"
-              aria-pressed={show3d}
-              onClick={() => setShow3d((v) => !v)}
-            >
-              {show3d ? <ImageIcon /> : <Box />}
-              {show3d
-                ? item.image
-                  ? "Show photo"
-                  : "Hide 3D view"
-                : item.model.arEnabled
-                  ? "View in 3D and on your table"
-                  : "View in 3D"}
-            </Button>
-          )}
-          <div className="flex flex-wrap gap-1.5">
-            <Highlights item={item} />
-          </div>
-          {item.description && (
-            <p className="text-foreground/90 leading-relaxed">{item.description}</p>
-          )}
-          {item.ingredients && (
-            <section>
-              <h3 className="mb-1 font-medium">Ingredients</h3>
-              <p className="text-muted-foreground leading-relaxed">{item.ingredients}</p>
-            </section>
-          )}
-          {!canAdd && (
-            <>
-              {item.variants.length > 0 && (
-                <section>
-                  <h3 className="mb-2 font-medium">Sizes and variants</h3>
-                  <ul className="divide-y rounded-xl border">
-                    {item.variants.map((v) => (
-                      <li key={v.id} className="flex justify-between px-3.5 py-2.5">
-                        <span>{v.name}</span>
-                        <span className="tabular font-medium">
-                          {formatMoney(v.priceMinor, currency)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              {item.addonGroups.map((g) => (
-                <section key={g.id}>
-                  <h3 className="mb-2 flex items-baseline justify-between font-medium">
-                    {g.name}
-                    <span className="text-muted-foreground text-xs font-normal">
-                      {selectionHint(g.minSelect, g.maxSelect)}
-                    </span>
-                  </h3>
-                  <ul className="divide-y rounded-xl border">
-                    {g.options.map((o) => (
-                      <li key={o.id} className="flex justify-between px-3.5 py-2.5">
-                        <span>{o.name}</span>
-                        {o.priceMinor > 0 && (
-                          <span className="tabular">
-                            +{formatMoney(o.priceMinor, currency)}
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </>
-          )}
-          {(item.prepTimeMinutes !== null || item.caloriesKcal !== null) && (
-            <dl className="text-muted-foreground flex flex-wrap gap-4 text-xs">
-              {item.prepTimeMinutes !== null && (
-                <div className="flex items-center gap-1.5">
-                  <dt className="sr-only">Preparation time</dt>
-                  <dd className="flex items-center gap-1">
-                    <Clock className="size-3.5" /> About {item.prepTimeMinutes} min
-                  </dd>
-                </div>
-              )}
-              {item.caloriesKcal !== null && (
-                <div>
-                  <dt className="sr-only">Energy</dt>
-                  <dd>{item.caloriesKcal} kcal</dd>
-                </div>
-              )}
-            </dl>
-          )}
-          {item.allergens.length > 0 && (
-            <p className="border-warning/30 bg-warning-muted text-warning rounded-xl border p-3 text-xs leading-relaxed">
-              <strong>Contains:</strong> {item.allergens.join(", ")}. Tell your
-              server about any allergies.
-            </p>
-          )}
-          {canAdd && onAdd && (
-            <ItemConfigurator
-              item={item}
-              currency={currency}
-              onAdd={(line) => {
-                onAdd(line);
-                onClose();
-              }}
-            />
-          )}
-        </div>
       </SheetContent>
     </Sheet>
   );
@@ -288,7 +313,9 @@ export function GuestMenuView({
     return (
       <div className="px-4 py-10">
         <div className="bg-card rounded-2xl border border-dashed p-8 text-center">
-          <p className="font-display text-base font-semibold">Menu is being prepared</p>
+          <p className="font-display text-base font-semibold">
+            Menu is being prepared
+          </p>
           <p className="text-muted-foreground mt-1 text-sm">
             Please ask your server for today&apos;s dishes.
           </p>
@@ -315,7 +342,11 @@ export function GuestMenuView({
           <label className="bg-card flex h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm whitespace-nowrap">
             <DietMark diet="veg" />
             <span className="font-medium">Veg</span>
-            <Switch checked={vegOnly} onCheckedChange={setVegOnly} aria-label="Veg only" />
+            <Switch
+              checked={vegOnly}
+              onCheckedChange={setVegOnly}
+              aria-label="Veg only"
+            />
           </label>
         </div>
         <nav
@@ -351,14 +382,21 @@ export function GuestMenuView({
             >
               <div className="mb-3 flex items-baseline justify-between gap-2">
                 <div>
-                  <h2 id={`cat-h-${c.id}`} className="font-display text-lg font-semibold tracking-tight">
+                  <h2
+                    id={`cat-h-${c.id}`}
+                    className="font-display text-lg font-semibold tracking-tight"
+                  >
                     {c.name}
                   </h2>
                   {c.description && (
-                    <p className="text-muted-foreground mt-0.5 text-xs">{c.description}</p>
+                    <p className="text-muted-foreground mt-0.5 text-xs">
+                      {c.description}
+                    </p>
                   )}
                 </div>
-                <span className="text-muted-foreground tabular text-xs">{c.items.length}</span>
+                <span className="text-muted-foreground tabular text-xs">
+                  {c.items.length}
+                </span>
               </div>
               <ul className="grid gap-3">
                 {c.items.map((item) => {
