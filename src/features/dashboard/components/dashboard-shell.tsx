@@ -20,6 +20,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { signOutAction } from "@/features/auth/actions";
 import { selectBranchAction } from "../actions";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import type { NavIcon, NavItem } from "../nav";
 
 const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
@@ -38,6 +39,8 @@ type Props = {
   branches: { id: string; name: string; isActive: boolean }[];
   activeBranchId: string | null;
   unreadCount: number;
+  restaurantId: string;
+  userId: string;
   children: ReactNode;
 };
 
@@ -193,19 +196,13 @@ export function DashboardShell(props: Props) {
             </Select>
           )}
           <div className="ml-auto flex items-center gap-1">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="relative inline-flex">
-                  <Bell className="text-muted-foreground m-2 size-4" aria-label={`${unreadCount} unread notifications`} />
-                  {unreadCount > 0 && (
-                    <span className="bg-primary text-primary-foreground tabular absolute top-0.5 right-0.5 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold">
-                      {unreadCount > 99 ? "99+" : unreadCount}
-                    </span>
-                  )}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{unreadCount} unread notifications</TooltipContent>
-            </Tooltip>
+            <NotificationBell
+              slug={slug}
+              restaurantId={props.restaurantId}
+              userId={props.userId}
+              activeBranchId={activeBranchId}
+              unreadCount={unreadCount}
+            />
             <ThemeMenu />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

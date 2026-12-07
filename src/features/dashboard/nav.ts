@@ -10,7 +10,8 @@ export type NavItem = {
   segment: string;
   label: string;
   icon: NavIcon;
-  permission: Permission;
+  /** null = every staff member of the restaurant. */
+  permission: Permission | null;
   /** Only implemented, working sections are shown. See PROJECT_STATUS.md for the roadmap. */
   ready: boolean;
   group: "Operations" | "Menu" | "Business" | "Administration";
@@ -37,6 +38,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { segment: "reports", label: "Reports", icon: "reports", permission: "reports.export", ready: true, group: "Business" },
   { segment: "staff", label: "Staff and Permissions", icon: "staff", permission: "staff.view", ready: true, group: "Administration" },
   { segment: "branches", label: "Branches", icon: "branches", permission: "dashboard.view", ready: true, group: "Administration" },
-  { segment: "notifications", label: "Notifications", icon: "notifications", permission: "dashboard.view", ready: false, group: "Administration" },
+  { segment: "notifications", label: "Notifications", icon: "notifications", permission: null, ready: true, group: "Administration" },
   { segment: "settings", label: "Restaurant Settings", icon: "settings", permission: "settings.manage", ready: true, group: "Administration" },
 ];

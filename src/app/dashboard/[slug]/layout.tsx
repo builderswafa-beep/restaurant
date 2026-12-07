@@ -30,7 +30,7 @@ export default async function RestaurantDashboardLayout({ children, params }: La
     : { count: 0 };
   const total = recentIds.length;
 
-  const nav = NAV_ITEMS.filter((item) => item.ready && ctx.can(item.permission));
+  const nav = NAV_ITEMS.filter((item) => item.ready && (item.permission === null || ctx.can(item.permission)));
 
   return (
     <DashboardShell
@@ -41,6 +41,8 @@ export default async function RestaurantDashboardLayout({ children, params }: La
       nav={nav}
       branches={ctx.branches.map((b) => ({ id: b.id, name: b.name, isActive: b.is_active }))}
       activeBranchId={branch?.id ?? null}
+      restaurantId={ctx.restaurant.id}
+      userId={ctx.user.id}
       unreadCount={Math.max(0, (total ?? 0) - (read ?? 0))}
     >
       {children}

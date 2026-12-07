@@ -105,6 +105,61 @@ const REQUESTS = [
   { type: "bill", label: "Ask for the bill" },
 ] as const;
 
+// Pop-ups for changes made by the restaurant while the guest is at the table.
+const ORDER_ALERT: Record<string, { kind: "info" | "success" | "error"; text: string }> = {
+  accepted: { kind: "info", text: "has been accepted by the kitchen." },
+  preparing: { kind: "info", text: "is being prepared." },
+  partially_ready: { kind: "info", text: "is partly ready." },
+  ready: { kind: "success", text: "is ready and on its way to your table." },
+  served: { kind: "success", text: "has been served. Enjoy your meal!" },
+  rejected: { kind: "error", text: "could not be accepted." },
+  cancelled: { kind: "error", text: "was cancelled." },
+};
+const REQUEST_LABEL: Record<string, string> = {
+  waiter: "Your waiter",
+  water: "Water",
+  cutlery: "Cutlery",
+  assistance: "Help",
+  bill: "Your bill",
+};
+
+function announceChanges(prev: GuestState | null, next: GuestState) {
+  if (!prev) return; // first load: nothing has changed yet
+  if (prev.guest.status === "pending" && next.guest.status === "approved") {
+    toast.success("You're in! Your server approved you. You can order now.");
+  }
+  const before = new Map(prev.orders.map((o) => [o.id, o]));
+  for (const order of next.orders) {
+    const old = before.get(order.id);
+    if (!old || old.status === order.status) continue;
+    const alert = ORDER_ALERT[order.status];
+    if (!alert) continue;
+    const who = order.mine ? "Your order" : "Your table's order";
+    const reason = order.status === "rejected" && order.rejection_reason ? ` ${order.rejection_reason}` : "";
+    toast[alert.kind](`${who} #${order.number} ${alert.text}${reason}`, {
+      id: `order-${order.id}-${order.status}`,
+      duration: alert.kind === "info" ? 5000 : 8000,
+    });
+  }
+  // The guest state lists open and acknowledged requests; a request that drops out
+  // of the list has been handled by staff.
+  const current = new Map(next.requests.map((r) => [r.id, r.status]));
+  for (const r of prev.requests) {
+    const label = REQUEST_LABEL[r.type] ?? "Your request";
+    const now = current.get(r.id);
+    if (now === "acknowledged" && r.status === "open") {
+      toast.info(
+        r.type === "waiter" || r.type === "bill"
+          ? `${label}: your server is on the way.`
+          : `${label}: your server has seen your request.`,
+        { id: `req-${r.id}-ack` },
+      );
+    } else if (now === undefined) {
+      toast.success(`${label}: taken care of.`, { id: `req-${r.id}-done` });
+    }
+  }
+}
+
 async function postJson(url: string, body: unknown) {
   const res = await fetch(url, {
     method: "POST",
@@ -146,8 +201,12 @@ export function GuestOrdering({
   const [pin, setPin] = useState("");
   const idempotency = useRef<{ key: string; cart: string } | null>(null);
 
+  const previous = useRef<GuestState | null>(null);
   const applyState = useCallback((data: Record<string, unknown>) => {
-    setState(data as unknown as GuestState);
+    const next = data as unknown as GuestState;
+    announceChanges(previous.current, next);
+    previous.current = next;
+    setState(next);
     setPhase({ kind: "ready" });
   }, []);
 
