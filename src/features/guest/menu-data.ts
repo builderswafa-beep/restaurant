@@ -399,3 +399,50 @@ export async function loadBranchMenu(
       .filter((c) => c.items.length > 0),
   };
 }
+
+export type GuestOffer = {
+  code: string;
+  description: string | null;
+  discountType: "percentage" | "fixed";
+  /** Basis points for percentage (1000 = 10%), minor units for fixed. */
+  value: number;
+  minOrderMinor: number;
+  maxDiscountMinor: number | null;
+};
+
+/**
+ * Coupons a guest can use right now: active, within their dates, not used up,
+ * and not tied to a signed-up customer. Staff apply them at billing.
+ */
+export async function loadGuestOffers(
+  restaurantId: string,
+): Promise<GuestOffer[]> {
+  const now = new Date().toISOString();
+  const { data, error } = await getSupabaseAdminClient()
+    .from("coupons")
+    .select(
+      "code, description, discount_type, value, min_order_minor, max_discount_minor, starts_at, ends_at, usage_limit, used_count",
+    )
+    .eq("restaurant_id", restaurantId)
+    .eq("is_active", true)
+    .eq("requires_customer", false)
+    .or(`starts_at.is.null,starts_at.lte.${now}`)
+    .or(`ends_at.is.null,ends_at.gte.${now}`)
+    .order("created_at", { ascending: false })
+    .limit(10);
+  if (error) {
+    console.error("loadGuestOffers failed", { code: error.code });
+    return [];
+  }
+  return (data ?? [])
+    .filter((c) => c.usage_limit === null || c.used_count < c.usage_limit)
+    .slice(0, 5)
+    .map((c) => ({
+      code: c.code,
+      description: c.description,
+      discountType: c.discount_type,
+      value: c.value,
+      minOrderMinor: c.min_order_minor,
+      maxDiscountMinor: c.max_discount_minor,
+    }));
+}

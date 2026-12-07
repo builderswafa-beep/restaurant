@@ -3,7 +3,12 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GuestOrdering } from "@/features/guest/components/guest-ordering";
-import { loadGuestMenu, resolveGuestTable } from "@/features/guest/menu-data";
+import { OfferStrip } from "@/features/guest/components/offer-strip";
+import {
+  loadGuestMenu,
+  loadGuestOffers,
+  resolveGuestTable,
+} from "@/features/guest/menu-data";
 import { ConfigurationError } from "@/lib/env";
 
 export const metadata: Metadata = {
@@ -41,8 +46,12 @@ function Notice({ kind }: { kind: keyof typeof MESSAGES }) {
   return (
     <main className="mx-auto grid min-h-dvh max-w-md place-content-center gap-3 p-8 text-center">
       <div className="bg-card rounded-2xl border p-6 shadow-xs">
-        <h1 className="font-display text-xl font-semibold">{MESSAGES[kind].title}</h1>
-        <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{MESSAGES[kind].body}</p>
+        <h1 className="font-display text-xl font-semibold">
+          {MESSAGES[kind].title}
+        </h1>
+        <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+          {MESSAGES[kind].body}
+        </p>
       </div>
     </main>
   );
@@ -65,7 +74,10 @@ async function GuestMenu({
   }
   if (!resolved.ok) return <Notice kind={resolved.reason} />;
   const { table } = resolved;
-  const menu = await loadGuestMenu(table);
+  const [menu, offers] = await Promise.all([
+    loadGuestMenu(table),
+    loadGuestOffers(table.restaurant.id),
+  ]);
 
   return (
     <div
@@ -81,40 +93,46 @@ async function GuestMenu({
           canOrder={table.branch.isOpenOverride !== false}
           allowBillRequest={table.allowBillRequest}
           header={
-            <header className="px-4 pt-6 pb-4">
-              <div className="bg-card relative overflow-hidden rounded-2xl border p-5 shadow-xs">
-                <div
-                  aria-hidden
-                  className="absolute inset-x-0 top-0 h-1.5"
-                  style={{ backgroundColor: "var(--brand)" }}
-                />
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="bg-secondary text-secondary-foreground inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">
-                    {table.branch.name}
-                  </span>
-                  <span
-                    className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
+            <>
+              <OfferStrip
+                offers={offers}
+                currency={table.restaurant.currency}
+              />
+              <header className="px-4 pt-6 pb-4">
+                <div className="bg-card relative overflow-hidden rounded-2xl border p-5 shadow-xs">
+                  <div
+                    aria-hidden
+                    className="absolute inset-x-0 top-0 h-1.5"
                     style={{ backgroundColor: "var(--brand)" }}
-                  >
-                    Table {table.table.label}
-                  </span>
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="bg-secondary text-secondary-foreground inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">
+                      {table.branch.name}
+                    </span>
+                    <span
+                      className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
+                      style={{ backgroundColor: "var(--brand)" }}
+                    >
+                      Table {table.table.label}
+                    </span>
+                  </div>
+                  <h1 className="font-display mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+                    {table.restaurant.name}
+                  </h1>
+                  {table.welcomeMessage && (
+                    <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">
+                      {table.welcomeMessage}
+                    </p>
+                  )}
+                  {table.branch.isOpenOverride === false && (
+                    <p className="border-warning/30 bg-warning-muted text-warning mt-3 rounded-xl border px-3 py-2.5 text-sm font-medium">
+                      The kitchen is closed right now, so ordering is paused.
+                      You can still browse the menu.
+                    </p>
+                  )}
                 </div>
-                <h1 className="font-display mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-                  {table.restaurant.name}
-                </h1>
-                {table.welcomeMessage && (
-                  <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">
-                    {table.welcomeMessage}
-                  </p>
-                )}
-                {table.branch.isOpenOverride === false && (
-                  <p className="border-warning/30 bg-warning-muted text-warning mt-3 rounded-xl border px-3 py-2.5 text-sm font-medium">
-                    The kitchen is closed right now, so ordering is paused. You can
-                    still browse the menu.
-                  </p>
-                )}
-              </div>
-            </header>
+              </header>
+            </>
           }
         />
       </main>
