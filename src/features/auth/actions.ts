@@ -37,6 +37,14 @@ export async function signInAction(input: SignInInput): Promise<ActionResult> {
   if (error) {
     // Same message for unknown email and wrong password (no account enumeration).
     if (error.code === "email_not_confirmed") return fail("Please confirm your email address first.");
+    if (error.code === "over_request_rate_limit" || error.status === 429) {
+      return fail("Too many sign-in attempts. Wait 5 minutes and try again.");
+    }
+    if (error.code === "user_banned") return fail("This account is suspended.");
+    if (error.code !== "invalid_credentials") {
+      console.error("signIn failed", { code: error.code, status: error.status });
+      return fail("Sign-in is unavailable right now. Please try again shortly.");
+    }
     return fail("Incorrect email or password.");
   }
   await supabase.rpc("accept_staff_invitations");
