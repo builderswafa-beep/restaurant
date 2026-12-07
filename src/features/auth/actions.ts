@@ -1,0 +1,94 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { fail, fromZodError, ok, safeNextPath, type ActionResult } from "@/lib/actions";
+import { publicEnv } from "@/lib/env";
+import { getSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  forgotPasswordSchema,
+  signInSchema,
+  signUpSchema,
+  updatePasswordSchema,
+  type ForgotPasswordInput,
+  type SignInInput,
+  type SignUpInput,
+  type UpdatePasswordInput,
+} from "@/lib/validation/auth";
+
+async function appOrigin(): Promise<string> {
+  const configured = publicEnv().NEXT_PUBLIC_APP_URL;
+  if (process.env.NODE_ENV === "production") return configured;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? "http";
+  return host ? `${proto}://${host}` : configured;
+}
+
+export async function signInAction(input: SignInInput): Promise<ActionResult> {
+  const parsed = signInSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+
+  const supabase = await getSupabaseServerClient();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: parsed.data.email,
+    password: parsed.data.password,
+  });
+  if (error) {
+    // Same message for unknown email and wrong password (no account enumeration).
+    if (error.code === "email_not_confirmed") return fail("Please confirm your email address first.");
+    return fail("Incorrect email or password.");
+  }
+  await supabase.rpc("accept_staff_invitations");
+  redirect(safeNextPath(parsed.data.next));
+}
+
+export async function signUpAction(input: SignUpInput): Promise<ActionResult<{ needsConfirmation: boolean }>> {
+  const parsed = signUpSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+
+  const supabase = await getSupabaseServerClient();
+  const { data, error } = await supabase.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    options: {
+      data: { full_name: parsed.data.fullName },
+      emailRedirectTo: `${await appOrigin()}/auth/callback?next=/dashboard`,
+    },
+  });
+  if (error) {
+    if (error.code === "weak_password") return fail("Choose a stronger password.");
+    return fail("We couldn't create the account. Please try again.");
+  }
+  if (data.session) {
+    await supabase.rpc("accept_staff_invitations");
+    redirect("/dashboard");
+  }
+  return ok({ needsConfirmation: true }, "Check your inbox to confirm your email address.");
+}
+
+export async function requestPasswordResetAction(input: ForgotPasswordInput): Promise<ActionResult> {
+  const parsed = forgotPasswordSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const supabase = await getSupabaseServerClient();
+  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${await appOrigin()}/auth/callback?next=/account/password`,
+  });
+  // Always succeed: do not reveal whether the email exists.
+  return ok(null, "If an account exists for that email, a reset link is on its way.");
+}
+
+export async function updatePasswordAction(input: UpdatePasswordInput): Promise<ActionResult> {
+  const parsed = updatePasswordSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const supabase = await getSupabaseServerClient();
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) return fail(error.code === "same_password" ? "Choose a password you haven't used." : "Could not update the password.");
+  return ok(null, "Password updated.");
+}
+
+export async function signOutAction(): Promise<void> {
+  const supabase = await getSupabaseServerClient();
+  await supabase.auth.signOut();
+  redirect("/login");
+}

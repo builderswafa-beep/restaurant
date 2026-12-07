@@ -1,0 +1,16 @@
+"use client";
+
+import { createBrowserClient } from "@supabase/ssr";
+import { publicEnv } from "@/lib/env";
+import type { Database } from "./database.types";
+
+let client: ReturnType<typeof createBrowserClient<Database>> | undefined;
+
+/** Browser Supabase client (publishable key; all access governed by RLS). */
+export function getSupabaseBrowserClient() {
+  if (!client) {
+    const env = publicEnv();
+    client = createBrowserClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+  }
+  return client;
+}
