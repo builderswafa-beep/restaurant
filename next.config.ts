@@ -46,6 +46,8 @@ function buildCsp(): string {
     `connect-src 'self' blob: data: ${supabaseOrigins.join(" ")} https://www.gstatic.com https://api.razorpay.com https://lumberjack.razorpay.com https://api.stripe.com`,
     "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://js.stripe.com https://checkout.stripe.com",
     "worker-src 'self' blob:",
+    // Notification tones are generated in the browser as blob: audio clips.
+    "media-src 'self' blob: data:",
     "object-src 'none'",
   ].join("; ");
 }

@@ -6,6 +6,7 @@ import { MotionConfig } from "motion/react";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ToastSound } from "@/features/notifications/components/toast-sound";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -24,6 +25,7 @@ export function Providers({ children }: { children: ReactNode }) {
           <TooltipProvider delayDuration={300}>
             {children}
             <Toaster position="top-right" richColors closeButton />
+            <ToastSound />
           </TooltipProvider>
         </QueryClientProvider>
       </MotionConfig>

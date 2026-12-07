@@ -7,7 +7,6 @@ import { Bell } from "lucide-react";
 import { toast } from "sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { playTone } from "../chime";
 import { isUrgent, notificationHref } from "../shared";
 
 type Row = {
@@ -22,7 +21,7 @@ type Row = {
 /**
  * Dashboard bell. Listens for new notifications this user may see (Realtime applies
  * the same RLS as the database), pops up an alert for each one in the active branch,
- * chimes for alerts that need action, and keeps the unread count current.
+ * and keeps the unread count current. ToastSound plays the tone.
  */
 export function NotificationBell({
   slug,
@@ -62,9 +61,6 @@ export function NotificationBell({
           setExtra((c) => c + 1);
           if (activeBranchId && n.branch_id && n.branch_id !== activeBranchId) return;
           const urgent = isUrgent(n.type);
-          if (urgent) playTone("alert");
-          else if (n.type === "payment.received") playTone("success");
-          else if (n.type === "stock.low") playTone("error");
           const href = notificationHref(slug, n.type);
           const show = n.type === "stock.low" ? toast.warning : n.type === "payment.received" ? toast.success : toast.info;
           show(n.title, {
