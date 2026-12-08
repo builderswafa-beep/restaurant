@@ -272,8 +272,81 @@ export function DashboardShell(props: Props) {
             </DropdownMenu>
           </div>
         </header>
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 print:p-0">{children}</main>
+        <main className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-6 lg:px-8 print:p-0">{children}</main>
       </div>
+      <MobileTabBar slug={slug} nav={nav} onMore={() => setMobileOpen(true)} />
     </div>
+  );
+}
+
+/**
+ * App-style bottom bar on phones. Shows only sections this user can open; the
+ * raised middle button is POS (or Kitchen) when allowed. "More" opens the full menu.
+ */
+function MobileTabBar({ slug, nav, onMore }: { slug: string; nav: NavItem[]; onMore: () => void }) {
+  const pathname = usePathname();
+  const base = `/dashboard/${slug}`;
+  const has = (segment: string) => nav.find((n) => n.segment === segment);
+  const center = has("pos") ?? has("kitchen");
+  const sides = ["", "orders", "tables", "kitchen"]
+    .map(has)
+    .filter((n): n is NavItem => !!n && n !== center)
+    .slice(0, 3);
+  if (sides.length === 0 && !center) return null;
+  const left = sides.slice(0, Math.min(2, sides.length));
+  const right = sides.slice(left.length);
+
+  const tab = (item: NavItem) => {
+    const href = item.segment ? `${base}/${item.segment}` : base;
+    const active = item.segment ? pathname.startsWith(href) : pathname === base;
+    const Icon = ICONS[item.icon];
+    const label = item.segment === "" ? "Home" : item.segment === "orders" ? "Orders" : item.segment === "tables" ? "Tables" : item.label.split(" ")[0];
+    return (
+      <Link
+        key={item.segment}
+        href={href}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+          active ? "text-primary" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <Icon className="size-5" aria-hidden="true" />
+        {label}
+      </Link>
+    );
+  };
+
+  return (
+    <nav
+      aria-label="Quick navigation"
+      className="border-border/60 shadow-elev-3 fixed inset-x-3 border bg-[color-mix(in_oklch,var(--card)_95%,transparent)] backdrop-blur-xl bottom-3 z-40 flex items-end gap-1 rounded-3xl px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden print:hidden"
+    >
+      {left.map(tab)}
+      {center && (() => {
+        const href = `${base}/${center.segment}`;
+        const Icon = ICONS[center.icon];
+        return (
+          <Link
+            href={href}
+            aria-label={center.label}
+            aria-current={pathname.startsWith(href) ? "page" : undefined}
+            className="text-primary-foreground shadow-elev-2 ring-background mx-1 -mt-7 grid size-14 shrink-0 place-items-center rounded-full ring-4 transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-ring/60"
+            style={{ backgroundImage: "linear-gradient(135deg, var(--accent-end), color-mix(in oklch, var(--accent-end) 62%, black))" }}
+          >
+            <Icon className="size-6" aria-hidden="true" />
+          </Link>
+        );
+      })()}
+      {right.map(tab)}
+      <button
+        type="button"
+        onClick={onMore}
+        className="text-muted-foreground hover:text-foreground flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <MenuIcon className="size-5" aria-hidden="true" />
+        More
+      </button>
+    </nav>
   );
 }
