@@ -61,8 +61,13 @@ import {
   type GuestInfo,
 } from "./guest-home";
 import { GuestMenuView } from "./guest-menu-view";
-import { OrderCelebration, type CelebrationFood } from "./order-celebration";
+import {
+  OrderCelebration,
+  prefetchOrderAnimation,
+  type CelebrationFood,
+} from "./order-celebration";
 import { GuestReview } from "./guest-review";
+import { PayNowSheet, type PayNowOrder } from "./pay-now-sheet";
 import { GuestBillCard, type GuestBill, type GuestUpi } from "./guest-upi-pay";
 import {
   PAY_METHOD_LABEL,
@@ -380,6 +385,12 @@ export function GuestOrdering({
     number: string;
     foods: CelebrationFood[];
   } | null>(null);
+  // "Pay now" orders open the payment popup straight away instead of the celebration.
+  const [payNow, setPayNow] = useState<PayNowOrder | null>(null);
+  const closePayNow = useCallback(() => {
+    setPayNow(null);
+    setOrdersOpen(true);
+  }, []);
   const endCelebration = useCallback(() => {
     setCelebration(null);
     setOrdersOpen(true);
@@ -390,8 +401,13 @@ export function GuestOrdering({
     toast("Press back again to leave the menu.", { duration: 2500 }),
   );
   useCloseOnBack(cartOpen, () => setCartOpen(false));
+  // Load the order animation while the guest reviews the cart.
+  useEffect(() => {
+    if (cartOpen) prefetchOrderAnimation().catch(() => {});
+  }, [cartOpen]);
   useCloseOnBack(ordersOpen, () => setOrdersOpen(false));
   useCloseOnBack(celebration !== null, () => setCelebration(null));
+  useCloseOnBack(payNow !== null, () => setPayNow(null));
   const idempotency = useRef<{ key: string; cart: string } | null>(null);
 
   const previous = useRef<GuestState | null>(null);
@@ -521,7 +537,13 @@ export function GuestOrdering({
           .flatMap((c) => c.items)
           .map((i) => [i.id, i.image?.url ?? null]),
       );
-      setCelebration({
+      if (payment.timing === "now") {
+        setPayNow({
+          number: String(res.data.order_number),
+          totalMinor: Number(res.data.total_minor),
+          method: payment.method,
+        });
+      } else setCelebration({
         number: String(res.data.order_number),
         foods: cart.map((l) => ({
           name: l.name,
@@ -1034,6 +1056,13 @@ export function GuestOrdering({
         </SheetContent>
       </Sheet>
       <OrderCelebration order={celebration} onDone={endCelebration} />
+      <PayNowSheet
+        order={payNow}
+        currency={currency}
+        upi={state?.upi ?? null}
+        serverComing={allowBillRequest}
+        onClose={closePayNow}
+      />
     </>
   );
 }
