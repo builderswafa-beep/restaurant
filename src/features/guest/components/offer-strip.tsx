@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { formatMoney } from "@/lib/money";
 import type { GuestOffer } from "../menu-data";
 
-function offerText(o: GuestOffer, currency: string): string {
+export function offerText(o: GuestOffer, currency: string): string {
   const money = (minor: number) =>
     formatMoney(minor, currency).replace(/\.00$/, "");
   const pct = o.value / 100;

@@ -12,7 +12,6 @@ import {
   BellRing,
   Check,
   ChefHat,
-  ChevronRight,
   ClipboardList,
   Clock,
   GlassWater,
@@ -52,10 +51,15 @@ import { formatMoney } from "@/lib/money";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { addLine, cartCount, cartEstimate, setQuantity } from "../cart";
 import { useCart } from "../cart-store";
-import type { GuestMenu } from "../menu-data";
+import type { GuestMenu, GuestOffer } from "../menu-data";
+import {
+  GuestBottomNav,
+  GuestTopBar,
+  scrollToId,
+  type GuestInfo,
+} from "./guest-home";
 import { GuestMenuView } from "./guest-menu-view";
 import { OrderCelebration, type CelebrationFood } from "./order-celebration";
-import { motion } from "motion/react";
 
 type OrderItem = {
   id: string;
@@ -333,7 +337,8 @@ export function GuestOrdering({
   pricesIncludeTax,
   canOrder,
   allowBillRequest,
-  header,
+  info,
+  offers,
 }: {
   tableToken: string;
   menu: GuestMenu;
@@ -341,7 +346,8 @@ export function GuestOrdering({
   pricesIncludeTax: boolean;
   canOrder: boolean;
   allowBillRequest: boolean;
-  header: ReactNode;
+  info: GuestInfo;
+  offers: GuestOffer[];
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: "joining" });
   const [state, setState] = useState<GuestState | null>(null);
@@ -522,7 +528,7 @@ export function GuestOrdering({
   if (phase.kind === "pin") {
     return (
       <>
-        {header}
+        <GuestTopBar info={info} activeOrders={0} cartCount={0} />
         <form
           className="glass shadow-elev-2 mx-4 my-4 grid gap-3 rounded-3xl p-6 text-center sm:mx-auto sm:max-w-sm"
           onSubmit={(e) => {
@@ -572,6 +578,7 @@ export function GuestOrdering({
           menu={menu}
           currency={currency}
           pricesIncludeTax={pricesIncludeTax}
+          offers={offers}
         />
       </>
     );
@@ -585,7 +592,18 @@ export function GuestOrdering({
 
   return (
     <>
-      {header}
+      <GuestTopBar
+        info={info}
+        activeOrders={myOrders.filter((o) => ACTIVE.has(o.status)).length}
+        onOrders={myOrders.length > 0 ? () => setOrdersOpen(true) : undefined}
+        cartCount={ordering ? cartCount(cart) : 0}
+        onCart={
+          ordering
+            ? () =>
+                cart.length > 0 ? setCartOpen(true) : scrollToId("full-menu")
+            : undefined
+        }
+      />
       {phase.kind === "joining" && (
         <StatusCard icon={Loader2} spin>
           <span className="text-muted-foreground">
@@ -611,11 +629,12 @@ export function GuestOrdering({
         </StatusCard>
       )}
 
-      <div className="pb-28">
+      <div className="pb-32">
         <GuestMenuView
           menu={menu}
           currency={currency}
           pricesIncludeTax={pricesIncludeTax}
+          offers={offers}
           onAdd={
             ordering
               ? (line) => {
@@ -627,138 +646,72 @@ export function GuestOrdering({
         />
       </div>
 
-      {ready && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="glass-strong shadow-elev-3 pointer-events-auto mx-auto flex max-w-2xl items-center gap-2 rounded-2xl p-2">
-            {approved && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-lg"
-                    className="bg-background/60 relative size-12 shrink-0 rounded-xl border"
-                    aria-label="Ask for service"
-                  >
-                    <BellRing />
-                    {openRequests.size > 0 && (
-                      <span
-                        aria-hidden
-                        className="absolute top-2 right-2 size-2 rounded-full"
-                        style={{ backgroundColor: "var(--brand)" }}
-                      />
-                    )}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  side="top"
-                  sideOffset={10}
-                  className="w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl p-1.5"
+      <GuestBottomNav
+        hasOffers={offers.length > 0}
+        cartCount={ordering ? cartCount(cart) : 0}
+        cartTotal={
+          ordering && cart.length > 0
+            ? formatMoney(cartEstimate(cart), currency)
+            : null
+        }
+        onCart={ordering ? () => setCartOpen(true) : undefined}
+        service={
+          approved ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold"
+                  aria-label="Ask for service"
                 >
-                  {REQUESTS.filter(
-                    (r) => r.type !== "bill" || allowBillRequest,
-                  ).map((r) => {
-                    const Icon = REQUEST_ICON[r.type] ?? BellRing;
-                    const requested = openRequests.has(r.type);
-                    return (
-                      <DropdownMenuItem
-                        key={r.type}
-                        disabled={requested}
-                        onSelect={() => void sendRequest(r.type, r.label)}
-                        className="gap-3 rounded-xl px-2.5 py-2.5"
-                      >
-                        <span className="bg-muted flex size-8 items-center justify-center rounded-lg">
-                          <Icon className="size-4" />
-                        </span>
-                        <span className="font-medium whitespace-nowrap">
-                          {r.label}
-                        </span>
-                        {requested && (
-                          <span className="text-muted-foreground ml-auto flex items-center gap-1 text-xs">
-                            <Check className="size-3" /> Requested
-                          </span>
-                        )}
-                      </DropdownMenuItem>
-                    );
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-            {myOrders.length > 0 && (
-              <Button
-                variant="ghost"
-                size="lg"
-                className="bg-background/60 relative h-12 shrink-0 rounded-xl border px-3.5"
-                onClick={() => setOrdersOpen(true)}
-              >
-                <ClipboardList /> Orders
-                {myOrders.some((o) => ACTIVE.has(o.status)) && (
-                  <span
-                    className="relative flex size-2"
-                    aria-label="in progress"
-                  >
+                  <BellRing className="text-muted-foreground size-5" />
+                  <span className="text-muted-foreground">Waiter</span>
+                  {openRequests.size > 0 && (
                     <span
                       aria-hidden
-                      className="absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:hidden"
+                      className="absolute top-2.5 right-[calc(50%-14px)] size-2 rounded-full"
                       style={{ backgroundColor: "var(--brand)" }}
                     />
-                    <span
-                      className="relative size-2 rounded-full"
-                      style={{ backgroundColor: "var(--brand)" }}
-                    />
-                  </span>
-                )}
-              </Button>
-            )}
-            {ordering && (
-              <motion.div
-                key={cartCount(cart)}
-                className="ml-auto flex min-w-0 flex-1"
-                initial={cartCount(cart) > 0 ? { scale: 1.08, y: -4 } : false}
-                animate={{ scale: 1, y: 0 }}
-                transition={{ type: "spring", stiffness: 420, damping: 14 }}
-              >
-                <Button
-                  size="lg"
-                  className="shadow-elev-2 h-12 min-w-0 flex-1 justify-between gap-2 rounded-xl px-3 font-semibold disabled:shadow-none"
-                  style={
-                    cart.length > 0
-                      ? {
-                          background:
-                            "linear-gradient(135deg, var(--brand), color-mix(in oklch, var(--brand) 70%, black))",
-                          color: "var(--brand-foreground)",
-                        }
-                      : undefined
-                  }
-                  disabled={cart.length === 0}
-                  onClick={() => setCartOpen(true)}
-                >
-                  {cartCount(cart) > 0 ? (
-                    <>
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/20 text-sm tabular-nums">
-                          {cartCount(cart)}
-                        </span>
-                        <span className="truncate max-[400px]:sr-only">
-                          View cart
-                        </span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-0.5 tabular-nums">
-                        {formatMoney(cartEstimate(cart), currency)}
-                        <ChevronRight className="size-4" />
-                      </span>
-                    </>
-                  ) : (
-                    <span className="mx-auto flex items-center gap-2">
-                      <ShoppingBag /> Cart is empty
-                    </span>
                   )}
-                </Button>
-              </motion.div>
-            )}
-          </div>
-        </div>
-      )}
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                side="top"
+                sideOffset={12}
+                className="w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl p-1.5"
+              >
+                {REQUESTS.filter(
+                  (r) => r.type !== "bill" || allowBillRequest,
+                ).map((r) => {
+                  const Icon = REQUEST_ICON[r.type] ?? BellRing;
+                  const requested = openRequests.has(r.type);
+                  return (
+                    <DropdownMenuItem
+                      key={r.type}
+                      disabled={requested}
+                      onSelect={() => void sendRequest(r.type, r.label)}
+                      className="gap-3 rounded-xl px-2.5 py-2.5"
+                    >
+                      <span className="bg-muted flex size-8 items-center justify-center rounded-lg">
+                        <Icon className="size-4" />
+                      </span>
+                      <span className="font-medium whitespace-nowrap">
+                        {r.label}
+                      </span>
+                      {requested && (
+                        <span className="text-muted-foreground ml-auto flex items-center gap-1 text-xs">
+                          <Check className="size-3" /> Requested
+                        </span>
+                      )}
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : undefined
+        }
+      />
 
       <Sheet open={cartOpen} onOpenChange={setCartOpen}>
         <SheetContent

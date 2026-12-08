@@ -2,7 +2,6 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import Image from "next/image";
-import { motion } from "motion/react";
 import { Box, Clock, Flame, ImageIcon, Search, Star } from "lucide-react";
 import { DietMark } from "@/components/menu/diet-mark";
 import { Badge } from "@/components/ui/badge";
@@ -15,12 +14,18 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Switch } from "@/components/ui/switch";
 import { ModelViewer } from "@/features/food-3d/components/model-viewer";
 import { formatMoney } from "@/lib/money";
 import { isLocalStorageUrl } from "@/lib/storage";
 import type { CartLine } from "../cart";
-import type { GuestMenu, GuestMenuItem } from "../menu-data";
+import type { GuestMenu, GuestMenuItem, GuestOffer } from "../menu-data";
+import {
+  CategoryTiles,
+  FeaturedSlider,
+  OfferBanner,
+  PopularPicks,
+  scrollToId,
+} from "./guest-home";
 import { ItemConfigurator } from "./item-configurator";
 
 const SPICE = ["", "Mild", "Medium", "Hot"];
@@ -61,13 +66,21 @@ function Highlights({ item }: { item: GuestMenuItem }) {
           <Box /> 3D
         </Badge>
       )}
-      {item.isBestseller && <Badge variant="secondary" className="glass">Bestseller</Badge>}
+      {item.isBestseller && (
+        <Badge variant="secondary" className="glass">
+          Bestseller
+        </Badge>
+      )}
       {item.isChefRecommended && (
         <Badge variant="secondary" className="glass">
           <Star /> Chef&apos;s pick
         </Badge>
       )}
-      {item.isPopular && <Badge variant="secondary" className="glass">Popular</Badge>}
+      {item.isPopular && (
+        <Badge variant="secondary" className="glass">
+          Popular
+        </Badge>
+      )}
       {item.spiceLevel > 0 && (
         <Badge variant="outline">
           <Flame /> {SPICE[item.spiceLevel]}
@@ -285,17 +298,20 @@ export function GuestMenuView({
   currency,
   pricesIncludeTax,
   onAdd,
+  offers = [],
 }: {
   menu: GuestMenu;
   currency: string;
   pricesIncludeTax: boolean;
   /** When set, guests can configure items and add them to the cart. */
   onAdd?: (line: CartLine) => void;
+  /** Live coupons shown as an offer banner. */
+  offers?: GuestOffer[];
 }) {
   const [query, setQuery] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
   const [open, setOpen] = useState<GuestMenuItem | null>(null);
-  const [activeCatId, setActiveCatId] = useState<string | null>(menu.categories[0]?.id ?? null);
+  const [activeCatId, setActiveCatId] = useState<string | null>(null);
   const q = useDeferredValue(query.trim().toLowerCase());
 
   const categories = useMemo(
@@ -315,6 +331,21 @@ export function GuestMenuView({
     [menu, q, vegOnly],
   );
 
+  const { featured, popular } = useMemo(() => {
+    const all = menu.categories
+      .flatMap((c) => c.items)
+      .filter((i) => !vegOnly || i.dietType === "veg");
+    const flagged = all.filter(
+      (i) => i.isBestseller || i.isChefRecommended || i.isPopular,
+    );
+    const withImage = (list: GuestMenuItem[]) =>
+      list.filter((i) => i.image && !i.soldOut);
+    const feat = withImage(flagged).length
+      ? withImage(flagged)
+      : withImage(all);
+    return { featured: feat.slice(0, 4), popular: flagged.slice(0, 10) };
+  }, [menu, vegOnly]);
+
   if (menu.categories.length === 0) {
     return (
       <div className="px-4 py-10">
@@ -332,64 +363,75 @@ export function GuestMenuView({
 
   return (
     <>
-      <div className="glass-strong sticky top-0 z-10 grid gap-3 border-x-0 border-t-0 px-4 py-3">
-        <div className="flex items-center gap-3">
+      <div className="glass-strong sticky top-0 z-10 mt-4 border-x-0 border-t-0 px-4 py-2.5">
+        <div className="flex items-center gap-2.5">
           <div className="relative flex-1">
-            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2" />
             <Input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search dishes"
+              placeholder="Search dishes…"
               aria-label="Search dishes"
-              className="bg-card/85 h-11 rounded-xl pl-9"
+              className="bg-card shadow-elev-1 h-12 rounded-2xl border pl-10 text-[15px]"
             />
           </div>
-          <label className="bg-card/85 flex h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm whitespace-nowrap">
+          <button
+            type="button"
+            onClick={() => setVegOnly((v) => !v)}
+            aria-pressed={vegOnly}
+            aria-label="Veg only"
+            className={`shadow-elev-1 flex h-12 shrink-0 items-center gap-2 rounded-2xl border px-3.5 text-sm font-semibold transition-colors ${
+              vegOnly
+                ? "border-green-700/50 bg-green-600/15 text-green-700 dark:text-green-400"
+                : "bg-card"
+            }`}
+          >
             <DietMark diet="veg" />
-            <span className="font-medium">Veg</span>
-            <Switch
-              checked={vegOnly}
-              onCheckedChange={setVegOnly}
-              aria-label="Veg only"
-            />
-          </label>
+            Veg
+            <span
+              aria-hidden
+              className={`flex size-4 items-center justify-center rounded-full border text-[10px] ${
+                vegOnly ? "border-green-700 bg-green-700 text-white" : ""
+              }`}
+            >
+              {vegOnly ? "✓" : ""}
+            </span>
+          </button>
         </div>
-        <nav
-          aria-label="Menu categories"
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5"
-        >
-          {categories.map((c) => {
-            const isActive = (activeCatId ?? categories[0]?.id) === c.id;
-            return (
-              <a
-                key={c.id}
-                href={`#cat-${c.id}`}
-                onClick={(e) => {
-                  setActiveCatId(c.id);
-                  e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-                }}
-                className={`relative inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
-                  isActive
-                    ? "border-transparent text-white"
-                    : "bg-card/75 hover:bg-accent"
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="guest-cat-pill"
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    aria-hidden="true"
-                    className="shadow-elev-1 absolute inset-0 rounded-full"
-                    style={{ backgroundColor: "var(--brand)" }}
-                  />
-                )}
-                <span className="relative z-10">{c.name}</span>
-              </a>
-            );
-          })}
-        </nav>
       </div>
+
+      {!q && (
+        <>
+          <FeaturedSlider
+            items={featured}
+            currency={currency}
+            onOpen={setOpen}
+          />
+          <CategoryTiles
+            categories={categories}
+            active={activeCatId}
+            onSelect={(id) => {
+              setActiveCatId(id);
+              scrollToId(id ? `cat-${id}` : "full-menu");
+            }}
+          />
+          <PopularPicks
+            items={popular}
+            currency={currency}
+            onOpen={setOpen}
+            onViewAll={() => scrollToId("full-menu")}
+          />
+          <OfferBanner offers={offers} currency={currency} />
+        </>
+      )}
+
+      <h2
+        id="full-menu"
+        className="font-display scroll-mt-20 px-4 pt-8 text-xl font-bold tracking-tight"
+      >
+        {q ? "Search results" : "All dishes"}
+      </h2>
 
       {categories.length === 0 ? (
         <div className="px-4 py-10 text-center">
@@ -398,12 +440,12 @@ export function GuestMenuView({
           </p>
         </div>
       ) : (
-        <div className="grid gap-8 px-4 py-6">
+        <div className="grid gap-8 px-4 pt-3 pb-6">
           {categories.map((c) => (
             <section
               key={c.id}
               id={`cat-${c.id}`}
-              className="scroll-mt-32"
+              className="scroll-mt-20"
               aria-labelledby={`cat-h-${c.id}`}
             >
               <div className="mb-3 flex items-baseline justify-between gap-2">

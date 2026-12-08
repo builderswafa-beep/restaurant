@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GuestOrdering } from "@/features/guest/components/guest-ordering";
-import { OfferStrip } from "@/features/guest/components/offer-strip";
 import {
   loadGuestMenu,
   loadGuestOffers,
@@ -92,69 +91,14 @@ async function GuestMenu({
           pricesIncludeTax={table.pricesIncludeTax}
           canOrder={table.branch.isOpenOverride !== false}
           allowBillRequest={table.allowBillRequest}
-          header={
-            <>
-              <OfferStrip
-                offers={offers}
-                currency={table.restaurant.currency}
-              />
-              <header className="px-4 pt-5 pb-3">
-                <div className="glass shadow-elev-2 relative overflow-hidden rounded-3xl p-5">
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full opacity-40 blur-3xl"
-                    style={{ backgroundColor: "var(--brand)" }}
-                  />
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute -bottom-20 -left-16 size-40 rounded-full opacity-20 blur-3xl"
-                    style={{ backgroundColor: "var(--brand)" }}
-                  />
-                  <div className="relative flex items-center gap-3.5">
-                    <div
-                      aria-hidden
-                      className="font-display shadow-elev-2 flex size-14 shrink-0 items-center justify-center rounded-2xl text-2xl font-bold text-white ring-1 ring-white/20"
-                      style={{
-                        background:
-                          "linear-gradient(135deg, var(--brand), color-mix(in oklch, var(--brand) 60%, black))",
-                      }}
-                    >
-                      {table.restaurant.name.trim().charAt(0).toUpperCase()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h1 className="font-display truncate text-2xl leading-tight font-bold tracking-tight sm:text-3xl">
-                        {table.restaurant.name}
-                      </h1>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        <span className="bg-background/60 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium">
-                          {table.branch.name}
-                        </span>
-                        <span
-                          className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
-                          style={{ backgroundColor: "var(--brand)" }}
-                        >
-                          Table{" "}
-                          {table.table.label.replace(/^table\s*/i, "") ||
-                            table.table.label}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  {table.welcomeMessage && (
-                    <p className="text-muted-foreground relative mt-3.5 text-sm leading-relaxed">
-                      {table.welcomeMessage}
-                    </p>
-                  )}
-                  {table.branch.isOpenOverride === false && (
-                    <p className="border-warning/30 bg-warning-muted text-warning relative mt-3.5 rounded-xl border px-3 py-2.5 text-sm font-medium">
-                      The kitchen is closed right now, so ordering is paused.
-                      You can still browse the menu.
-                    </p>
-                  )}
-                </div>
-              </header>
-            </>
-          }
+          info={{
+            restaurantName: table.restaurant.name,
+            branchName: table.branch.name,
+            tableLabel: table.table.label,
+            welcomeMessage: table.welcomeMessage,
+            kitchenClosed: table.branch.isOpenOverride === false,
+          }}
+          offers={offers}
         />
       </main>
     </div>
