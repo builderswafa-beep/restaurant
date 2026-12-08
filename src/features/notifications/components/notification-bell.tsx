@@ -63,7 +63,7 @@ export function NotificationBell({
           if (activeBranchId && n.branch_id && n.branch_id !== activeBranchId) return;
           const urgent = isUrgent(n.type);
           const href = notificationHref(slug, n.type);
-          const show = n.type === "stock.low" ? toast.warning : n.type === "payment.received" ? toast.success : toast.info;
+          const show = n.type === "stock.low" || n.type === "payment.pending" ? toast.warning : n.type === "payment.received" ? toast.success : toast.info;
           show(n.title, {
             id: n.id,
             description: n.body ?? undefined,

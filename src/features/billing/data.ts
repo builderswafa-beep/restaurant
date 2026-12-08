@@ -111,7 +111,7 @@ export type ActiveSessionBilling = {
   unbilledItemsCount: number;
   unbilledTotalMinor: number;
   /** The most recent payment plan a guest gave with a QR order (information only). */
-  guestPayment: { timing: "now" | "later"; method: string } | null;
+  guestPayment: { timing: "now" | "later"; method: string; status?: "pending" | "claimed" | null } | null;
   invoices: InvoiceRow[];
 };
 
@@ -223,7 +223,7 @@ export async function loadPosWorkspace(restaurantId: string, branchId: string): 
       .select(`
         id, table_id, party_size, opened_at,
         restaurant_tables!inner(label, status, dining_areas(name)),
-        orders(id, status, total_minor, placed_at, guest_pay_timing, guest_pay_method, order_items(id, status, line_total_minor, is_complimentary))
+        orders(id, status, total_minor, placed_at, guest_pay_timing, guest_pay_method, guest_pay_status, order_items(id, status, line_total_minor, is_complimentary))
       `)
       .eq("branch_id", branchId)
       .in("status", ["active", "closing"])
@@ -295,6 +295,7 @@ export async function loadPosWorkspace(restaurantId: string, branchId: string): 
       placed_at: string;
       guest_pay_timing: string | null;
       guest_pay_method: string | null;
+      guest_pay_status: string | null;
       order_items: { id: string; status: string; line_total_minor: number; is_complimentary: boolean }[];
     }[];
     const activeOrders = orders.filter((o) => !["rejected", "cancelled"].includes(o.status));
@@ -330,7 +331,16 @@ export async function loadPosWorkspace(restaurantId: string, branchId: string): 
           .filter((o) => o.guest_pay_timing && o.guest_pay_method)
           .sort((a, b) => b.placed_at.localeCompare(a.placed_at))[0];
         return latest
-          ? { timing: latest.guest_pay_timing === "now" ? ("now" as const) : ("later" as const), method: latest.guest_pay_method! }
+          ? {
+              timing: latest.guest_pay_timing === "now" ? ("now" as const) : ("later" as const),
+              method: latest.guest_pay_method!,
+              // Any pay-now order the guest left unpaid wins over a "says paid" one.
+              status: activeOrders.some((o) => o.guest_pay_timing === "now" && o.guest_pay_status === "pending")
+                ? ("pending" as const)
+                : activeOrders.some((o) => o.guest_pay_timing === "now" && o.guest_pay_status === "claimed")
+                  ? ("claimed" as const)
+                  : null,
+            }
           : null;
       })(),
       invoices: invoicesBySession.get(s.id) ?? [],

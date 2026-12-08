@@ -68,6 +68,7 @@ import {
 } from "./order-celebration";
 import { GuestReview } from "./guest-review";
 import { PayNowSheet, type PayNowOrder } from "./pay-now-sheet";
+import { GuestPayStrip } from "./guest-pay-strip";
 import { GuestBillCard, type GuestBill, type GuestUpi } from "./guest-upi-pay";
 import {
   PAY_METHOD_LABEL,
@@ -100,6 +101,8 @@ type Order = {
   mine: boolean;
   pay_timing: "now" | "later" | null;
   pay_method: string | null;
+  pay_status?: "pending" | "claimed" | null;
+  paid?: boolean;
   items: OrderItem[];
 };
 type GuestState = {
@@ -387,9 +390,33 @@ export function GuestOrdering({
   } | null>(null);
   // "Pay now" orders open the payment popup straight away instead of the celebration.
   const [payNow, setPayNow] = useState<PayNowOrder | null>(null);
-  const closePayNow = useCallback(() => {
+  const payNowRef = useRef<PayNowOrder | null>(null);
+  const refreshRef = useRef<(() => Promise<void>) | null>(null);
+  useEffect(() => {
+    payNowRef.current = payNow;
+  }, [payNow]);
+  // "I've paid" asks staff to check and record it; closing without paying tells
+  // staff the payment is still pending. Either way the guest page keeps track.
+  const closePayNow = useCallback((paid: boolean) => {
+    const current = payNowRef.current;
     setPayNow(null);
-    setOrdersOpen(true);
+    if (!current) return;
+    if (current.fresh) setOrdersOpen(true);
+    void Promise.all(
+      current.ids.map((orderId) => postJson("/api/public/payment-status", { orderId, paid })),
+    )
+      .then((results) => {
+        const failed = results.find((r) => !r.ok);
+        if (failed) {
+          toast.error((failed.data.error as string) ?? "Couldn't update your payment. Please tell your server.");
+        } else if (paid) {
+          toast.success("Thanks! Your server will confirm the payment.");
+        } else {
+          toast("Payment pending. Your server has been told. Tap Pay at the bottom any time.");
+        }
+        return refreshRef.current?.();
+      })
+      .catch(() => toast.error("No connection. Please tell your server about the payment."));
   }, []);
   const endCelebration = useCallback(() => {
     setCelebration(null);
@@ -407,7 +434,7 @@ export function GuestOrdering({
   }, [cartOpen]);
   useCloseOnBack(ordersOpen, () => setOrdersOpen(false));
   useCloseOnBack(celebration !== null, () => setCelebration(null));
-  useCloseOnBack(payNow !== null, () => setPayNow(null));
+  useCloseOnBack(payNow !== null, () => closePayNow(false));
   const idempotency = useRef<{ key: string; cart: string } | null>(null);
 
   const previous = useRef<GuestState | null>(null);
@@ -446,6 +473,9 @@ export function GuestOrdering({
     }
     if (res.ok) applyState(await res.json());
   }, [applyState]);
+  useEffect(() => {
+    refreshRef.current = refresh;
+  }, [refresh]);
 
   useEffect(() => {
     postJson("/api/public/session", { token: tableToken, pin: null })
@@ -539,9 +569,11 @@ export function GuestOrdering({
       );
       if (payment.timing === "now") {
         setPayNow({
+          ids: [String(res.data.order_id)],
           number: String(res.data.order_number),
           totalMinor: Number(res.data.total_minor),
           method: payment.method,
+          fresh: true,
         });
       } else setCelebration({
         number: String(res.data.order_number),
@@ -644,6 +676,27 @@ export function GuestOrdering({
   const ordering = Boolean(approved && canOrder);
   const myOrders = state?.orders ?? [];
   const openRequests = new Set(state?.requests.map((r) => r.type));
+  // This phone's orders: running total, and pay-now orders not yet paid.
+  const mineLive = myOrders.filter((o) => o.mine && o.status !== "rejected" && o.status !== "cancelled");
+  const myTotal = mineLive.reduce((sum, o) => sum + Number(o.total_minor), 0);
+  const unpaidNow = mineLive.filter((o) => o.pay_timing === "now" && !o.paid);
+  const pendingOrders = unpaidNow.filter((o) => o.pay_status !== "claimed");
+  const pendingMinor = pendingOrders.reduce((sum, o) => sum + Number(o.total_minor), 0);
+  const checkingMinor = unpaidNow
+    .filter((o) => o.pay_status === "claimed")
+    .reduce((sum, o) => sum + Number(o.total_minor), 0);
+  const showStrip = Boolean(ready && mineLive.length > 0 && payNow === null);
+  const payPending = () => {
+    if (pendingOrders.length === 0) return;
+    const ordered = [...pendingOrders].reverse(); // oldest first
+    setPayNow({
+      ids: ordered.map((o) => o.id),
+      number: ordered.map((o) => o.number).join(", "),
+      totalMinor: pendingMinor,
+      method: (pendingOrders[0].pay_method ?? "cash") as PayNowOrder["method"],
+      fresh: false,
+    });
+  };
 
   return (
     <>
@@ -701,7 +754,7 @@ export function GuestOrdering({
         </StatusCard>
       )}
 
-      <div className="pb-32">
+      <div className={showStrip ? "pb-44" : "pb-32"}>
         <GuestMenuView
           menu={menu}
           currency={currency}
@@ -719,6 +772,19 @@ export function GuestOrdering({
       </div>
 
       <GuestBottomNav
+        top={
+          showStrip ? (
+            <GuestPayStrip
+              currency={currency}
+              totalMinor={myTotal}
+              orderCount={mineLive.length}
+              pendingMinor={pendingMinor}
+              checkingMinor={checkingMinor}
+              onOrders={() => setOrdersOpen(true)}
+              onPay={payPending}
+            />
+          ) : undefined
+        }
         hasOffers={offers.length > 0}
         cartCount={ordering ? cartCount(cart) : 0}
         cartTotal={

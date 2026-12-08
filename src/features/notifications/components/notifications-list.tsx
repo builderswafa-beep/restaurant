@@ -15,6 +15,8 @@ const KIND: Record<string, string> = {
   "order.ready": "Ready to serve",
   "guest.pending": "Guest waiting",
   "payment.received": "Payment",
+  "payment.pending": "Payment pending",
+  "payment.claimed": "Check payment",
   "stock.low": "Low stock",
 };
 const kindLabel = (type: string) => KIND[type] ?? (type.startsWith("service.") ? "Table request" : "Notice");

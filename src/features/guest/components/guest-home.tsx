@@ -689,6 +689,7 @@ export function GuestBottomNav({
   cartTotal,
   onCart,
   service,
+  top,
 }: {
   hasOffers: boolean;
   cartCount: number;
@@ -697,6 +698,8 @@ export function GuestBottomNav({
   onCart?: () => void;
   /** Service-request control (a dropdown trigger), shown when allowed. */
   service?: ReactNode;
+  /** A row shown just above the navigation (the guest's total and payment reminder). */
+  top?: ReactNode;
 }) {
   const [active, setActive] = useState<"home" | "menu" | "offers">("home");
   const tab = (
@@ -727,6 +730,7 @@ export function GuestBottomNav({
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      {top}
       <nav
         aria-label="Guest navigation"
         className="glass-strong shadow-elev-3 pointer-events-auto relative mx-auto flex max-w-2xl items-center rounded-3xl bg-[color-mix(in_oklch,var(--card)_95%,transparent)] px-1"

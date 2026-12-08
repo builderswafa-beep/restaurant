@@ -1719,6 +1719,8 @@ export type Database = {
           estimated_ready_at: string | null;
           guest_pay_timing: string | null;
           guest_pay_method: Database["public"]["Enums"]["payment_method"] | null;
+          guest_pay_status: string | null;
+          guest_pay_reported_at: string | null;
           placed_by: string | null;
           placed_at: string;
           accepted_at: string | null;
@@ -1757,6 +1759,8 @@ export type Database = {
           estimated_ready_at?: string | null;
           guest_pay_timing?: string | null;
           guest_pay_method?: Database["public"]["Enums"]["payment_method"] | null;
+          guest_pay_status?: string | null;
+          guest_pay_reported_at?: string | null;
           placed_by?: string | null;
           placed_at?: string;
           accepted_at?: string | null;
@@ -1795,6 +1799,8 @@ export type Database = {
           estimated_ready_at?: string | null;
           guest_pay_timing?: string | null;
           guest_pay_method?: Database["public"]["Enums"]["payment_method"] | null;
+          guest_pay_status?: string | null;
+          guest_pay_reported_at?: string | null;
           placed_by?: string | null;
           placed_at?: string;
           accepted_at?: string | null;
@@ -3360,6 +3366,14 @@ export type Database = {
           p_notes?: string;
         };
         Returns: string;
+      };
+      guest_report_payment: {
+        Args: {
+          p_guest_token_hash: string;
+          p_order: string;
+          p_paid: boolean;
+        };
+        Returns: Json;
       };
       guest_feedback_state: {
         Args: {

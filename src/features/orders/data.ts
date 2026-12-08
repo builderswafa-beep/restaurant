@@ -30,7 +30,7 @@ export type LiveOrder = {
   totalMinor: number;
   rejectionReason: string | null;
   /** What the guest said at order time (QR orders only); staff still collect the payment. */
-  guestPayment: { timing: "now" | "later"; method: string } | null;
+  guestPayment: { timing: "now" | "later"; method: string; status?: "pending" | "claimed" | null } | null;
   items: LiveOrderItem[];
 };
 
@@ -57,10 +57,12 @@ export async function loadBranchOrders(restaurantId: string, branchId: string, o
   return hydrate(orders ?? []);
 }
 
-const ORDER_COLUMNS = "id, order_number, status, source, table_id, table_session_id, notes, placed_at, estimated_ready_at, total_minor, rejection_reason, guest_pay_timing, guest_pay_method";
+const payStatus = (s: string | null) => (s === "pending" || s === "claimed" ? s : null);
+
+const ORDER_COLUMNS = "id, order_number, status, source, table_id, table_session_id, notes, placed_at, estimated_ready_at, total_minor, rejection_reason, guest_pay_timing, guest_pay_method, guest_pay_status";
 type OrderRow = Pick<
   Database["public"]["Tables"]["orders"]["Row"],
-  "id" | "order_number" | "status" | "source" | "table_id" | "table_session_id" | "notes" | "placed_at" | "estimated_ready_at" | "total_minor" | "rejection_reason" | "guest_pay_timing" | "guest_pay_method"
+  "id" | "order_number" | "status" | "source" | "table_id" | "table_session_id" | "notes" | "placed_at" | "estimated_ready_at" | "total_minor" | "rejection_reason" | "guest_pay_timing" | "guest_pay_method" | "guest_pay_status"
 >;
 
 async function hydrate(list: OrderRow[]): Promise<LiveOrder[]> {
@@ -98,7 +100,7 @@ async function hydrate(list: OrderRow[]): Promise<LiveOrder[]> {
     rejectionReason: o.rejection_reason,
     guestPayment:
       o.guest_pay_timing && o.guest_pay_method
-        ? { timing: o.guest_pay_timing === "now" ? "now" : "later", method: o.guest_pay_method }
+        ? { timing: o.guest_pay_timing === "now" ? "now" : "later", method: o.guest_pay_method, status: payStatus(o.guest_pay_status) }
         : null,
     items: (items.data ?? [])
       .filter((i) => i.order_id === o.id)
