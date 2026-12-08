@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState, PageHeader } from "@/components/dashboard/page-header";
+import { EmptyState } from "@/components/dashboard/page-header";
 import { getActiveBranch } from "@/features/dashboard/branch";
 import { loadBranchMenu } from "@/features/guest/menu-data";
 import { loadPosWorkspace } from "@/features/billing/data";
@@ -34,10 +34,23 @@ export default async function PosPage({
 
   return (
     <>
-      <PageHeader
-        title="POS and Billing"
-        description={`${branch.name}. Prepare table bills, take takeaway orders, and collect payments.`}
-      />
+      <div className="mb-5">
+        <p className="text-muted-foreground text-sm font-medium">
+          POS and billing <span aria-hidden="true">🧾</span>
+        </p>
+        <h1 className="font-display mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+          Ready to{" "}
+          <span className="relative inline-block whitespace-nowrap">
+            bill
+            <svg aria-hidden="true" viewBox="0 0 120 12" preserveAspectRatio="none" className="text-primary absolute -bottom-1.5 left-0 h-2.5 w-full">
+              <path d="M2 8 C 30 2, 70 2, 118 7" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+            </svg>
+          </span>
+        </h1>
+        <p className="text-muted-foreground mt-2.5 text-sm">
+          <span className="text-foreground/80 font-medium">{branch.name}</span> · Prepare table bills, take takeaway orders and collect payments.
+        </p>
+      </div>
       <PosWorkspace
         slug={ctx.restaurant.slug}
         restaurantName={ctx.restaurant.name}

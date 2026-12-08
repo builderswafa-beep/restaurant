@@ -67,6 +67,10 @@ const INVOICE_STATUS_BADGE: Record<InvoiceRow["status"], { label: string; varian
   refunded: { label: "Refunded", variant: "destructive" },
 };
 
+const HERO_GRADIENT = "linear-gradient(135deg, var(--accent-end), color-mix(in oklch, var(--accent-end) 62%, black))";
+const PILL_TRIGGER =
+  "h-full rounded-full font-semibold data-active:border-transparent data-active:bg-[image:var(--pos-pill)] data-active:text-white data-active:shadow-elev-1 dark:data-active:border-transparent dark:data-active:text-white";
+
 export function PosWorkspace({
   slug,
   restaurantName,
@@ -164,6 +168,13 @@ export function PosWorkspace({
 
   const balanceMinor = activeInvoice ? Math.max(0, activeInvoice.total_minor - activeInvoice.paid_minor) : 0;
 
+  // Summary for the top card, from the bills and tables already loaded.
+  const openBills = [...data.sessions.flatMap((s) => s.invoices), ...data.standaloneInvoices].filter(
+    (i) => i.status === "draft" || i.status === "issued" || i.status === "partially_paid",
+  );
+  const dueOnBillsMinor = openBills.reduce((sum, i) => sum + Math.max(0, i.total_minor - i.paid_minor), 0);
+  const unbilledMinor = data.sessions.reduce((sum, s) => sum + s.unbilledTotalMinor, 0);
+
   async function initiateOnlinePayment(provider: "razorpay" | "stripe") {
     if (!activeInvoice || balanceMinor <= 0) return;
     const amountMinor = payAmountInput.trim()
@@ -194,17 +205,25 @@ export function PosWorkspace({
 
   return (
     <div className="space-y-4">
-      {/* Cash Register Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+      {/* Cash register + today's open money, in the app-style hero card */}
+      <section
+        aria-label="Register and open bills"
+        className="shadow-elev-3 relative isolate overflow-hidden rounded-[28px] p-5 text-white sm:p-6"
+        style={{ backgroundImage: HERO_GRADIENT }}
+      >
+        <div aria-hidden="true" className="absolute -top-16 -right-10 -z-10 size-56 rounded-full bg-white/10 blur-2xl" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Banknote className="size-5 text-primary" />
+          <span className="grid size-11 place-items-center rounded-2xl bg-white/15 backdrop-blur">
+            <Banknote className="size-5" />
+          </span>
           <div>
-            <p className="text-sm font-medium">
+            <p className="text-sm font-semibold">
               {data.openRegister
                 ? `Register "${data.openRegister.register_name}" is open`
                 : "Cash register is closed"}
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-white/75">
               {data.openRegister
                 ? `Opening float: ${formatMoney(data.openRegister.opening_float_minor, currency)}`
                 : "Open a register session before taking cash payments."}
@@ -212,12 +231,13 @@ export function PosWorkspace({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <LiveIndicator status={liveStatus} />
+          <LiveIndicator status={liveStatus} className="rounded-full bg-white/15 px-3 py-1 font-semibold text-white backdrop-blur" />
           {can.manageCash &&
             (data.openRegister ? (
               <Button
-                variant="outline"
                 size="sm"
+                className="rounded-full bg-white/15 text-white backdrop-blur hover:bg-white/25"
+                style={{ backgroundImage: "none" }}
                 onClick={() => {
                   setCountedCashInput(minorToInput(data.openRegister!.opening_float_minor, currency));
                   setCloseRegDialog(true);
@@ -226,26 +246,45 @@ export function PosWorkspace({
                 Close Register
               </Button>
             ) : (
-              <Button size="sm" onClick={() => setOpenRegDialog(true)}>
+              <Button
+                size="sm"
+                className="rounded-full bg-white text-stone-900 shadow-sm hover:bg-white/90"
+                style={{ backgroundImage: "none" }}
+                onClick={() => setOpenRegDialog(true)}
+              >
                 Open Register
               </Button>
             ))}
         </div>
       </div>
+        <dl className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {[
+            { label: "Active tables", value: String(data.sessions.length) },
+            { label: "Takeaway bills", value: String(data.standaloneInvoices.length) },
+            { label: "Not billed yet", value: formatMoney(unbilledMinor, currency) },
+            { label: "Due on open bills", value: formatMoney(dueOnBillsMinor, currency) },
+          ].map((f) => (
+            <div key={f.label} className="rounded-2xl bg-white/12 px-4 py-3 backdrop-blur">
+              <dt className="text-xs text-white/75">{f.label}</dt>
+              <dd className="font-display tabular mt-0.5 text-lg font-semibold sm:text-xl">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
         {/* Left column: Active Tables + Takeaway POS */}
-        <Tabs defaultValue="tables" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="tables">
+        <Tabs defaultValue="tables" className="w-full" style={{ ["--pos-pill" as string]: HERO_GRADIENT }}>
+          <TabsList className="bg-card shadow-elev-1 ring-border/60 grid h-12 w-full grid-cols-2 rounded-full p-1 ring-1">
+            <TabsTrigger value="tables" className={PILL_TRIGGER}>
               Tables ({data.sessions.length})
             </TabsTrigger>
-            <TabsTrigger value="takeaway">Takeaway POS</TabsTrigger>
+            <TabsTrigger value="takeaway" className={PILL_TRIGGER}>Takeaway POS</TabsTrigger>
           </TabsList>
 
           <TabsContent value="tables" className="mt-3 space-y-3">
             {data.sessions.length === 0 && data.standaloneInvoices.length === 0 ? (
-              <Card>
+              <Card className="rounded-3xl border-dashed">
                 <CardContent className="py-8 text-center text-sm text-muted-foreground">
                   No active tables or open takeaway bills right now.
                 </CardContent>
@@ -267,14 +306,25 @@ export function PosWorkspace({
                     setPayAmountInput("");
                   }}
                   className={cn(
-                    "w-full rounded-xl border bg-card p-3.5 text-left transition-colors hover:border-primary/50",
-                    isSelected && "border-primary ring-1 ring-primary",
+                    "bg-card shadow-elev-1 ring-border/60 w-full rounded-2xl p-3.5 text-left ring-1 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elev-2",
+                    isSelected && "ring-primary ring-2",
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">
-                      {s.tableCode}
-                      {s.areaName ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">({s.areaName})</span> : null}
+                    <span className="flex min-w-0 items-center gap-2.5 font-semibold">
+                      <span
+                        className={cn(
+                          "grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold",
+                          isSelected ? "text-white" : "bg-primary/10 text-primary",
+                        )}
+                        style={isSelected ? { backgroundImage: HERO_GRADIENT } : undefined}
+                      >
+                        {s.tableCode.length <= 4 ? s.tableCode : s.tableCode.slice(0, 3)}
+                      </span>
+                      <span className="min-w-0 truncate">
+                        Table {s.tableCode}
+                        {s.areaName ? <span className="block text-xs font-normal text-muted-foreground">{s.areaName}</span> : null}
+                      </span>
                     </span>
                     <Badge variant={allPaid ? "default" : openInv ? "outline" : "secondary"}>
                       {allPaid
@@ -284,7 +334,7 @@ export function PosWorkspace({
                           : s.tableStatus.replace("_", " ")}
                     </Badge>
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
+                  <div className="mt-2.5 flex items-center justify-between text-xs text-muted-foreground">
                     <span>
                       {s.ordersCount} order{s.ordersCount === 1 ? "" : "s"} · {s.partySize} guest{s.partySize === 1 ? "" : "s"}
                     </span>
@@ -319,8 +369,8 @@ export function PosWorkspace({
                         setPayAmountInput("");
                       }}
                       className={cn(
-                        "w-full rounded-xl border bg-card p-3 text-left transition-colors hover:border-primary/50",
-                        selectedStandaloneId === inv.id && "border-primary ring-1 ring-primary",
+                        "bg-card shadow-elev-1 ring-border/60 w-full rounded-2xl p-3.5 text-left ring-1 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-elev-2",
+                        selectedStandaloneId === inv.id && "ring-primary ring-2",
                       )}
                     >
                       <div className="flex items-center justify-between">
@@ -348,8 +398,9 @@ export function PosWorkspace({
               </Card>
             ) : (
               <>
-                <div className="max-h-[420px] overflow-y-auto rounded-xl border bg-card p-2">
+                <div className="bg-card shadow-elev-1 ring-border/60 max-h-[520px] overflow-y-auto rounded-3xl ring-1">
                   <GuestMenuView
+                    compact
                     menu={menu}
                     currency={currency}
                     pricesIncludeTax={data.settings.pricesIncludeTax}
@@ -357,9 +408,9 @@ export function PosWorkspace({
                   />
                 </div>
                 {takeawayCart.length > 0 ? (
-                  <Card>
+                  <Card className="rounded-3xl">
                     <CardHeader className="pb-2">
-                      <CardTitle className="text-sm">Takeaway Cart ({cartCount(takeawayCart)})</CardTitle>
+                      <CardTitle className="font-display text-base">Takeaway cart ({cartCount(takeawayCart)})</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
                       {takeawayCart.map((line) => (
@@ -396,7 +447,8 @@ export function PosWorkspace({
                         <span>{formatMoney(cartEstimate(takeawayCart), currency)}</span>
                       </div>
                       <Button
-                        className="w-full"
+                        className="h-12 w-full rounded-full text-white shadow-sm"
+                        style={{ backgroundImage: HERO_GRADIENT }}
                         disabled={pending}
                         onClick={() =>
                           run(
@@ -438,10 +490,12 @@ export function PosWorkspace({
         {/* Right column: Billing Workspace */}
         <div className="space-y-4">
           {!activeSession && !activeInvoice ? (
-            <Card>
+            <Card className="rounded-3xl border-dashed">
               <CardContent className="flex min-h-[320px] flex-col items-center justify-center text-center">
-                <Receipt className="mb-3 size-10 text-muted-foreground/50" />
-                <p className="font-medium">Select a table or create a takeaway order</p>
+                <span className="bg-primary/10 text-primary mb-3 grid size-14 place-items-center rounded-full">
+                  <Receipt className="size-6" />
+                </span>
+                <p className="font-display font-semibold">Select a table or create a takeaway order</p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Prepare bills, apply discounts, split checks, and collect payments here.
                 </p>
@@ -450,10 +504,10 @@ export function PosWorkspace({
           ) : (
             <>
               {activeSession ? (
-                <Card>
+                <Card className="rounded-3xl">
                   <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
                     <div>
-                      <h2 className="text-lg font-semibold">
+                      <h2 className="font-display text-2xl font-semibold tracking-tight">
                         Table {activeSession.tableCode}
                       </h2>
                       <p className="text-xs text-muted-foreground">
@@ -469,6 +523,7 @@ export function PosWorkspace({
                       {can.manageBilling && activeSession.unbilledItemsCount > 0 ? (
                         <Button
                           size="sm"
+                          className="rounded-full"
                           disabled={pending}
                           onClick={() =>
                             run(
@@ -487,6 +542,7 @@ export function PosWorkspace({
                         <Button
                           variant="outline"
                           size="sm"
+                          className="rounded-full"
                           disabled={pending || activeSession.inProgressCount > 0}
                           onClick={() =>
                             run(() => closeSessionAction(slug, activeSession.sessionId), () => {
@@ -511,7 +567,7 @@ export function PosWorkspace({
                     <Button
                       key={inv.id}
                       variant={activeInvoice?.id === inv.id ? "default" : "outline"}
-                      className="min-h-11 rounded-xl"
+                      className="min-h-11 rounded-full"
                       onClick={() => {
                         setSelectedInvoiceId(inv.id);
                         setPayAmountInput("");
@@ -525,12 +581,12 @@ export function PosWorkspace({
               ) : null}
 
               {activeInvoice ? (
-                <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+                <div className="grid gap-4 2xl:grid-cols-[1fr_340px]">
                   {/* Invoice details */}
-                  <Card className="glass">
+                  <Card className="glass rounded-3xl">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
                       <div>
-                        <CardTitle className="text-base">
+                        <CardTitle className="font-display text-lg">
                           {activeInvoice.invoice_number ?? "Draft Bill"}
                         </CardTitle>
                         <p className="text-xs text-muted-foreground">
@@ -541,14 +597,14 @@ export function PosWorkspace({
                         <Badge variant={INVOICE_STATUS_BADGE[activeInvoice.status].variant}>
                           {INVOICE_STATUS_BADGE[activeInvoice.status].label}
                         </Badge>
-                        <Button variant="outline" size="sm" onClick={() => setReceiptOpen(true)}>
+                        <Button variant="outline" size="sm" className="rounded-full" onClick={() => setReceiptOpen(true)}>
                           <Printer className="mr-1.5 size-3.5" />
                           Receipt
                         </Button>
                       </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                      <div className="divide-y rounded-lg border">
+                      <div className="bg-background/50 divide-y overflow-hidden rounded-2xl border">
                         {activeInvoice.items.map((item) => (
                           <div key={item.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                             <div>
@@ -677,7 +733,7 @@ export function PosWorkspace({
                           </div>
                         ) : null}
                         {balanceMinor > 0 ? (
-                          <div className="flex justify-between text-sm font-semibold text-primary">
+                          <div className="bg-primary/10 text-primary mt-1 flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-base font-semibold">
                             <span>Balance Due</span>
                             <span className="tabular-nums">{formatMoney(balanceMinor, currency)}</span>
                           </div>
@@ -691,6 +747,7 @@ export function PosWorkspace({
                             <>
                               <Button
                                 size="sm"
+                                className="rounded-full"
                                 disabled={pending}
                                 onClick={() => run(() => issueInvoiceAction(slug, activeInvoice.id))}
                               >
@@ -698,12 +755,12 @@ export function PosWorkspace({
                                 Issue Invoice
                               </Button>
                               {can.discount ? (
-                                <Button variant="outline" size="sm" onClick={() => setDiscountDialog(true)}>
+                                <Button variant="outline" size="sm" className="rounded-full" onClick={() => setDiscountDialog(true)}>
                                   <Percent className="mr-1.5 size-3.5" />
                                   Discount / Coupon
                                 </Button>
                               ) : null}
-                              <Button variant="outline" size="sm" onClick={() => setSplitDialog(true)}>
+                              <Button variant="outline" size="sm" className="rounded-full" onClick={() => setSplitDialog(true)}>
                                 <Split className="mr-1.5 size-3.5" />
                                 Split Evenly
                               </Button>
@@ -711,7 +768,7 @@ export function PosWorkspace({
                           ) : null}
                           {(activeInvoice.status === "draft" || activeInvoice.status === "issued") &&
                           activeInvoice.paid_minor === 0 ? (
-                            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setVoidDialog(true)}>
+                            <Button variant="ghost" size="sm" className="text-destructive rounded-full" onClick={() => setVoidDialog(true)}>
                               <X className="mr-1.5 size-3.5" />
                               Void
                             </Button>
@@ -722,9 +779,9 @@ export function PosWorkspace({
                   </Card>
 
                   {/* Payment Collection */}
-                  <Card>
+                  <Card className="rounded-3xl">
                     <CardHeader className="pb-3">
-                      <CardTitle className="text-base">Collect Payment</CardTitle>
+                      <CardTitle className="font-display text-lg">Collect Payment</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {activeInvoice.status === "draft" ? (
@@ -732,7 +789,7 @@ export function PosWorkspace({
                           Issue the invoice first to assign a fiscal-year invoice number and collect payment.
                         </p>
                       ) : balanceMinor === 0 ? (
-                        <div className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">
+                        <div className="rounded-2xl bg-emerald-500/10 p-3.5 text-sm font-medium text-emerald-700 dark:text-emerald-300">
                           This invoice is fully paid.
                         </div>
                       ) : !can.manageBilling ? (
@@ -741,7 +798,7 @@ export function PosWorkspace({
                         </p>
                       ) : (
                         <>
-                          <div className="grid grid-cols-2 gap-2">
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-2">
                             {(
                               [
                                 { id: "cash", label: "Cash", icon: Banknote },
@@ -750,16 +807,22 @@ export function PosWorkspace({
                                 { id: "other", label: "Other", icon: Scissors },
                               ] as const
                             ).map((m) => (
-                              <Button
+                              <button
                                 key={m.id}
                                 type="button"
-                                variant={payMethod === m.id ? "default" : "outline"}
-                                size="sm"
+                                aria-pressed={payMethod === m.id}
                                 onClick={() => setPayMethod(m.id)}
+                                className={cn(
+                                  "flex h-16 flex-col items-center justify-center gap-1 rounded-2xl text-sm font-semibold transition-all outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                                  payMethod === m.id
+                                    ? "text-white shadow-elev-1"
+                                    : "bg-background/60 ring-border/70 text-foreground/80 hover:text-foreground ring-1",
+                                )}
+                                style={payMethod === m.id ? { backgroundImage: HERO_GRADIENT } : undefined}
                               >
-                                <m.icon className="mr-1.5 size-3.5" />
+                                <m.icon className="size-5" />
                                 {m.label}
-                              </Button>
+                              </button>
                             ))}
                           </div>
 
@@ -812,7 +875,8 @@ export function PosWorkspace({
                           </div>
 
                           <Button
-                            className="w-full"
+                            className="h-12 w-full rounded-full text-base text-white shadow-sm"
+                            style={{ backgroundImage: HERO_GRADIENT }}
                             disabled={pending}
                             onClick={() => {
                               const amt = payAmountInput.trim()

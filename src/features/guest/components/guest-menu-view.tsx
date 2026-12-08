@@ -300,6 +300,7 @@ export function GuestMenuView({
   pricesIncludeTax,
   onAdd,
   offers = [],
+  compact = false,
 }: {
   menu: GuestMenu;
   currency: string;
@@ -308,11 +309,13 @@ export function GuestMenuView({
   onAdd?: (line: CartLine) => void;
   /** Live coupons shown as an offer banner. */
   offers?: GuestOffer[];
+  /** Staff screens (POS): just search and the dish list, no home sections or phone Back handling. */
+  compact?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
   const [open, setOpen] = useState<GuestMenuItem | null>(null);
-  useCloseOnBack(open !== null, () => setOpen(null));
+  useCloseOnBack(!compact && open !== null, () => setOpen(null));
   const [activeCatId, setActiveCatId] = useState<string | null>(null);
   const q = useDeferredValue(query.trim().toLowerCase());
 
@@ -353,10 +356,12 @@ export function GuestMenuView({
       <div className="px-4 py-10">
         <div className="bg-card rounded-2xl border border-dashed p-8 text-center">
           <p className="font-display text-base font-semibold">
-            Menu is being prepared
+            {compact ? "No dishes to sell yet" : "Menu is being prepared"}
           </p>
           <p className="text-muted-foreground mt-1 text-sm">
-            Please ask your server for today&apos;s dishes.
+            {compact
+              ? "Add dishes in Menu Management, or check they are available at this branch."
+              : "Please ask your server for today's dishes."}
           </p>
         </div>
       </div>
@@ -403,7 +408,7 @@ export function GuestMenuView({
         </div>
       </div>
 
-      {!q && (
+      {!q && !compact && (
         <>
           <FeaturedSlider
             items={featured}
