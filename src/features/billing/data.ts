@@ -127,6 +127,8 @@ export type PosWorkspaceData = {
     serviceChargeBps: number;
     pricesIncludeTax: boolean;
     taxRegistrationNumber: string | null;
+    /** UPI ID for the POS QR code (INR only). */
+    upiVpa: string | null;
   };
   loyalty: LoyaltyConfig;
 };
@@ -245,7 +247,7 @@ export async function loadPosWorkspace(restaurantId: string, branchId: string): 
       .maybeSingle(),
     supabase
       .from("restaurant_settings")
-      .select("receipt_header, receipt_footer, service_charge_label, service_charge_bps, prices_include_tax, loyalty_config")
+      .select("receipt_header, receipt_footer, service_charge_label, service_charge_bps, prices_include_tax, loyalty_config, upi_vpa")
       .eq("restaurant_id", restaurantId)
       .maybeSingle(),
   ]);
@@ -355,6 +357,7 @@ export async function loadPosWorkspace(restaurantId: string, branchId: string): 
       serviceChargeBps: settings?.service_charge_bps ?? 0,
       pricesIncludeTax: settings?.prices_include_tax ?? false,
       taxRegistrationNumber: rest?.tax_registration_id ?? null,
+      upiVpa: settings?.upi_vpa ?? null,
     },
     loyalty: parseLoyaltyConfig(settings?.loyalty_config),
   };

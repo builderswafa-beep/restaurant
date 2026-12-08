@@ -70,6 +70,7 @@ export async function updateRestaurantOperationsAction(
       receipt_header: blankToNull(v.receiptHeader),
       receipt_footer: blankToNull(v.receiptFooter),
       google_review_url: blankToNull(v.googleReviewUrl),
+      upi_vpa: blankToNull(v.upiVpa),
     })
     .eq("restaurant_id", ctx.restaurant.id)
     .select("restaurant_id");

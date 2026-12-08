@@ -99,6 +99,7 @@ export default async function SettingsPage({ params }: PageProps<"/dashboard/[sl
                 receiptHeader: settings.receipt_header ?? "",
                 receiptFooter: settings.receipt_footer ?? "",
                 googleReviewUrl: settings.google_review_url ?? "",
+                upiVpa: settings.upi_vpa ?? "",
               }}
             />
           ) : (

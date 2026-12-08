@@ -2297,6 +2297,7 @@ export type Database = {
           receipt_header: string | null;
           receipt_footer: string | null;
           google_review_url: string | null;
+          upi_vpa: string | null;
           enabled_languages: string[];
           menu_layout: Json;
           loyalty_config: Json;
@@ -2324,6 +2325,7 @@ export type Database = {
           receipt_header?: string | null;
           receipt_footer?: string | null;
           google_review_url?: string | null;
+          upi_vpa?: string | null;
           enabled_languages?: string[];
           menu_layout?: Json;
           loyalty_config?: Json;
@@ -2351,6 +2353,7 @@ export type Database = {
           receipt_header?: string | null;
           receipt_footer?: string | null;
           google_review_url?: string | null;
+          upi_vpa?: string | null;
           enabled_languages?: string[];
           menu_layout?: Json;
           loyalty_config?: Json;

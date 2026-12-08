@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { GuestPaymentBadge } from "@/features/orders/components/guest-payment-badge";
+import { UpiQr } from "./upi-qr";
 import { toast } from "sonner";
 import {
   Banknote,
@@ -828,6 +829,18 @@ export function PosWorkspace({
                               </button>
                             ))}
                           </div>
+
+                          {payMethod === "upi" && data.settings.upiVpa && currency === "INR" && (
+                            <UpiQr
+                              vpa={data.settings.upiVpa}
+                              payee={restaurantName}
+                              amountMinor={(() => {
+                                const typed = payAmountInput.trim() ? parseMoneyToMinor(payAmountInput, currency) : null;
+                                return typed && typed > 0 && typed <= balanceMinor ? typed : balanceMinor;
+                              })()}
+                              note={activeInvoice.invoice_number ? `Bill ${activeInvoice.invoice_number}` : undefined}
+                            />
+                          )}
 
                           <div className="space-y-2">
                             <Label>Amount ({currency})</Label>

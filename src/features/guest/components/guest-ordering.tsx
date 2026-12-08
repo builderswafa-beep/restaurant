@@ -24,6 +24,7 @@ import {
   Plus,
   ReceiptText,
   ShoppingBag,
+  Smartphone,
   Trash2,
   UserRound,
   Utensils,
@@ -62,6 +63,7 @@ import {
 import { GuestMenuView } from "./guest-menu-view";
 import { OrderCelebration, type CelebrationFood } from "./order-celebration";
 import { GuestReview } from "./guest-review";
+import { GuestBillCard, type GuestBill, type GuestUpi } from "./guest-upi-pay";
 import {
   PAY_METHOD_LABEL,
   PaymentChoice,
@@ -99,6 +101,8 @@ type GuestState = {
   guest: { id: string; status: "pending" | "approved" };
   session: { id: string; channel: string; status: string };
   bill_paid?: boolean;
+  bill?: GuestBill | null;
+  upi?: GuestUpi | null;
   orders: Order[];
   requests: { id: string; type: string; status: string }[];
 };
@@ -657,6 +661,17 @@ export function GuestOrdering({
           restaurantName={info.restaurantName}
         />
       )}
+      {ready && state.bill && state.bill.due_minor > 0 && (
+        <GuestBillCard bill={state.bill} upi={state.upi ?? null} />
+      )}
+      {ready &&
+        !state.bill &&
+        state.upi &&
+        state.orders.some((o) => o.mine && o.pay_method === "upi" && o.status !== "rejected" && o.status !== "cancelled") && (
+          <StatusCard icon={Smartphone}>
+            You chose UPI. When your server sends the bill, a <strong>Pay with UPI</strong> button appears here.
+          </StatusCard>
+        )}
       {ready && state.guest.status === "pending" && (
         <StatusCard icon={Hourglass} tone="warning">
           Waiting for your server to approve this phone. You can browse the menu

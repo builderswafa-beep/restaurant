@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UPI_VPA_PATTERN } from "@/lib/upi";
 
 export const SUPPORTED_CURRENCIES = ["INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD"] as const;
 
@@ -55,6 +56,12 @@ export const restaurantOperationsSchema = z.object({
   invoicePrefix: z.string().trim().min(1).max(10).regex(/^[A-Z0-9-]+$/, "Uppercase letters, numbers and hyphens only"),
   receiptHeader: z.string().trim().max(500).optional().or(z.literal("")),
   receiptFooter: z.string().trim().max(500).optional().or(z.literal("")),
+  upiVpa: z
+    .string()
+    .trim()
+    .regex(UPI_VPA_PATTERN, "Enter a UPI ID like yourshop@okaxis")
+    .optional()
+    .or(z.literal("")),
   googleReviewUrl: z
     .string()
     .trim()

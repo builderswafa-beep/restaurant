@@ -262,6 +262,17 @@ export function RestaurantOperationsForm({
           </Field>
         </Section>
 
+        <Section title="UPI payments" description="Guests pay the issued bill from their UPI app, and POS shows a UPI QR code. Staff still confirm the payment arrived and record it.">
+          <Field
+            id="upiVpa"
+            label="UPI ID (optional)"
+            error={errors.upiVpa?.message}
+            description="The ID payments should go to, for example yourshop@okaxis. Used only for INR restaurants."
+          >
+            <Input id="upiVpa" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="yourshop@okaxis" {...form.register("upiVpa")} />
+          </Field>
+        </Section>
+
         <Section title="Guest reviews" description="After a table's bill is paid, guests are asked to rate the food and service.">
           <Field
             id="googleReviewUrl"
