@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { describeDbError, fail, fromZodError, ok, type ActionResult } from "@/lib/actions";
 import { getStaffContext } from "@/lib/auth/session";
+import { BRANDING_BUCKET } from "@/lib/storage";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import {
   restaurantOperationsSchema,
@@ -75,4 +76,50 @@ export async function updateRestaurantOperationsAction(
   if (!data?.length) return fail("You don't have permission to change settings.");
   refresh();
   return ok(null, "Operations settings saved.");
+}
+
+const LOGO_PATH = /^[0-9a-f-]{36}\/logo\/[0-9a-f-]{36}\.webp$/;
+
+/**
+ * Saves a logo the browser has already uploaded to the branding bucket (storage
+ * rules only let staff with settings.manage write there). The old file is removed.
+ */
+export async function setRestaurantLogoAction(slug: string, path: string): Promise<ActionResult> {
+  const ctx = await getStaffContext(slug);
+  if (!ctx.can("settings.manage")) return fail("You don't have permission to change settings.");
+  if (typeof path !== "string" || !LOGO_PATH.test(path) || !path.startsWith(`${ctx.restaurant.id}/logo/`)) {
+    return fail("Invalid upload.");
+  }
+  const supabase = await getSupabaseServerClient();
+  const previous = ctx.restaurant.logo_path;
+  const { data, error } = await supabase
+    .from("restaurants")
+    .update({ logo_path: path })
+    .eq("id", ctx.restaurant.id)
+    .select("id");
+  if (error || !data?.length) {
+    await supabase.storage.from(BRANDING_BUCKET).remove([path]);
+    return fail(error ? describeDbError(error, "Could not save the logo.") : "You don't have permission to change settings.");
+  }
+  if (previous && previous !== path) await supabase.storage.from(BRANDING_BUCKET).remove([previous]);
+  refresh();
+  return ok(null, "Logo updated.");
+}
+
+export async function removeRestaurantLogoAction(slug: string): Promise<ActionResult> {
+  const ctx = await getStaffContext(slug);
+  if (!ctx.can("settings.manage")) return fail("You don't have permission to change settings.");
+  const previous = ctx.restaurant.logo_path;
+  if (!previous) return ok(null, "No logo to remove.");
+  const supabase = await getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("restaurants")
+    .update({ logo_path: null })
+    .eq("id", ctx.restaurant.id)
+    .select("id");
+  if (error) return fail(describeDbError(error, "Could not remove the logo."));
+  if (!data?.length) return fail("You don't have permission to change settings.");
+  await supabase.storage.from(BRANDING_BUCKET).remove([previous]);
+  refresh();
+  return ok(null, "Logo removed.");
 }

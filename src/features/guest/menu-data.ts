@@ -7,6 +7,7 @@ import {
   FOOD_3D_BUCKET,
   MENU_MEDIA_BUCKET,
   publicStorageUrl,
+  restaurantLogoUrl,
 } from "@/lib/storage";
 import type { ModelSource } from "@/features/food-3d/components/model-viewer";
 import { qrTokenSchema } from "@/lib/validation/tables";
@@ -24,6 +25,7 @@ export type GuestTable = {
     currency: string;
     brandPrimary: string;
     brandAccent: string;
+    logoUrl: string | null;
   };
   branch: { id: string; name: string; isOpenOverride: boolean | null };
   table: { id: string; label: string };
@@ -136,7 +138,7 @@ export async function resolveGuestTable(
   ] = await Promise.all([
     admin
       .from("restaurants")
-      .select("id, slug, name, status, currency, brand_primary, brand_accent")
+      .select("id, slug, name, status, currency, brand_primary, brand_accent, logo_path")
       .eq("id", qr.restaurant_id)
       .maybeSingle(),
     admin
@@ -178,6 +180,7 @@ export async function resolveGuestTable(
         currency: restaurant.currency,
         brandPrimary: restaurant.brand_primary,
         brandAccent: restaurant.brand_accent,
+        logoUrl: restaurantLogoUrl(restaurant.logo_path),
       },
       branch: {
         id: branch.id,

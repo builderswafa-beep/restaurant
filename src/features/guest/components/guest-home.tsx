@@ -31,6 +31,7 @@ import { offerText } from "./offer-strip";
 
 export type GuestInfo = {
   restaurantName: string;
+  logoUrl?: string | null;
   branchName: string;
   tableLabel: string;
   welcomeMessage: string | null;
@@ -128,13 +129,27 @@ export function GuestTopBar({
   return (
     <header className="px-4 pt-5">
       <div className="flex items-center gap-3">
-        <div
-          aria-hidden
-          className="font-display shadow-elev-2 flex size-12 shrink-0 items-center justify-center rounded-full text-xl font-bold text-white"
-          style={{ background: BRAND_GRADIENT }}
-        >
-          {info.restaurantName.trim().charAt(0).toUpperCase()}
-        </div>
+        {info.logoUrl ? (
+          <div className="bg-card shadow-elev-2 ring-border/60 relative size-12 shrink-0 overflow-hidden rounded-full ring-1">
+            <Image
+              src={info.logoUrl}
+              alt={`${info.restaurantName} logo`}
+              fill
+              sizes="48px"
+              className="object-cover"
+              unoptimized={isLocalStorageUrl(info.logoUrl)}
+              priority
+            />
+          </div>
+        ) : (
+          <div
+            aria-hidden
+            className="font-display shadow-elev-2 flex size-12 shrink-0 items-center justify-center rounded-full text-xl font-bold text-white"
+            style={{ background: BRAND_GRADIENT }}
+          >
+            {info.restaurantName.trim().charAt(0).toUpperCase()}
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <h1 className="font-display truncate text-2xl leading-tight font-bold tracking-tight">
             {info.restaurantName}

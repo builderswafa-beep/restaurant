@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState, PageHeader } from "@/components/dashboard/page-header";
+import { EmptyState } from "@/components/dashboard/page-header";
 import { getActiveBranch } from "@/features/dashboard/branch";
 import { KitchenDisplay } from "@/features/orders/components/kitchen-display";
 import { loadKitchenTickets } from "@/features/orders/data";
@@ -29,7 +29,24 @@ export default async function KitchenPage({ params }: PageProps<"/dashboard/[slu
 
   return (
     <>
-      <PageHeader title="Kitchen display" description={`${branch.name}. Tickets are split by kitchen station and turn red after ${settings?.kitchen_delay_minutes ?? 20} minutes.`} />
+      <div className="mb-5">
+        <p className="text-muted-foreground text-sm font-medium">
+          Kitchen display <span aria-hidden="true">👨‍🍳</span>
+        </p>
+        <h1 className="font-display mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+          What&apos;s{" "}
+          <span className="relative inline-block whitespace-nowrap">
+            cooking
+            <svg aria-hidden="true" viewBox="0 0 120 12" preserveAspectRatio="none" className="text-primary absolute -bottom-1.5 left-0 h-2.5 w-full">
+              <path d="M2 8 C 30 2, 70 2, 118 7" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+            </svg>
+          </span>{" "}
+          now
+        </h1>
+        <p className="text-muted-foreground mt-2.5 text-sm">
+          <span className="text-foreground/80 font-medium">{branch.name}</span> · Tickets turn red after {settings?.kitchen_delay_minutes ?? 20} minutes.
+        </p>
+      </div>
       <KitchenDisplay
         slug={ctx.restaurant.slug}
         branchId={branch.id}

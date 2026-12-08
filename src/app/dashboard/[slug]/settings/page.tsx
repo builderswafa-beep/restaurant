@@ -3,7 +3,9 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RestaurantOperationsForm, RestaurantProfileForm } from "@/features/settings/components/settings-forms";
+import { LogoUploader } from "@/features/settings/components/logo-uploader";
 import { TaxRulesManager } from "@/features/settings/components/tax-rules-manager";
+import { restaurantLogoUrl } from "@/lib/storage";
 import { requirePermission } from "@/lib/auth/session";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { SUPPORTED_CURRENCIES } from "@/lib/validation/restaurant";
@@ -55,6 +57,13 @@ export default async function SettingsPage({ params }: PageProps<"/dashboard/[sl
               </AlertDescription>
             </Alert>
           )}
+          <LogoUploader
+            slug={restaurant.slug}
+            restaurantId={restaurant.id}
+            restaurantName={restaurant.name}
+            logoUrl={restaurantLogoUrl(restaurant.logo_path)}
+            canEdit={ctx.can("settings.manage")}
+          />
           <RestaurantProfileForm
             slug={restaurant.slug}
             canEdit={ctx.can("settings.manage")}

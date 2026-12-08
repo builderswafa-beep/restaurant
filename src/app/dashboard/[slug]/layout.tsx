@@ -4,6 +4,7 @@ import { DashboardShell } from "@/features/dashboard/components/dashboard-shell"
 import { NAV_ITEMS } from "@/features/dashboard/nav";
 import { getStaffContext } from "@/lib/auth/session";
 import { isConfiguredAtRuntime } from "@/components/config-gate";
+import { restaurantLogoUrl } from "@/lib/storage";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function RestaurantDashboardLayout({ children, params }: LayoutProps<"/dashboard/[slug]">) {
@@ -36,6 +37,7 @@ export default async function RestaurantDashboardLayout({ children, params }: La
     <DashboardShell
       slug={ctx.restaurant.slug}
       restaurantName={ctx.restaurant.name}
+      logoUrl={restaurantLogoUrl(ctx.restaurant.logo_path)}
       userEmail={ctx.user.email}
       roleNames={ctx.roleNames}
       nav={nav}

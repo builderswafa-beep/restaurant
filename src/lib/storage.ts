@@ -2,6 +2,7 @@ import { publicEnv } from "@/lib/env";
 
 export const MENU_MEDIA_BUCKET = "menu-media";
 export const FOOD_3D_BUCKET = "food-3d";
+export const BRANDING_BUCKET = "branding";
 
 /** URL of an object in a public bucket. Paths always start with the restaurant id. */
 export function publicStorageUrl(bucket: string, path: string): string {
@@ -17,4 +18,9 @@ export function isLocalStorageUrl(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Public URL of a restaurant logo, or null when none is set. */
+export function restaurantLogoUrl(logoPath: string | null | undefined): string | null {
+  return logoPath ? publicStorageUrl(BRANDING_BUCKET, logoPath) : null;
 }

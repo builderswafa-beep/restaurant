@@ -35,6 +35,8 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
 type Props = {
   slug: string;
   restaurantName: string;
+  /** Public URL of the uploaded logo, if any. */
+  logoUrl?: string | null;
   userEmail: string | null;
   roleNames: string[];
   nav: NavItem[];
@@ -210,6 +212,12 @@ export function DashboardShell(props: Props) {
           <Button variant="ghost" size="icon" className="rounded-full md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
             <MenuIcon />
           </Button>
+          {props.logoUrl ? (
+            <span className="bg-muted ring-border/70 relative size-8 shrink-0 overflow-hidden rounded-full ring-1">
+              {/* eslint-disable-next-line @next/next/no-img-element -- small public logo, any storage host */}
+              <img src={props.logoUrl} alt="" className="size-full object-cover" />
+            </span>
+          ) : null}
           <span className="font-display truncate text-sm font-semibold">{restaurantName}</span>
           {branches.length > 0 && (
             <Select
