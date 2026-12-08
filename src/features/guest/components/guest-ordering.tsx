@@ -10,12 +10,26 @@ import {
 import { toast } from "sonner";
 import {
   BellRing,
+  Check,
+  ChefHat,
+  ChevronRight,
   ClipboardList,
+  Clock,
+  GlassWater,
+  Hourglass,
+  KeyRound,
+  LifeBuoy,
   Loader2,
   Minus,
+  PartyPopper,
   Plus,
+  ReceiptText,
   ShoppingBag,
   Trash2,
+  UserRound,
+  Utensils,
+  WifiOff,
+  type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -108,7 +122,10 @@ const REQUESTS = [
 ] as const;
 
 // Pop-ups for changes made by the restaurant while the guest is at the table.
-const ORDER_ALERT: Record<string, { kind: "info" | "success" | "error"; text: string }> = {
+const ORDER_ALERT: Record<
+  string,
+  { kind: "info" | "success" | "error"; text: string }
+> = {
   accepted: { kind: "info", text: "has been accepted by the kitchen." },
   preparing: { kind: "info", text: "is being prepared." },
   partially_ready: { kind: "info", text: "is partly ready." },
@@ -117,6 +134,136 @@ const ORDER_ALERT: Record<string, { kind: "info" | "success" | "error"; text: st
   rejected: { kind: "error", text: "could not be accepted." },
   cancelled: { kind: "error", text: "was cancelled." },
 };
+const REQUEST_ICON: Record<string, LucideIcon> = {
+  waiter: UserRound,
+  water: GlassWater,
+  cutlery: Utensils,
+  assistance: LifeBuoy,
+  bill: ReceiptText,
+};
+
+// Progress tracker steps for an order (display only).
+const STEPS = [
+  { key: "placed", label: "Sent" },
+  { key: "accepted", label: "Accepted" },
+  { key: "preparing", label: "Cooking" },
+  { key: "ready", label: "Ready" },
+  { key: "served", label: "Served" },
+] as const;
+const STEP_INDEX: Record<string, number> = {
+  placed: 0,
+  accepted: 1,
+  preparing: 2,
+  partially_ready: 2,
+  ready: 3,
+  served: 4,
+  completed: 4,
+};
+
+function timeLabel(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function OrderProgress({ status }: { status: string }) {
+  const current = STEP_INDEX[status] ?? 0;
+  return (
+    <ol className="mt-3 grid grid-cols-5 gap-1" aria-label="Order progress">
+      {STEPS.map((step, i) => {
+        const done = i < current || (i === current && current === 4);
+        const active = i === current && current < 4;
+        return (
+          <li key={step.key} className="flex flex-col items-center gap-1.5">
+            <div className="relative flex w-full items-center">
+              {i > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute top-1/2 right-1/2 h-0.5 w-[calc(100%+0.25rem)] -translate-y-1/2"
+                  style={{
+                    backgroundColor:
+                      i <= current
+                        ? "var(--brand)"
+                        : "color-mix(in oklch, var(--foreground) 22%, transparent)",
+                  }}
+                />
+              )}
+              <span
+                className={`relative z-10 mx-auto flex size-6 items-center justify-center rounded-full border-2 text-[10px] font-bold ${
+                  done || active
+                    ? "text-white"
+                    : "text-muted-foreground bg-card"
+                }`}
+                style={
+                  done || active
+                    ? {
+                        backgroundColor: "var(--brand)",
+                        borderColor: "var(--brand)",
+                      }
+                    : undefined
+                }
+              >
+                {done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
+                {active && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-0 animate-ping rounded-full opacity-40 motion-reduce:hidden"
+                    style={{ backgroundColor: "var(--brand)" }}
+                  />
+                )}
+              </span>
+            </div>
+            <span
+              className={`text-[10px] leading-none ${
+                active ? "font-semibold" : "text-muted-foreground"
+              }`}
+              aria-current={active ? "step" : undefined}
+            >
+              {step.label}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function StatusCard({
+  icon: Icon,
+  tone = "default",
+  spin = false,
+  children,
+  role = "status",
+}: {
+  icon: LucideIcon;
+  tone?: "default" | "warning" | "error";
+  spin?: boolean;
+  children: ReactNode;
+  role?: "status" | "alert";
+}) {
+  const toneClass =
+    tone === "warning"
+      ? "border-warning/30 bg-warning-muted text-warning"
+      : tone === "error"
+        ? "border-destructive/30 bg-destructive-muted text-destructive"
+        : "glass text-foreground";
+  return (
+    <div
+      className={`mx-4 mb-3 flex items-start gap-3 rounded-2xl border p-3.5 text-sm ${toneClass}`}
+      role={role}
+    >
+      <span className="bg-background/50 flex size-8 shrink-0 items-center justify-center rounded-full">
+        <Icon className={`size-4 ${spin ? "animate-spin" : ""}`} />
+      </span>
+      <div className="min-w-0 flex-1 pt-1.5 leading-snug">{children}</div>
+    </div>
+  );
+}
+
 const REQUEST_LABEL: Record<string, string> = {
   waiter: "Your waiter",
   water: "Water",
@@ -137,7 +284,10 @@ function announceChanges(prev: GuestState | null, next: GuestState) {
     const alert = ORDER_ALERT[order.status];
     if (!alert) continue;
     const who = order.mine ? "Your order" : "Your table's order";
-    const reason = order.status === "rejected" && order.rejection_reason ? ` ${order.rejection_reason}` : "";
+    const reason =
+      order.status === "rejected" && order.rejection_reason
+        ? ` ${order.rejection_reason}`
+        : "";
     toast[alert.kind](`${who} #${order.number} ${alert.text}${reason}`, {
       id: `order-${order.id}-${order.status}`,
       duration: alert.kind === "info" ? 5000 : 8000,
@@ -200,7 +350,10 @@ export function GuestOrdering({
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [notes, setNotes] = useState("");
   const [placing, setPlacing] = useState(false);
-  const [celebration, setCelebration] = useState<{ number: string; foods: CelebrationFood[] } | null>(null);
+  const [celebration, setCelebration] = useState<{
+    number: string;
+    foods: CelebrationFood[];
+  } | null>(null);
   const endCelebration = useCallback(() => {
     setCelebration(null);
     setOrdersOpen(true);
@@ -278,8 +431,12 @@ export function GuestOrdering({
     window.addEventListener("online", onWake);
     document.addEventListener("visibilitychange", onWake);
     const pollMs = realtimeReady
-      ? hasActive ? 60_000 : 180_000
-      : hasActive ? 15_000 : 60_000;
+      ? hasActive
+        ? 60_000
+        : 180_000
+      : hasActive
+        ? 15_000
+        : 60_000;
     const timer = window.setInterval(() => void refresh(), pollMs);
     return () => {
       setRealtimeReady(false);
@@ -321,11 +478,16 @@ export function GuestOrdering({
       }
       idempotency.current = null;
       const images = new Map(
-        menu.categories.flatMap((c) => c.items).map((i) => [i.id, i.image?.url ?? null]),
+        menu.categories
+          .flatMap((c) => c.items)
+          .map((i) => [i.id, i.image?.url ?? null]),
       );
       setCelebration({
         number: String(res.data.order_number),
-        foods: cart.map((l) => ({ name: l.name, imageUrl: images.get(l.itemId) ?? null })),
+        foods: cart.map((l) => ({
+          name: l.name,
+          imageUrl: images.get(l.itemId) ?? null,
+        })),
       });
       updateCart(() => []);
       setNotes("");
@@ -362,13 +524,22 @@ export function GuestOrdering({
       <>
         {header}
         <form
-          className="mx-auto grid max-w-xs gap-3 px-4 py-10 text-center"
+          className="glass shadow-elev-2 mx-4 my-4 grid gap-3 rounded-3xl p-6 text-center sm:mx-auto sm:max-w-sm"
           onSubmit={(e) => {
             e.preventDefault();
             void join(pin);
           }}
         >
-          <h2 className="text-lg font-semibold">Enter your table PIN</h2>
+          <span
+            aria-hidden
+            className="mx-auto flex size-12 items-center justify-center rounded-2xl text-white"
+            style={{ backgroundColor: "var(--brand)" }}
+          >
+            <KeyRound className="size-5" />
+          </span>
+          <h2 className="font-display text-xl font-bold tracking-tight">
+            Enter your table PIN
+          </h2>
           <p className="text-muted-foreground text-sm">
             Your server gives you a 4-digit PIN when they open your table.
           </p>
@@ -380,14 +551,20 @@ export function GuestOrdering({
             value={pin}
             onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
             aria-label="Table PIN"
-            className="text-center text-lg tracking-widest"
+            placeholder="• • • •"
+            className="h-14 rounded-2xl text-center font-mono text-2xl font-semibold tracking-[0.5em]"
           />
           {phase.message && (
             <p className="text-destructive text-sm" role="alert">
               {phase.message}
             </p>
           )}
-          <Button type="submit" disabled={pin.length < 4}>
+          <Button
+            type="submit"
+            size="lg"
+            className="h-12 rounded-2xl font-semibold"
+            disabled={pin.length < 4}
+          >
             Join table
           </Button>
         </form>
@@ -410,35 +587,31 @@ export function GuestOrdering({
     <>
       {header}
       {phase.kind === "joining" && (
-        <p
-          className="text-muted-foreground flex items-center gap-2 px-4 text-sm"
-          role="status"
-        >
-          <Loader2 className="size-4 animate-spin" /> Connecting to your table…
-        </p>
+        <StatusCard icon={Loader2} spin>
+          <span className="text-muted-foreground">
+            Connecting to your table…
+          </span>
+        </StatusCard>
       )}
       {phase.kind === "error" && (
-        <p className="mx-4 rounded-md border p-3 text-sm" role="alert">
+        <StatusCard icon={WifiOff} tone="error" role="alert">
           {phase.message} You can still browse the menu.
-        </p>
+        </StatusCard>
       )}
       {phase.kind === "ended" && (
-        <p className="mx-4 rounded-md border p-3 text-sm" role="status">
+        <StatusCard icon={PartyPopper}>
           This table visit has ended. Thank you! Scan the QR code again to start
           a new one.
-        </p>
+        </StatusCard>
       )}
       {ready && state.guest.status === "pending" && (
-        <p
-          className="mx-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
-          role="status"
-        >
+        <StatusCard icon={Hourglass} tone="warning">
           Waiting for your server to approve this phone. You can browse the menu
           meanwhile.
-        </p>
+        </StatusCard>
       )}
 
-      <div className="pb-24">
+      <div className="pb-28">
         <GuestMenuView
           menu={menu}
           currency={currency}
@@ -455,76 +628,132 @@ export function GuestOrdering({
       </div>
 
       {ready && (
-        <div className="glass-strong fixed inset-x-0 bottom-0 z-20 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]">
-          <div className="mx-auto flex max-w-2xl items-center gap-2.5 p-3">
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="glass-strong shadow-elev-3 pointer-events-auto mx-auto flex max-w-2xl items-center gap-2 rounded-2xl p-2">
             {approved && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="icon-lg"
-                    className="size-11 rounded-xl"
+                    className="bg-background/60 relative size-12 shrink-0 rounded-xl border"
                     aria-label="Ask for service"
                   >
                     <BellRing />
+                    {openRequests.size > 0 && (
+                      <span
+                        aria-hidden
+                        className="absolute top-2 right-2 size-2 rounded-full"
+                        style={{ backgroundColor: "var(--brand)" }}
+                      />
+                    )}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" side="top">
+                <DropdownMenuContent
+                  align="start"
+                  side="top"
+                  sideOffset={10}
+                  className="w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl p-1.5"
+                >
                   {REQUESTS.filter(
                     (r) => r.type !== "bill" || allowBillRequest,
-                  ).map((r) => (
-                    <DropdownMenuItem
-                      key={r.type}
-                      disabled={openRequests.has(r.type)}
-                      onSelect={() => void sendRequest(r.type, r.label)}
-                    >
-                      {r.label}
-                      {openRequests.has(r.type) && (
-                        <span className="text-muted-foreground ml-auto text-xs">
-                          Requested
+                  ).map((r) => {
+                    const Icon = REQUEST_ICON[r.type] ?? BellRing;
+                    const requested = openRequests.has(r.type);
+                    return (
+                      <DropdownMenuItem
+                        key={r.type}
+                        disabled={requested}
+                        onSelect={() => void sendRequest(r.type, r.label)}
+                        className="gap-3 rounded-xl px-2.5 py-2.5"
+                      >
+                        <span className="bg-muted flex size-8 items-center justify-center rounded-lg">
+                          <Icon className="size-4" />
                         </span>
-                      )}
-                    </DropdownMenuItem>
-                  ))}
+                        <span className="font-medium whitespace-nowrap">
+                          {r.label}
+                        </span>
+                        {requested && (
+                          <span className="text-muted-foreground ml-auto flex items-center gap-1 text-xs">
+                            <Check className="size-3" /> Requested
+                          </span>
+                        )}
+                      </DropdownMenuItem>
+                    );
+                  })}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
             {myOrders.length > 0 && (
               <Button
-                variant="outline"
+                variant="ghost"
                 size="lg"
-                className="h-11 rounded-xl"
+                className="bg-background/60 relative h-12 shrink-0 rounded-xl border px-3.5"
                 onClick={() => setOrdersOpen(true)}
               >
                 <ClipboardList /> Orders
                 {myOrders.some((o) => ACTIVE.has(o.status)) && (
                   <span
-                    className="bg-primary size-2 rounded-full"
+                    className="relative flex size-2"
                     aria-label="in progress"
-                  />
+                  >
+                    <span
+                      aria-hidden
+                      className="absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:hidden"
+                      style={{ backgroundColor: "var(--brand)" }}
+                    />
+                    <span
+                      className="relative size-2 rounded-full"
+                      style={{ backgroundColor: "var(--brand)" }}
+                    />
+                  </span>
                 )}
               </Button>
             )}
             {ordering && (
               <motion.div
                 key={cartCount(cart)}
-                className="ml-auto flex flex-1"
-                initial={cartCount(cart) > 0 ? { scale: 1.12, y: -6 } : false}
+                className="ml-auto flex min-w-0 flex-1"
+                initial={cartCount(cart) > 0 ? { scale: 1.08, y: -4 } : false}
                 animate={{ scale: 1, y: 0 }}
-                transition={{ type: "spring", stiffness: 420, damping: 12 }}
+                transition={{ type: "spring", stiffness: 420, damping: 14 }}
               >
-              <Button
-                size="lg"
-                className="h-11 flex-1 rounded-xl font-semibold shadow-xs"
-                style={cart.length > 0 ? { backgroundColor: "var(--brand)", color: "var(--brand-foreground)" } : undefined}
-                disabled={cart.length === 0}
-                onClick={() => setCartOpen(true)}
-              >
-                <ShoppingBag />{" "}
-                {cartCount(cart) > 0
-                  ? `${cartCount(cart)} · ${formatMoney(cartEstimate(cart), currency)}`
-                  : "Cart is empty"}
-              </Button>
+                <Button
+                  size="lg"
+                  className="shadow-elev-2 h-12 min-w-0 flex-1 justify-between gap-2 rounded-xl px-3 font-semibold disabled:shadow-none"
+                  style={
+                    cart.length > 0
+                      ? {
+                          background:
+                            "linear-gradient(135deg, var(--brand), color-mix(in oklch, var(--brand) 70%, black))",
+                          color: "var(--brand-foreground)",
+                        }
+                      : undefined
+                  }
+                  disabled={cart.length === 0}
+                  onClick={() => setCartOpen(true)}
+                >
+                  {cartCount(cart) > 0 ? (
+                    <>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/20 text-sm tabular-nums">
+                          {cartCount(cart)}
+                        </span>
+                        <span className="truncate max-[400px]:sr-only">
+                          View cart
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-0.5 tabular-nums">
+                        {formatMoney(cartEstimate(cart), currency)}
+                        <ChevronRight className="size-4" />
+                      </span>
+                    </>
+                  ) : (
+                    <span className="mx-auto flex items-center gap-2">
+                      <ShoppingBag /> Cart is empty
+                    </span>
+                  )}
+                </Button>
               </motion.div>
             )}
           </div>
@@ -534,20 +763,29 @@ export function GuestOrdering({
       <Sheet open={cartOpen} onOpenChange={setCartOpen}>
         <SheetContent
           side="bottom"
-          className="mx-auto max-h-[90dvh] max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl pb-[env(safe-area-inset-bottom)] *:shrink-0"
+          className="mx-auto max-h-[90dvh] max-w-2xl gap-0 overflow-y-auto overscroll-contain rounded-t-3xl p-0 *:shrink-0"
         >
-          <SheetHeader className="pr-12">
-            <SheetTitle className="font-display text-lg">Your order</SheetTitle>
+          <SheetHeader className="px-5 pt-5 pr-12">
+            <SheetTitle className="font-display flex items-center gap-2 text-xl">
+              <ShoppingBag
+                className="size-5"
+                style={{ color: "var(--brand)" }}
+              />
+              Your order
+            </SheetTitle>
             <SheetDescription>
               Check your items, then send them to the kitchen.
             </SheetDescription>
           </SheetHeader>
-          <div className="grid gap-4 px-4 pb-6">
-            <ul className="divide-y">
+          <div className="grid gap-3 px-4 pt-2 pb-4">
+            <ul className="grid gap-2">
               {cart.map((l) => (
-                <li key={l.key} className="flex gap-3 py-3">
+                <li
+                  key={l.key}
+                  className="bg-card/70 flex gap-3 rounded-2xl border p-3"
+                >
                   <div className="min-w-0 flex-1 text-sm">
-                    <p className="font-medium">
+                    <p className="font-semibold">
                       {l.name}
                       {l.variantName && (
                         <span className="text-muted-foreground font-normal">
@@ -557,23 +795,24 @@ export function GuestOrdering({
                       )}
                     </p>
                     {l.addonNames.length > 0 && (
-                      <p className="text-muted-foreground text-xs">
+                      <p className="text-muted-foreground mt-0.5 text-xs">
                         {l.addonNames.join(", ")}
                       </p>
                     )}
                     {l.instructions && (
-                      <p className="text-muted-foreground text-xs italic">
+                      <p className="text-muted-foreground mt-0.5 text-xs italic">
                         “{l.instructions}”
                       </p>
                     )}
-                    <p className="mt-1 tabular-nums">
+                    <p className="mt-1.5 font-semibold tabular-nums">
                       {formatMoney(l.unitMinor * l.quantity, currency)}
                     </p>
                   </div>
-                  <div className="flex items-center self-start rounded-md border">
+                  <div className="bg-background/70 flex items-center self-center rounded-full border p-0.5">
                     <Button
                       variant="ghost"
                       size="icon-sm"
+                      className="rounded-full"
                       aria-label={
                         l.quantity === 1
                           ? `Remove ${l.name}`
@@ -585,12 +824,13 @@ export function GuestOrdering({
                     >
                       {l.quantity === 1 ? <Trash2 /> : <Minus />}
                     </Button>
-                    <span className="w-6 text-center text-sm tabular-nums">
+                    <span className="w-7 text-center text-sm font-semibold tabular-nums">
                       {l.quantity}
                     </span>
                     <Button
                       variant="ghost"
                       size="icon-sm"
+                      className="rounded-full"
                       aria-label={`Increase ${l.name}`}
                       disabled={l.quantity >= l.maxQuantity}
                       onClick={() =>
@@ -612,28 +852,39 @@ export function GuestOrdering({
                 onChange={(e) => setNotes(e.target.value)}
                 maxLength={500}
                 rows={2}
+                className="rounded-xl"
               />
             </label>
-            <div className="flex justify-between text-sm">
-              <span>Items</span>
-              <span className="font-semibold tabular-nums">
-                {formatMoney(cartEstimate(cart), currency)}
-              </span>
-            </div>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-xs leading-relaxed">
               {pricesIncludeTax
                 ? "Prices include tax."
                 : "Tax is added to these prices."}{" "}
               Any service charge is added by the restaurant. The final amount is
               confirmed when you send the order.
             </p>
+          </div>
+          <div className="glass-strong sticky bottom-0 grid gap-3 border-x-0 border-b-0 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="flex items-baseline justify-between text-sm">
+              <span className="text-muted-foreground">
+                {cartCount(cart)} {cartCount(cart) === 1 ? "item" : "items"}
+              </span>
+              <span className="font-display text-xl font-bold tabular-nums">
+                {formatMoney(cartEstimate(cart), currency)}
+              </span>
+            </div>
             <Button
               size="lg"
+              className="shadow-elev-2 h-12 rounded-2xl text-base font-semibold"
+              style={{
+                background:
+                  "linear-gradient(135deg, var(--brand), color-mix(in oklch, var(--brand) 70%, black))",
+                color: "var(--brand-foreground)",
+              }}
               disabled={placing || cart.length === 0}
               onClick={() => void placeOrder()}
             >
-              {placing && <Loader2 className="animate-spin" />} Send order to
-              kitchen
+              {placing ? <Loader2 className="animate-spin" /> : <ChefHat />}{" "}
+              Send order to kitchen
             </Button>
           </div>
         </SheetContent>
@@ -642,88 +893,129 @@ export function GuestOrdering({
       <Sheet open={ordersOpen} onOpenChange={setOrdersOpen}>
         <SheetContent
           side="bottom"
-          className="mx-auto max-h-[90dvh] max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl pb-[env(safe-area-inset-bottom)] *:shrink-0"
+          className="mx-auto max-h-[90dvh] max-w-2xl gap-0 overflow-y-auto overscroll-contain rounded-t-3xl p-0 pb-[env(safe-area-inset-bottom)] *:shrink-0"
         >
-          <SheetHeader className="pr-12">
-            <SheetTitle className="font-display text-lg">Table orders</SheetTitle>
+          <SheetHeader className="px-5 pt-5 pr-12">
+            <SheetTitle className="font-display flex items-center gap-2 text-xl">
+              <ClipboardList
+                className="size-5"
+                style={{ color: "var(--brand)" }}
+              />
+              Table orders
+            </SheetTitle>
             <SheetDescription>
               Updates appear here automatically.
             </SheetDescription>
           </SheetHeader>
-          <ul className="grid gap-4 px-4 pb-6">
-            {myOrders.map((o) => (
-              <li key={o.id} className="rounded-lg border p-3 text-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-semibold">
-                    Order {o.number}{" "}
-                    {!o.mine && (
-                      <span className="text-muted-foreground font-normal">
-                        (another phone)
-                      </span>
-                    )}
-                  </p>
-                  <Badge
-                    variant={
-                      o.status === "rejected" || o.status === "cancelled"
-                        ? "destructive"
-                        : ACTIVE.has(o.status)
-                          ? "default"
-                          : "secondary"
-                    }
-                  >
-                    {ORDER_STATUS[o.status] ?? o.status}
-                  </Badge>
-                </div>
-                {o.rejection_reason && (
-                  <p className="text-muted-foreground mt-1 text-xs">
-                    Reason: {o.rejection_reason}
-                  </p>
-                )}
-                <ul className="mt-2 grid gap-1">
-                  {o.items.map((i) => (
-                    <li key={i.id} className="flex justify-between gap-2">
-                      <span>
-                        {i.quantity}× {i.name}
-                        {i.variant && ` · ${i.variant}`}
-                        {i.options.length > 0 && (
-                          <span className="text-muted-foreground">
-                            {" "}
-                            ({i.options.join(", ")})
+          <ul className="grid gap-3 px-4 pt-2 pb-6">
+            {myOrders.map((o) => {
+              const failed =
+                o.status === "rejected" || o.status === "cancelled";
+              const placedAt = timeLabel(o.placed_at);
+              const readyAt = ACTIVE.has(o.status)
+                ? timeLabel(o.estimated_ready_at)
+                : null;
+              return (
+                <li
+                  key={o.id}
+                  className={`rounded-2xl border p-4 text-sm ${
+                    failed
+                      ? "border-destructive/30 bg-destructive-muted/40"
+                      : "bg-card/70"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-display text-base font-bold">
+                        Order #{o.number}
+                      </p>
+                      <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
+                        {placedAt && (
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="size-3" /> {placedAt}
                           </span>
                         )}
-                      </span>
-                      <span className="text-muted-foreground shrink-0 text-xs">
-                        {ORDER_STATUS[
-                          i.status === "pending" ? "placed" : i.status
-                        ] ?? i.status}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <dl className="mt-2 grid grid-cols-2 gap-x-2 border-t pt-2 text-xs">
-                  <dt>Items</dt>
-                  <dd className="text-right tabular-nums">
-                    {formatMoney(o.subtotal_minor, currency)}
-                  </dd>
-                  <dt>{o.prices_include_tax ? "Tax (included)" : "Tax"}</dt>
-                  <dd className="text-right tabular-nums">
-                    {formatMoney(o.tax_minor, currency)}
-                  </dd>
-                  {o.service_charge_minor > 0 && (
-                    <>
-                      <dt>Service charge</dt>
-                      <dd className="text-right tabular-nums">
-                        {formatMoney(o.service_charge_minor, currency)}
-                      </dd>
-                    </>
+                        {!o.mine && <span>Another phone</span>}
+                      </p>
+                    </div>
+                    <Badge
+                      variant={
+                        failed
+                          ? "destructive"
+                          : ACTIVE.has(o.status)
+                            ? "default"
+                            : "secondary"
+                      }
+                      className="rounded-full"
+                    >
+                      {ORDER_STATUS[o.status] ?? o.status}
+                    </Badge>
+                  </div>
+                  {!failed && <OrderProgress status={o.status} />}
+                  {readyAt && (
+                    <p className="bg-muted/60 mt-3 flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium">
+                      <Hourglass className="size-3.5" /> Expected around{" "}
+                      {readyAt}
+                    </p>
                   )}
-                  <dt className="font-semibold">Total</dt>
-                  <dd className="text-right font-semibold tabular-nums">
-                    {formatMoney(o.total_minor, currency)}
-                  </dd>
-                </dl>
-              </li>
-            ))}
+                  {o.rejection_reason && (
+                    <p className="text-destructive mt-2 text-xs">
+                      Reason: {o.rejection_reason}
+                    </p>
+                  )}
+                  <ul className="mt-3 grid gap-1.5">
+                    {o.items.map((i) => (
+                      <li key={i.id} className="flex justify-between gap-2">
+                        <span>
+                          <span className="font-semibold tabular-nums">
+                            {i.quantity}×
+                          </span>{" "}
+                          {i.name}
+                          {i.variant && ` · ${i.variant}`}
+                          {i.options.length > 0 && (
+                            <span className="text-muted-foreground">
+                              {" "}
+                              ({i.options.join(", ")})
+                            </span>
+                          )}
+                        </span>
+                        <span className="bg-muted text-muted-foreground h-fit shrink-0 rounded-full px-2 py-0.5 text-[11px]">
+                          {ORDER_STATUS[
+                            i.status === "pending" ? "placed" : i.status
+                          ] ?? i.status}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-2 gap-y-1 border-t border-dashed pt-3 text-xs">
+                    <dt className="text-muted-foreground">Items</dt>
+                    <dd className="text-right tabular-nums">
+                      {formatMoney(o.subtotal_minor, currency)}
+                    </dd>
+                    <dt className="text-muted-foreground">
+                      {o.prices_include_tax ? "Tax (included)" : "Tax"}
+                    </dt>
+                    <dd className="text-right tabular-nums">
+                      {formatMoney(o.tax_minor, currency)}
+                    </dd>
+                    {o.service_charge_minor > 0 && (
+                      <>
+                        <dt className="text-muted-foreground">
+                          Service charge
+                        </dt>
+                        <dd className="text-right tabular-nums">
+                          {formatMoney(o.service_charge_minor, currency)}
+                        </dd>
+                      </>
+                    )}
+                    <dt className="pt-1 text-sm font-semibold">Total</dt>
+                    <dd className="pt-1 text-right text-sm font-bold tabular-nums">
+                      {formatMoney(o.total_minor, currency)}
+                    </dd>
+                  </dl>
+                </li>
+              );
+            })}
           </ul>
         </SheetContent>
       </Sheet>
