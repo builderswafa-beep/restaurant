@@ -17,6 +17,7 @@ import {
 import { ModelViewer } from "@/features/food-3d/components/model-viewer";
 import { formatMoney } from "@/lib/money";
 import { isLocalStorageUrl } from "@/lib/storage";
+import { useCloseOnBack } from "../back-guard";
 import type { CartLine } from "../cart";
 import type { GuestMenu, GuestMenuItem, GuestOffer } from "../menu-data";
 import {
@@ -311,6 +312,7 @@ export function GuestMenuView({
   const [query, setQuery] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
   const [open, setOpen] = useState<GuestMenuItem | null>(null);
+  useCloseOnBack(open !== null, () => setOpen(null));
   const [activeCatId, setActiveCatId] = useState<string | null>(null);
   const q = useDeferredValue(query.trim().toLowerCase());
 

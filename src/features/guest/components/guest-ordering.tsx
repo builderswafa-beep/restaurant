@@ -50,6 +50,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatMoney } from "@/lib/money";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { addLine, cartCount, cartEstimate, setQuantity } from "../cart";
+import { useCloseOnBack, useGuestBackGuard } from "../back-guard";
 import { useCart } from "../cart-store";
 import type { GuestMenu, GuestOffer } from "../menu-data";
 import {
@@ -365,6 +366,13 @@ export function GuestOrdering({
     setOrdersOpen(true);
   }, []);
   const [pin, setPin] = useState("");
+  // Phone Back closes popups first, then asks before leaving the menu.
+  useGuestBackGuard(() =>
+    toast("Press back again to leave the menu.", { duration: 2500 }),
+  );
+  useCloseOnBack(cartOpen, () => setCartOpen(false));
+  useCloseOnBack(ordersOpen, () => setOrdersOpen(false));
+  useCloseOnBack(celebration !== null, () => setCelebration(null));
   const idempotency = useRef<{ key: string; cart: string } | null>(null);
 
   const previous = useRef<GuestState | null>(null);
