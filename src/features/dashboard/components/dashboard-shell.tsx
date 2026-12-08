@@ -8,7 +8,7 @@ import { useTheme } from "next-themes";
 import {
   BarChart3, Bell, Box, Building2, CalendarClock, ChefHat, ChevronsLeft, ChevronsRight, ClipboardList, CreditCard,
   FileText, Gift, LayoutDashboard, LayoutGrid, LogOut, Menu as MenuIcon, Monitor, Moon, Package, QrCode, Receipt,
-  Settings, Sun, Tag, Truck, UserCog, Users, UtensilsCrossed, KeyRound,
+  Settings, Star, Sun, Tag, Truck, UserCog, Users, UtensilsCrossed, KeyRound,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { AuroraBackground } from "@/components/ui/aurora-background";
@@ -28,7 +28,7 @@ import type { NavIcon, NavItem } from "../nav";
 const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   overview: LayoutDashboard, orders: ClipboardList, menu: UtensilsCrossed, categories: LayoutGrid, food3d: Box,
   tables: QrCode, kitchen: ChefHat, waiters: Users, pos: Receipt, payments: CreditCard, reservations: CalendarClock,
-  inventory: Package, suppliers: Truck, customers: Users, loyalty: Gift, coupons: Tag, staff: UserCog,
+  inventory: Package, suppliers: Truck, customers: Users, reviews: Star, loyalty: Gift, coupons: Tag, staff: UserCog,
   branches: Building2, analytics: BarChart3, reports: FileText, notifications: Bell, settings: Settings,
 };
 

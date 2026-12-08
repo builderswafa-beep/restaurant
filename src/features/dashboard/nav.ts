@@ -2,7 +2,7 @@ import type { Permission } from "@/lib/auth/permissions";
 
 export type NavIcon =
   | "overview" | "orders" | "menu" | "categories" | "food3d" | "tables" | "kitchen" | "waiters" | "pos"
-  | "payments" | "reservations" | "inventory" | "suppliers" | "customers" | "loyalty" | "coupons"
+  | "payments" | "reservations" | "inventory" | "suppliers" | "customers" | "reviews" | "loyalty" | "coupons"
   | "staff" | "branches" | "analytics" | "reports" | "notifications" | "settings";
 
 export type NavItem = {
@@ -32,6 +32,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { segment: "inventory", label: "Inventory", icon: "inventory", permission: "inventory.view", ready: true, group: "Business" },
   { segment: "suppliers", label: "Suppliers", icon: "suppliers", permission: "inventory.view", ready: true, group: "Business" },
   { segment: "customers", label: "Customers", icon: "customers", permission: "customers.view", ready: true, group: "Business" },
+  { segment: "reviews", label: "Guest Reviews", icon: "reviews", permission: "feedback.view", ready: true, group: "Business" },
   { segment: "loyalty", label: "Loyalty and Rewards", icon: "loyalty", permission: "customers.view", ready: true, group: "Business" },
   { segment: "coupons", label: "Coupons and Offers", icon: "coupons", permission: "customers.view", ready: true, group: "Business" },
   { segment: "analytics", label: "Analytics", icon: "analytics", permission: "analytics.view", ready: true, group: "Business" },

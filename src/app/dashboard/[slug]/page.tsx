@@ -270,7 +270,7 @@ export default async function OverviewPage({ params }: PageProps<"/dashboard/[sl
           )}
           {ctx.can("feedback.view", branch.id) && (
             <StaggerItem>
-              <MiniStat label="Guest rating" value={avgRating === null ? "—" : `${avgRating.toFixed(1)} / 5`} icon={<Star className="size-5" />} tone="warning" />
+              <MiniStat label="Guest rating" value={avgRating === null ? "—" : `${avgRating.toFixed(1)} / 5`} icon={<Star className="size-5" />} tone="warning" href={`${base}/reviews`} />
             </StaggerItem>
           )}
         </StaggerGrid>
