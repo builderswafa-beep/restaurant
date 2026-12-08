@@ -1717,6 +1717,8 @@ export type Database = {
           notes: string | null;
           priority: number;
           estimated_ready_at: string | null;
+          guest_pay_timing: string | null;
+          guest_pay_method: Database["public"]["Enums"]["payment_method"] | null;
           placed_by: string | null;
           placed_at: string;
           accepted_at: string | null;
@@ -1753,6 +1755,8 @@ export type Database = {
           notes?: string | null;
           priority?: number;
           estimated_ready_at?: string | null;
+          guest_pay_timing?: string | null;
+          guest_pay_method?: Database["public"]["Enums"]["payment_method"] | null;
           placed_by?: string | null;
           placed_at?: string;
           accepted_at?: string | null;
@@ -1789,6 +1793,8 @@ export type Database = {
           notes?: string | null;
           priority?: number;
           estimated_ready_at?: string | null;
+          guest_pay_timing?: string | null;
+          guest_pay_method?: Database["public"]["Enums"]["payment_method"] | null;
           placed_by?: string | null;
           placed_at?: string;
           accepted_at?: string | null;
@@ -2290,6 +2296,7 @@ export type Database = {
           invoice_prefix: string;
           receipt_header: string | null;
           receipt_footer: string | null;
+          google_review_url: string | null;
           enabled_languages: string[];
           menu_layout: Json;
           loyalty_config: Json;
@@ -2316,6 +2323,7 @@ export type Database = {
           invoice_prefix?: string;
           receipt_header?: string | null;
           receipt_footer?: string | null;
+          google_review_url?: string | null;
           enabled_languages?: string[];
           menu_layout?: Json;
           loyalty_config?: Json;
@@ -2342,6 +2350,7 @@ export type Database = {
           invoice_prefix?: string;
           receipt_header?: string | null;
           receipt_footer?: string | null;
+          google_review_url?: string | null;
           enabled_languages?: string[];
           menu_layout?: Json;
           loyalty_config?: Json;
@@ -3349,6 +3358,12 @@ export type Database = {
         };
         Returns: string;
       };
+      guest_feedback_state: {
+        Args: {
+          p_guest_token_hash: string;
+        };
+        Returns: Json;
+      };
       guest_session_state: {
         Args: {
           p_guest_token_hash: string;
@@ -3392,6 +3407,8 @@ export type Database = {
           p_idempotency_key: string;
           p_items: Json;
           p_notes?: string;
+          p_pay_timing?: string;
+          p_pay_method?: Database["public"]["Enums"]["payment_method"];
         };
         Returns: Json;
       };
@@ -3516,6 +3533,15 @@ export type Database = {
           p_min_redeem_points?: number;
         };
         Returns: unknown;
+      };
+      submit_guest_feedback: {
+        Args: {
+          p_guest_token_hash: string;
+          p_food_rating: number;
+          p_service_rating?: number;
+          p_comment?: string;
+        };
+        Returns: Json;
       };
       update_service_request: {
         Args: {

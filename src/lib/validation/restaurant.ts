@@ -55,6 +55,13 @@ export const restaurantOperationsSchema = z.object({
   invoicePrefix: z.string().trim().min(1).max(10).regex(/^[A-Z0-9-]+$/, "Uppercase letters, numbers and hyphens only"),
   receiptHeader: z.string().trim().max(500).optional().or(z.literal("")),
   receiptFooter: z.string().trim().max(500).optional().or(z.literal("")),
+  googleReviewUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .regex(/^https:\/\/\S+$/,"Paste the full link, starting with https://")
+    .optional()
+    .or(z.literal("")),
 });
 export type RestaurantOperationsInput = z.infer<typeof restaurantOperationsSchema>;
 

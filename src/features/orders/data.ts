@@ -29,6 +29,8 @@ export type LiveOrder = {
   estimatedReadyAt: string | null;
   totalMinor: number;
   rejectionReason: string | null;
+  /** What the guest said at order time (QR orders only); staff still collect the payment. */
+  guestPayment: { timing: "now" | "later"; method: string } | null;
   items: LiveOrderItem[];
 };
 
@@ -55,10 +57,10 @@ export async function loadBranchOrders(restaurantId: string, branchId: string, o
   return hydrate(orders ?? []);
 }
 
-const ORDER_COLUMNS = "id, order_number, status, source, table_id, table_session_id, notes, placed_at, estimated_ready_at, total_minor, rejection_reason";
+const ORDER_COLUMNS = "id, order_number, status, source, table_id, table_session_id, notes, placed_at, estimated_ready_at, total_minor, rejection_reason, guest_pay_timing, guest_pay_method";
 type OrderRow = Pick<
   Database["public"]["Tables"]["orders"]["Row"],
-  "id" | "order_number" | "status" | "source" | "table_id" | "table_session_id" | "notes" | "placed_at" | "estimated_ready_at" | "total_minor" | "rejection_reason"
+  "id" | "order_number" | "status" | "source" | "table_id" | "table_session_id" | "notes" | "placed_at" | "estimated_ready_at" | "total_minor" | "rejection_reason" | "guest_pay_timing" | "guest_pay_method"
 >;
 
 async function hydrate(list: OrderRow[]): Promise<LiveOrder[]> {
@@ -94,6 +96,10 @@ async function hydrate(list: OrderRow[]): Promise<LiveOrder[]> {
     estimatedReadyAt: o.estimated_ready_at,
     totalMinor: Number(o.total_minor),
     rejectionReason: o.rejection_reason,
+    guestPayment:
+      o.guest_pay_timing && o.guest_pay_method
+        ? { timing: o.guest_pay_timing === "now" ? "now" : "later", method: o.guest_pay_method }
+        : null,
     items: (items.data ?? [])
       .filter((i) => i.order_id === o.id)
       .map((i) => ({

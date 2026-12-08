@@ -61,6 +61,12 @@ import {
 } from "./guest-home";
 import { GuestMenuView } from "./guest-menu-view";
 import { OrderCelebration, type CelebrationFood } from "./order-celebration";
+import { GuestReview } from "./guest-review";
+import {
+  PAY_METHOD_LABEL,
+  PaymentChoice,
+  type PaymentChoiceValue,
+} from "./payment-choice";
 
 type OrderItem = {
   id: string;
@@ -85,11 +91,14 @@ type Order = {
   prices_include_tax: boolean;
   rejection_reason: string | null;
   mine: boolean;
+  pay_timing: "now" | "later" | null;
+  pay_method: string | null;
   items: OrderItem[];
 };
 type GuestState = {
   guest: { id: string; status: "pending" | "approved" };
   session: { id: string; channel: string; status: string };
+  bill_paid?: boolean;
   orders: Order[];
   requests: { id: string; type: string; status: string }[];
 };
@@ -356,6 +365,12 @@ export function GuestOrdering({
   const [cartOpen, setCartOpen] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [notes, setNotes] = useState("");
+  // Kept for the whole visit so the next order starts with the same answer.
+  const [payment, setPayment] = useState<PaymentChoiceValue>({
+    timing: null,
+    method: null,
+  });
+  const paymentChosen = Boolean(payment.timing && payment.method);
   const [placing, setPlacing] = useState(false);
   const [celebration, setCelebration] = useState<{
     number: string;
@@ -463,10 +478,15 @@ export function GuestOrdering({
 
   const placeOrder = async () => {
     if (!cart.length || placing) return;
+    if (!payment.timing || !payment.method) {
+      toast.error("Please choose when and how you'll pay.");
+      return;
+    }
     // Same cart → same key, so a retry after a network error can't create a second order.
     const signature = JSON.stringify([
       cart.map((l) => [l.key, l.quantity]),
       notes.trim(),
+      payment,
     ]);
     if (!idempotency.current || idempotency.current.cart !== signature)
       idempotency.current = { key: newKey(), cart: signature };
@@ -475,6 +495,7 @@ export function GuestOrdering({
       const res = await postJson("/api/public/orders", {
         idempotencyKey: idempotency.current.key,
         notes: notes.trim() || undefined,
+        payment: { timing: payment.timing, method: payment.method },
         items: cart.map((l) => ({
           menuItemId: l.itemId,
           variantId: l.variantId,
@@ -629,6 +650,12 @@ export function GuestOrdering({
           This table visit has ended. Thank you! Scan the QR code again to start
           a new one.
         </StatusCard>
+      )}
+      {(phase.kind === "ended" || phase.kind === "ready") && (
+        <GuestReview
+          checkKey={`${phase.kind}-${state?.bill_paid ? 1 : 0}`}
+          restaurantName={info.restaurantName}
+        />
       )}
       {ready && state.guest.status === "pending" && (
         <StatusCard icon={Hourglass} tone="warning">
@@ -804,6 +831,11 @@ export function GuestOrdering({
                 </li>
               ))}
             </ul>
+            <PaymentChoice
+              value={payment}
+              onChange={setPayment}
+              canCallForBill={allowBillRequest}
+            />
             <label className="grid gap-1.5 text-sm">
               <span className="font-medium">
                 Note for the kitchen (optional)
@@ -841,11 +873,11 @@ export function GuestOrdering({
                   "linear-gradient(135deg, var(--brand), color-mix(in oklch, var(--brand) 70%, black))",
                 color: "var(--brand-foreground)",
               }}
-              disabled={placing || cart.length === 0}
+              disabled={placing || cart.length === 0 || !paymentChosen}
               onClick={() => void placeOrder()}
             >
               {placing ? <Loader2 className="animate-spin" /> : <ChefHat />}{" "}
-              Send order to kitchen
+              {paymentChosen ? "Send order to kitchen" : "Choose how you'll pay"}
             </Button>
           </div>
         </SheetContent>
@@ -897,6 +929,12 @@ export function GuestOrdering({
                           </span>
                         )}
                         {!o.mine && <span>Another phone</span>}
+                        {o.pay_timing && o.pay_method && (
+                          <span>
+                            {o.pay_timing === "now" ? "Paying now" : "Paying at the end"}{" "}
+                            · {PAY_METHOD_LABEL[o.pay_method] ?? o.pay_method}
+                          </span>
+                        )}
                       </p>
                     </div>
                     <Badge

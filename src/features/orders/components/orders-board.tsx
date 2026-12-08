@@ -1,5 +1,6 @@
 "use client";
 
+import { GuestPaymentBadge } from "./guest-payment-badge";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Check, Loader2, Utensils, X } from "lucide-react";
@@ -127,6 +128,7 @@ export function OrderCard({
           ))}
         </ul>
       )}
+      <GuestPaymentBadge payment={order.guestPayment} />
       {order.notes && <p className="rounded bg-amber-50 p-2 text-xs text-amber-950">Note: {order.notes}</p>}
       {order.rejectionReason && <p className="text-muted-foreground text-xs">Reason: {order.rejectionReason}</p>}
       <footer className="flex flex-wrap items-center gap-2">

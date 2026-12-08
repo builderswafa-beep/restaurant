@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { GuestPaymentBadge } from "@/features/orders/components/guest-payment-badge";
 import { toast } from "sonner";
 import {
   Banknote,
@@ -348,6 +349,7 @@ export function PosWorkspace({
                       </span>
                     ) : null}
                   </div>
+                  {!allPaid && <GuestPaymentBadge payment={s.guestPayment} className="mt-2" />}
                 </button>
               );
             })}
@@ -518,6 +520,7 @@ export function PosWorkspace({
                           ? ` · ${activeSession.unbilledItemsCount} unbilled item(s) (${formatMoney(activeSession.unbilledTotalMinor, currency)})`
                           : ""}
                       </p>
+                      <GuestPaymentBadge payment={activeSession.guestPayment} className="mt-1.5" />
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {can.manageBilling && activeSession.unbilledItemsCount > 0 ? (

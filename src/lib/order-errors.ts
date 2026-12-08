@@ -26,6 +26,7 @@ export const ORDER_ERROR_TEXT: Record<string, string> = {
   invalid_options: "needs its options to be chosen again.",
   option_unavailable: "has an option that is no longer available.",
   bill_request_disabled: "Please ask your server for the bill.",
+  feedback_unavailable: "Reviews open once your bill is paid.",
   idempotency_conflict: "Please try again.",
   invalid_request: "Something in the request wasn't valid. Please try again.",
   unpaid_bill: "Settle the table's bill in POS and Billing before closing the table.",

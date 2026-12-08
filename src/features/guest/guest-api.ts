@@ -97,6 +97,7 @@ const STATUS: Record<string, number> = {
   invalid_pin: 403,
   guest_pending: 403,
   bill_request_disabled: 403,
+  feedback_unavailable: 403,
   invalid_quantity: 422,
   invalid_options: 422,
   invalid_request: 422,

@@ -262,6 +262,17 @@ export function RestaurantOperationsForm({
           </Field>
         </Section>
 
+        <Section title="Guest reviews" description="After a table's bill is paid, guests are asked to rate the food and service.">
+          <Field
+            id="googleReviewUrl"
+            label="Google review link (optional)"
+            error={errors.googleReviewUrl?.message}
+            description="Shown to every guest after they leave a review. Find it in Google Business Profile under “Ask for reviews”."
+          >
+            <Input id="googleReviewUrl" type="url" inputMode="url" placeholder="https://g.page/r/…/review" {...form.register("googleReviewUrl")} />
+          </Field>
+        </Section>
+
         <Section title="Pricing and tax" description="Applied server-side to every order.">
           <ToggleRow control={form.control} name="pricesIncludeTax" label="Menu prices include tax" description="When off, tax is added on top of menu prices." disabled={!canEdit} />
           <Field id="serviceChargePercent" label="Service charge (%)" error={errors.serviceChargePercent?.message} description="0 to disable. Maximum 50%.">

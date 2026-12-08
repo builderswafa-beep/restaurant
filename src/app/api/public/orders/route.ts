@@ -7,6 +7,10 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 const orderSchema = z.object({
   idempotencyKey: z.string().regex(/^[A-Za-z0-9-]{8,100}$/),
   notes: z.string().trim().max(500).optional(),
+  // The guest's intent only; staff still collect and record the payment.
+  payment: z
+    .object({ timing: z.enum(["now", "later"]), method: z.enum(["cash", "card", "upi"]) })
+    .optional(),
   items: z
     .array(
       z.object({
@@ -38,6 +42,8 @@ export async function POST(request: NextRequest) {
       p_guest_token_hash: hash,
       p_idempotency_key: v.idempotencyKey,
       p_notes: v.notes || undefined,
+      p_pay_timing: v.payment?.timing,
+      p_pay_method: v.payment?.method,
       p_items: v.items.map((i) => ({
         menu_item_id: i.menuItemId,
         variant_id: i.variantId ?? null,
