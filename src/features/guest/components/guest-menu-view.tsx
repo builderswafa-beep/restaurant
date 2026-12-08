@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import Image from "next/image";
+import { motion } from "motion/react";
 import { Box, Clock, Flame, ImageIcon, Search, Star } from "lucide-react";
 import { DietMark } from "@/components/menu/diet-mark";
 import { Badge } from "@/components/ui/badge";
@@ -55,18 +56,18 @@ function Highlights({ item }: { item: GuestMenuItem }) {
       {item.model && (
         <Badge
           variant="outline"
-          className="border-primary/30 text-primary bg-primary/5"
+          className="animate-shimmer border-primary/35 text-primary bg-primary/10 backdrop-blur-xs"
         >
           <Box /> 3D
         </Badge>
       )}
-      {item.isBestseller && <Badge variant="secondary">Bestseller</Badge>}
+      {item.isBestseller && <Badge variant="secondary" className="glass">Bestseller</Badge>}
       {item.isChefRecommended && (
-        <Badge variant="secondary">
+        <Badge variant="secondary" className="glass">
           <Star /> Chef&apos;s pick
         </Badge>
       )}
-      {item.isPopular && <Badge variant="secondary">Popular</Badge>}
+      {item.isPopular && <Badge variant="secondary" className="glass">Popular</Badge>}
       {item.spiceLevel > 0 && (
         <Badge variant="outline">
           <Flame /> {SPICE[item.spiceLevel]}
@@ -122,6 +123,10 @@ function ItemDetail({
                 placeholder={item.image.blurDataUrl ? "blur" : "empty"}
                 blurDataURL={item.image.blurDataUrl ?? undefined}
                 unoptimized={isLocalStorageUrl(item.image.url)}
+              />
+              <div
+                aria-hidden="true"
+                className="from-card via-card/15 pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t to-transparent"
               />
             </div>
           )}
@@ -267,7 +272,7 @@ function ItemDetail({
         {canAdd && onAdd && (
           <div
             ref={setFooter}
-            className="bg-background shrink-0 border-t px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.06)]"
+            className="glass-strong shrink-0 border-t px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-elev-2"
           />
         )}
       </SheetContent>
@@ -290,6 +295,7 @@ export function GuestMenuView({
   const [query, setQuery] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
   const [open, setOpen] = useState<GuestMenuItem | null>(null);
+  const [activeCatId, setActiveCatId] = useState<string | null>(menu.categories[0]?.id ?? null);
   const q = useDeferredValue(query.trim().toLowerCase());
 
   const categories = useMemo(
@@ -326,7 +332,7 @@ export function GuestMenuView({
 
   return (
     <>
-      <div className="bg-background/90 sticky top-0 z-10 grid gap-3 border-b px-4 py-3 backdrop-blur-md">
+      <div className="glass-strong sticky top-0 z-10 grid gap-3 border-x-0 border-t-0 px-4 py-3">
         <div className="flex items-center gap-3">
           <div className="relative flex-1">
             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
@@ -336,10 +342,10 @@ export function GuestMenuView({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search dishes"
               aria-label="Search dishes"
-              className="bg-card h-10 rounded-xl pl-9"
+              className="bg-card/85 h-11 rounded-xl pl-9"
             />
           </div>
-          <label className="bg-card flex h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm whitespace-nowrap">
+          <label className="bg-card/85 flex h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm whitespace-nowrap">
             <DietMark diet="veg" />
             <span className="font-medium">Veg</span>
             <Switch
@@ -353,15 +359,35 @@ export function GuestMenuView({
           aria-label="Menu categories"
           className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5"
         >
-          {categories.map((c) => (
-            <a
-              key={c.id}
-              href={`#cat-${c.id}`}
-              className="bg-card hover:bg-accent inline-flex min-h-9 shrink-0 items-center rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors"
-            >
-              {c.name}
-            </a>
-          ))}
+          {categories.map((c) => {
+            const isActive = (activeCatId ?? categories[0]?.id) === c.id;
+            return (
+              <a
+                key={c.id}
+                href={`#cat-${c.id}`}
+                onClick={(e) => {
+                  setActiveCatId(c.id);
+                  e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                }}
+                className={`relative inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${
+                  isActive
+                    ? "border-transparent text-white"
+                    : "bg-card/75 hover:bg-accent"
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="guest-cat-pill"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    aria-hidden="true"
+                    className="shadow-elev-1 absolute inset-0 rounded-full"
+                    style={{ backgroundColor: "var(--brand)" }}
+                  />
+                )}
+                <span className="relative z-10">{c.name}</span>
+              </a>
+            );
+          })}
         </nav>
       </div>
 
@@ -406,7 +432,7 @@ export function GuestMenuView({
                       <button
                         type="button"
                         onClick={() => setOpen(item)}
-                        className="bg-card hover:border-primary/35 flex w-full gap-3.5 rounded-2xl border p-3.5 text-left shadow-2xs transition-colors focus-visible:outline-2"
+                        className="group/dish bg-card hover:border-primary/35 card-hover flex min-h-28 w-full gap-3.5 rounded-2xl border p-3.5 text-left shadow-elev-1 focus-visible:outline-2"
                         aria-label={`${item.name}, ${price.label}${item.soldOut ? ", sold out" : ""}. Show details`}
                       >
                         <div
@@ -459,8 +485,8 @@ export function GuestMenuView({
                               sizes="(max-width: 640px) 96px, 112px"
                               className={
                                 item.soldOut
-                                  ? "object-cover grayscale"
-                                  : "object-cover"
+                                  ? "object-cover grayscale transition-transform duration-300"
+                                  : "object-cover transition-transform duration-300 group-hover/dish:scale-105 group-active/dish:scale-105"
                               }
                               placeholder={
                                 item.image.blurDataUrl ? "blur" : "empty"

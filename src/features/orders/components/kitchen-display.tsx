@@ -64,10 +64,12 @@ function TicketCard({
   return (
     <article
       className={cn(
-        "bg-card grid content-start gap-3.5 rounded-xl border-2 p-4 shadow-xs transition-colors",
-        ticket.status === "pending" && "border-primary",
-        late && "border-destructive",
-        ticket.status === "ready" && "opacity-75",
+        "bg-card grid content-start gap-3.5 rounded-xl border border-t-4 p-4 shadow-elev-1 transition-all duration-200",
+        ticket.status === "pending" && "border-t-primary ring-primary/20 ring-2",
+        ticket.status === "accepted" && "border-t-warning",
+        ticket.status === "preparing" && "border-t-info",
+        ticket.status === "ready" && "border-t-success opacity-80",
+        late && "border-t-destructive ring-destructive/25 ring-2",
       )}
       aria-busy={pending}
     >
@@ -82,7 +84,11 @@ function TicketCard({
           <span
             className={cn(
               "tabular inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-bold",
-              late ? "bg-destructive-muted text-destructive" : "bg-secondary text-secondary-foreground",
+              late
+                ? "bg-destructive-muted text-destructive"
+                : age !== null && age >= Math.max(1, Math.floor(delayMinutes * 0.6))
+                  ? "bg-warning-muted text-warning"
+                  : "bg-secondary text-secondary-foreground",
             )}
           >
             {age === null ? "" : `${age} min`}

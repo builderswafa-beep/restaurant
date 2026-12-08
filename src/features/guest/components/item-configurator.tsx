@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { motion } from "motion/react";
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -190,24 +191,33 @@ export function ItemConfigurator({
                 : "bg-background sticky bottom-0 flex items-center gap-3 border-t pt-3"
             }
           >
-            <div className="flex items-center rounded-md border">
+            <div className="bg-card/80 flex items-center rounded-xl border">
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
+                className="size-11 rounded-xl"
                 aria-label="Decrease quantity"
                 disabled={quantity <= 1}
                 onClick={() => setQuantity((q) => q - 1)}
               >
                 <Minus />
               </Button>
-              <span className="w-8 text-center tabular-nums" aria-live="polite">
+              <motion.span
+                key={quantity}
+                initial={{ scale: 0.75, opacity: 0.6 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 450, damping: 20 }}
+                className="w-8 text-center font-semibold tabular-nums"
+                aria-live="polite"
+              >
                 {quantity}
-              </span>
+              </motion.span>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
+                className="size-11 rounded-xl"
                 aria-label="Increase quantity"
                 disabled={quantity >= item.maxQuantity}
                 onClick={() => setQuantity((q) => q + 1)}
@@ -215,7 +225,7 @@ export function ItemConfigurator({
                 <Plus />
               </Button>
             </div>
-            <Button type="button" className="flex-1" size="lg" onClick={add}>
+            <Button type="button" className="h-11 flex-1 rounded-xl font-semibold" size="lg" onClick={add}>
               Add · {formatMoney(unit * quantity, currency)}
             </Button>
           </div>

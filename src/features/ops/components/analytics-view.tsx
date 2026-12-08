@@ -2,67 +2,54 @@
 
 import { useState } from "react";
 import { BarChart3, CheckCircle2, IndianRupee, ShoppingBag, Table as TableIcon, TrendingUp } from "lucide-react";
+import { AreaChart } from "@/components/charts/area-chart";
+import { BarChart } from "@/components/charts/bar-chart";
+import { DonutChart } from "@/components/charts/donut-chart";
+import { Sparkline } from "@/components/charts/sparkline";
 import { StatTile } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageReveal, StaggerGrid, StaggerItem } from "@/components/ui/page-motion";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatMoney } from "@/lib/money";
 import type { AnalyticsData } from "../analytics-data";
 
 export function AnalyticsView({ currency, data }: { currency: string; data: AnalyticsData }) {
   const [viewMode, setViewMode] = useState<"chart" | "table">("chart");
-  const maxDayRev = Math.max(1, ...data.dailyRevenue.map((d) => d.revenueMinor));
+  const revSeries = data.dailyRevenue.map((d) => d.revenueMinor);
+  const ordSeries = data.dailyRevenue.map((d) => d.ordersCount);
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile label={`Gross Sales (${data.days}d)`} value={formatMoney(data.revenueMinor, currency)} icon={<IndianRupee className="size-4" />} tone="success" />
-        <StatTile label={`Orders (${data.days}d)`} value={data.ordersCount} icon={<ShoppingBag className="size-4" />} />
-        <StatTile label="Average Order Value" value={formatMoney(data.aovMinor, currency)} icon={<TrendingUp className="size-4" />} />
-        <StatTile label="Settled Payments" value={data.paidInvoicesCount} icon={<CheckCircle2 className="size-4" />} />
-      </div>
+    <PageReveal className="space-y-6">
+      <StaggerGrid className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <StaggerItem>
+          <StatTile
+            label={`Gross Sales (${data.days}d)`}
+            value={formatMoney(data.revenueMinor, currency)}
+            icon={<IndianRupee className="size-4" />}
+            tone="success"
+            sparkline={revSeries.length >= 2 ? <Sparkline values={revSeries} ariaLabel="Revenue trend" /> : undefined}
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <StatTile
+            label={`Orders (${data.days}d)`}
+            value={data.ordersCount}
+            icon={<ShoppingBag className="size-4" />}
+            sparkline={ordSeries.length >= 2 ? <Sparkline values={ordSeries} ariaLabel="Orders trend" /> : undefined}
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <StatTile label="Average Order Value" value={formatMoney(data.aovMinor, currency)} icon={<TrendingUp className="size-4" />} />
+        </StaggerItem>
+        <StaggerItem>
+          <StatTile label="Settled Payments" value={data.paidInvoicesCount} icon={<CheckCircle2 className="size-4" />} />
+        </StaggerItem>
+      </StaggerGrid>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold">Top Dishes by Revenue</CardTitle></CardHeader>
-          <CardContent>
-            {data.topItems.length === 0 ? (
-              <p className="text-muted-foreground py-6 text-center text-sm">No order data in this period.</p>
-            ) : (
-              <div className="space-y-2.5">
-                {data.topItems.map((it) => (
-                  <div key={it.name} className="flex items-center justify-between text-sm">
-                    <span>{it.name} <span className="text-muted-foreground text-xs">({it.quantity} sold)</span></span>
-                    <span className="tabular font-medium">{formatMoney(it.revenueMinor, currency)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold">Payment Methods</CardTitle></CardHeader>
-          <CardContent>
-            {data.byMethod.length === 0 ? (
-              <p className="text-muted-foreground py-6 text-center text-sm">No payments recorded in this period.</p>
-            ) : (
-              <div className="space-y-2.5">
-                {data.byMethod.map((m) => (
-                  <div key={m.method} className="flex items-center justify-between text-sm">
-                    <span className="font-medium uppercase">{m.method} <span className="text-muted-foreground text-xs font-normal">({m.count})</span></span>
-                    <span className="tabular font-medium">{formatMoney(m.totalMinor, currency)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
+      <Card className="glass">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-          <CardTitle className="text-sm font-semibold">Daily Revenue Trend</CardTitle>
+          <CardTitle className="font-display text-base font-semibold">Daily Revenue Trend</CardTitle>
           {data.dailyRevenue.length > 0 && (
             <div className="flex gap-1" role="group" aria-label="Revenue view mode">
               <Button
@@ -88,30 +75,17 @@ export function AnalyticsView({ currency, data }: { currency: string; data: Anal
         </CardHeader>
         <CardContent>
           {data.dailyRevenue.length === 0 ? (
-            <p className="text-muted-foreground py-6 text-center text-sm">No daily data in this period.</p>
+            <p className="text-muted-foreground py-8 text-center text-sm">No daily data in this period.</p>
           ) : viewMode === "chart" ? (
-            <figure aria-label={`Daily revenue bar chart for the last ${data.days} days`}>
-              <div className="flex h-44 items-end gap-2 overflow-x-auto pt-4">
-                {data.dailyRevenue.map((d) => {
-                  const pct = Math.max(4, Math.round((d.revenueMinor / maxDayRev) * 100));
-                  return (
-                    <div key={d.date} className="flex min-w-[36px] flex-1 flex-col items-center gap-1.5">
-                      <div
-                        role="img"
-                        aria-label={`${d.date}: ${formatMoney(d.revenueMinor, currency)}, ${d.ordersCount} orders`}
-                        className="bg-primary/85 hover:bg-primary w-full rounded-t transition-colors"
-                        style={{ height: `${pct}%` }}
-                        title={`${d.date}: ${formatMoney(d.revenueMinor, currency)} (${d.ordersCount} orders)`}
-                      />
-                      <span className="text-muted-foreground tabular text-[10px]">{d.date.slice(5)}</span>
-                    </div>
-                  );
-                })}
-              </div>
-              <figcaption className="sr-only">
-                {data.dailyRevenue.map((d) => `${d.date}: ${formatMoney(d.revenueMinor, currency)} (${d.ordersCount} orders)`).join("; ")}
-              </figcaption>
-            </figure>
+            <AreaChart
+              currency={currency}
+              ariaLabel={`Daily revenue area chart for the last ${data.days} days`}
+              data={data.dailyRevenue.map((d) => ({
+                label: d.date,
+                value: d.revenueMinor,
+                sublabel: `${d.ordersCount} orders`,
+              }))}
+            />
           ) : (
             <Table>
               <TableHeader>
@@ -134,6 +108,46 @@ export function AnalyticsView({ currency, data }: { currency: string; data: Anal
           )}
         </CardContent>
       </Card>
-    </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="glass">
+          <CardHeader className="pb-3"><CardTitle className="font-display text-base font-semibold">Top Dishes by Revenue</CardTitle></CardHeader>
+          <CardContent>
+            {data.topItems.length === 0 ? (
+              <p className="text-muted-foreground py-6 text-center text-sm">No order data in this period.</p>
+            ) : (
+              <BarChart
+                currency={currency}
+                ariaLabel="Top dishes by revenue"
+                data={data.topItems.map((it) => ({
+                  label: it.name,
+                  value: it.revenueMinor,
+                  sublabel: `(${it.quantity} sold)`,
+                }))}
+              />
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="glass">
+          <CardHeader className="pb-3"><CardTitle className="font-display text-base font-semibold">Payment Methods</CardTitle></CardHeader>
+          <CardContent>
+            {data.byMethod.length === 0 ? (
+              <p className="text-muted-foreground py-6 text-center text-sm">No payments recorded in this period.</p>
+            ) : (
+              <DonutChart
+                currency={currency}
+                ariaLabel="Payment methods breakdown"
+                data={data.byMethod.map((m) => ({
+                  label: m.method,
+                  value: m.totalMinor,
+                  count: m.count,
+                }))}
+              />
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </PageReveal>
   );
 }

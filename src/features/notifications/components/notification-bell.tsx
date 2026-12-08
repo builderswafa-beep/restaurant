@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
+import { motion } from "motion/react";
 import { toast } from "sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -85,14 +86,20 @@ export function NotificationBell({
       <TooltipTrigger asChild>
         <Link
           href={`/dashboard/${slug}/notifications`}
-          className="hover:bg-muted relative inline-flex rounded-md"
+          className="hover:bg-accent/70 focus-visible:ring-ring/50 relative inline-flex size-8 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-3"
           aria-label={count ? `${count} unread notifications` : "Notifications"}
         >
-          <Bell className="text-muted-foreground m-2 size-4" />
+          <Bell className="text-muted-foreground size-4" />
           {count > 0 && (
-            <span className="bg-primary text-primary-foreground tabular absolute top-0.5 right-0.5 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold">
+            <motion.span
+              key={count}
+              initial={{ scale: 0.65, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 460, damping: 22 }}
+              className="bg-primary text-primary-foreground tabular shadow-elev-1 absolute -top-0.5 -right-0.5 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold"
+            >
               {count > 99 ? "99+" : count}
-            </span>
+            </motion.span>
           )}
         </Link>
       </TooltipTrigger>

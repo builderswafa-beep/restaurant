@@ -98,25 +98,31 @@ async function GuestMenu({
                 offers={offers}
                 currency={table.restaurant.currency}
               />
-              <header className="px-4 pt-6 pb-4">
-                <div className="bg-card relative overflow-hidden rounded-2xl border p-5 shadow-xs">
+              <header className="px-4 pt-5 pb-3">
+                <div
+                  className="relative overflow-hidden rounded-2xl border p-5 shadow-elev-1"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, color-mix(in oklch, var(--brand) 12%, var(--card)), var(--card) 70%)",
+                  }}
+                >
                   <div
                     aria-hidden
                     className="absolute inset-x-0 top-0 h-1.5"
                     style={{ backgroundColor: "var(--brand)" }}
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="bg-secondary text-secondary-foreground inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">
+                    <span className="glass inline-flex items-center rounded-full px-3 py-1 text-xs font-medium">
                       {table.branch.name}
                     </span>
                     <span
-                      className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold text-white"
+                      className="shadow-elev-1 inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold text-white"
                       style={{ backgroundColor: "var(--brand)" }}
                     >
                       Table {table.table.label}
                     </span>
                   </div>
-                  <h1 className="font-display mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+                  <h1 className="font-display mt-3.5 text-2xl font-bold tracking-tight sm:text-3xl">
                     {table.restaurant.name}
                   </h1>
                   {table.welcomeMessage && (

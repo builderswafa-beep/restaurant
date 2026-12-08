@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "motion/react";
 import { useTheme } from "next-themes";
 import {
   BarChart3, Bell, Box, Building2, CalendarClock, ChefHat, ChevronsLeft, ChevronsRight, ClipboardList, CreditCard,
@@ -10,6 +11,7 @@ import {
   Settings, Sun, Tag, Truck, UserCog, Users, UtensilsCrossed, KeyRound,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { AuroraBackground } from "@/components/ui/aurora-background";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -44,15 +46,31 @@ type Props = {
   children: ReactNode;
 };
 
-function NavLinks({ slug, nav, collapsed, onNavigate }: { slug: string; nav: NavItem[]; collapsed: boolean; onNavigate?: () => void }) {
+function NavLinks({
+  slug,
+  nav,
+  collapsed,
+  layoutIdPrefix = "nav-pill",
+  onNavigate,
+}: {
+  slug: string;
+  nav: NavItem[];
+  collapsed: boolean;
+  layoutIdPrefix?: string;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const base = `/dashboard/${slug}`;
   const groups = [...new Set(nav.map((n) => n.group))];
   return (
-    <nav aria-label="Main" className="grid gap-4">
+    <nav aria-label="Main" className="grid gap-5">
       {groups.map((group) => (
         <div key={group} className="grid gap-0.5">
-          {!collapsed && <p className="text-muted-foreground px-2 pb-1 text-[11px] font-medium tracking-wide uppercase">{group}</p>}
+          {!collapsed && (
+            <p className="text-muted-foreground/75 px-2.5 pb-1 text-[10px] font-semibold tracking-[0.08em] uppercase">
+              {group}
+            </p>
+          )}
           {nav
             .filter((n) => n.group === group)
             .map((item) => {
@@ -66,15 +84,29 @@ function NavLinks({ slug, nav, collapsed, onNavigate }: { slug: string; nav: Nav
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
+                    "group/nav relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                     active
-                      ? "bg-primary/10 text-primary font-medium"
-                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
+                      ? "text-primary-foreground font-medium"
+                      : "text-sidebar-foreground/75 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground focus-visible:bg-sidebar-accent/70 focus-visible:text-sidebar-foreground",
                     collapsed && "justify-center px-0",
                   )}
                 >
-                  <Icon className="size-4 shrink-0" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {active && (
+                    <motion.span
+                      layoutId={layoutIdPrefix}
+                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                      aria-hidden="true"
+                      className="shadow-elev-1 absolute inset-0 rounded-lg"
+                      style={{ backgroundImage: "var(--accent-gradient)" }}
+                    />
+                  )}
+                  <Icon
+                    className={cn(
+                      "relative z-10 size-4 shrink-0 transition-transform duration-150",
+                      !collapsed && "group-hover/nav:translate-x-0.5 group-focus-visible/nav:translate-x-0.5",
+                    )}
+                  />
+                  {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
                 </Link>
               );
               return collapsed ? (
@@ -97,7 +129,7 @@ function ThemeMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Change theme">
+        <Button variant="ghost" size="icon" className="rounded-full" aria-label="Change theme">
           <Sun className="size-4 dark:hidden" />
           <Moon className="hidden size-4 dark:block" />
         </Button>
@@ -138,21 +170,24 @@ export function DashboardShell(props: Props) {
     window.dispatchEvent(new Event(SIDEBAR_EVENT));
   };
 
+  const initial = (props.userEmail?.trim()[0] ?? "D").toUpperCase();
+
   return (
-    <div className="flex min-h-dvh">
+    <div className="relative flex min-h-dvh">
+      <AuroraBackground />
       <aside
         className={cn(
-          "bg-sidebar sticky top-0 hidden h-dvh shrink-0 flex-col border-r transition-[width] duration-200 md:flex print:hidden",
-          collapsed ? "w-14" : "w-60",
+          "glass-strong sticky top-0 hidden h-dvh shrink-0 flex-col border-y-0 border-l-0 transition-[width] duration-200 md:flex print:hidden",
+          collapsed ? "w-15" : "w-62",
         )}
       >
-        <div className={cn("flex h-14 items-center border-b px-3", collapsed && "justify-center px-0")}>
+        <div className={cn("border-sidebar-border/80 flex h-14 items-center border-b px-3.5", collapsed && "justify-center px-0")}>
           <Logo compact={collapsed} />
         </div>
-        <div className="flex-1 overflow-y-auto px-2 py-3">
-          <NavLinks slug={slug} nav={nav} collapsed={collapsed} />
+        <div className="flex-1 overflow-y-auto px-2.5 py-4">
+          <NavLinks slug={slug} nav={nav} collapsed={collapsed} layoutIdPrefix="nav-pill" />
         </div>
-        <div className="border-t p-2">
+        <div className="border-sidebar-border/80 border-t p-2">
           <Button variant="ghost" size="sm" className="w-full" onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
             {collapsed ? <ChevronsRight /> : <><ChevronsLeft /> <span className="mr-auto">Collapse</span></>}
           </Button>
@@ -160,29 +195,29 @@ export function DashboardShell(props: Props) {
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="bg-sidebar w-72 p-0">
-          <SheetTitle className="flex h-14 items-center border-b px-4">
+        <SheetContent side="left" className="w-72 p-0">
+          <SheetTitle className="border-sidebar-border/80 flex h-14 items-center border-b px-4">
             <Logo />
           </SheetTitle>
-          <div className="overflow-y-auto px-2 py-3">
-            <NavLinks slug={slug} nav={nav} collapsed={false} onNavigate={() => setMobileOpen(false)} />
+          <div className="overflow-y-auto px-2.5 py-4">
+            <NavLinks slug={slug} nav={nav} collapsed={false} layoutIdPrefix="nav-pill-mobile" onNavigate={() => setMobileOpen(false)} />
           </div>
         </SheetContent>
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-30 flex h-14 print:hidden items-center gap-2 border-b px-3 backdrop-blur sm:px-5">
-          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
+        <header className="glass-strong sticky top-0 z-30 flex h-14 items-center gap-2.5 border-x-0 border-t-0 px-3 sm:px-5 print:hidden">
+          <Button variant="ghost" size="icon" className="rounded-full md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
             <MenuIcon />
           </Button>
-          <span className="truncate text-sm font-semibold">{restaurantName}</span>
+          <span className="font-display truncate text-sm font-semibold">{restaurantName}</span>
           {branches.length > 0 && (
             <Select
               value={activeBranchId ?? undefined}
               disabled={pending || branches.length < 2}
               onValueChange={(id) => startTransition(() => selectBranchAction(slug, id))}
             >
-              <SelectTrigger size="sm" className="ml-1 max-w-48" aria-label="Active branch">
+              <SelectTrigger size="sm" className="bg-background/50 ml-1 max-w-48" aria-label="Active branch">
                 <SelectValue placeholder="Branch" />
               </SelectTrigger>
               <SelectContent>
@@ -195,7 +230,7 @@ export function DashboardShell(props: Props) {
               </SelectContent>
             </Select>
           )}
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-1.5">
             <NotificationBell
               slug={slug}
               restaurantId={props.restaurantId}
@@ -206,8 +241,15 @@ export function DashboardShell(props: Props) {
             <ThemeMenu />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="max-w-48">
-                  <span className="truncate">{props.userEmail}</span>
+                <Button variant="ghost" size="sm" className="max-w-52 gap-2 rounded-full pl-1.5 pr-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="text-primary-foreground ring-primary/30 grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold ring-2"
+                    style={{ backgroundImage: "var(--accent-gradient)" }}
+                  >
+                    {initial}
+                  </span>
+                  <span className="hidden truncate sm:inline">{props.userEmail}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">

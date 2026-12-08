@@ -325,8 +325,15 @@ function TableCard({
   onEdit: () => void;
 }) {
   const { pending, run } = useRun();
+  const needsAttention = table.status === "bill_requested" || table.status === "payment_pending";
   return (
-    <li className={cn("bg-card flex flex-col gap-3 rounded-lg border p-3", !table.isEnabled && "opacity-60")}>
+    <li
+      className={cn(
+        "glass card-hover flex flex-col gap-3 rounded-xl p-4",
+        needsAttention && "ring-warning/45 ring-2",
+        !table.isEnabled && "opacity-60",
+      )}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate font-semibold">{table.label}</p>
@@ -362,7 +369,14 @@ function TableCard({
       </div>
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="inline-flex items-center gap-1.5">
-          <span className={cn("size-2 rounded-full", TABLE_STATUS_TONE[table.status])} aria-hidden />
+          <span
+            className={cn(
+              "size-2 rounded-full",
+              TABLE_STATUS_TONE[table.status],
+              needsAttention && "animate-pulse-dot",
+            )}
+            aria-hidden
+          />
           {TABLE_STATUS_LABEL[table.status]}
         </span>
         {canManage && !table.hasQr && <Badge variant="outline">No QR</Badge>}

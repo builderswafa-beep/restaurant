@@ -455,7 +455,7 @@ export function GuestOrdering({
       </div>
 
       {ready && (
-        <div className="bg-background/95 fixed inset-x-0 bottom-0 z-20 border-t backdrop-blur-md">
+        <div className="glass-strong fixed inset-x-0 bottom-0 z-20 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]">
           <div className="mx-auto flex max-w-2xl items-center gap-2.5 p-3">
             {approved && (
               <DropdownMenu>

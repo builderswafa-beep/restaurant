@@ -527,7 +527,7 @@ export function PosWorkspace({
               {activeInvoice ? (
                 <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
                   {/* Invoice details */}
-                  <Card>
+                  <Card className="glass">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
                       <div>
                         <CardTitle className="text-base">

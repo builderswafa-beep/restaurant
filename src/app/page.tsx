@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ArrowRight, ChefHat, ClipboardList, QrCode, Receipt, ShieldCheck, Warehouse } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { AuroraBackground } from "@/components/ui/aurora-background";
 import { Button } from "@/components/ui/button";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 
 const MODULES = [
   {
@@ -38,8 +40,9 @@ const MODULES = [
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="bg-background/90 sticky top-0 z-20 border-b backdrop-blur-md">
+    <div className="relative flex min-h-dvh flex-col">
+      <AuroraBackground />
+      <header className="glass-strong sticky top-0 z-20 border-x-0 border-t-0">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-3.5">
           <Logo />
           <nav className="flex items-center gap-2">
@@ -90,12 +93,14 @@ export default function HomePage() {
             </div>
             <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {MODULES.map(({ icon: Icon, title, body }) => (
-                <li key={title} className="bg-card rounded-2xl border p-5 shadow-2xs">
-                  <div className="bg-primary/10 text-primary mb-3.5 grid size-9 place-items-center rounded-xl">
-                    <Icon className="size-4.5" aria-hidden />
-                  </div>
-                  <h3 className="font-semibold tracking-tight">{title}</h3>
-                  <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{body}</p>
+                <li key={title}>
+                  <SpotlightCard className="h-full p-6">
+                    <div className="bg-primary/10 text-primary mb-3.5 grid size-10 place-items-center rounded-xl">
+                      <Icon className="size-4.5" aria-hidden />
+                    </div>
+                    <h3 className="font-display font-semibold tracking-tight">{title}</h3>
+                    <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{body}</p>
+                  </SpotlightCard>
                 </li>
               ))}
             </ul>
