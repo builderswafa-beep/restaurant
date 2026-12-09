@@ -539,7 +539,7 @@ export function FloorPlan({
                       className={cn(editing && "cursor-move")}
                     >
                       <title>{el.label || ELEMENT_INFO[el.kind].name}</title>
-                      <SceneElement el={el} Icon={KIND_ICON[el.kind]} />
+                      <SceneElement el={el} Icon={KIND_ICON[el.kind]} live={!editing} />
                       {el.kind === "kitchen" && kitchenBusy && <KitchenSteam el={el} reduced={reduced} />}
                       {isSel && (
                         <>

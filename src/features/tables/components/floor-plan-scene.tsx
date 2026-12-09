@@ -65,9 +65,17 @@ export function SceneDefs() {
         <path d="M0 17.5 H18 M17.5 0 V18" stroke="#3b4049" strokeWidth={1} />
       </pattern>
       <linearGradient id="sc-tabletop" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#c08a52" />
-        <stop offset="55%" stopColor="#a6713f" />
-        <stop offset="100%" stopColor="#8c5c31" />
+        <stop offset="0%" stopColor="#d4a36e" />
+        <stop offset="45%" stopColor="#b07b45" />
+        <stop offset="100%" stopColor="#825328" />
+      </linearGradient>
+      <linearGradient id="sc-chair-seat" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#b4b8c0" />
+        <stop offset="100%" stopColor="#7a808b" />
+      </linearGradient>
+      <linearGradient id="sc-chair-back" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#6b7280" />
+        <stop offset="100%" stopColor="#4b5563" />
       </linearGradient>
       <linearGradient id="sc-counter" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0%" stopColor="#7a4f2b" />
@@ -92,25 +100,20 @@ export function SceneDefs() {
   );
 }
 
-/** Floor, walls and warm LED strip for the visible room. */
+/** Photorealistic top-down room background for the visible floor plan. */
 export function SceneRoom({ x, y, w, h, decor }: { x: number; y: number; w: number; h: number; decor: boolean }) {
-  const wall = 12;
   return (
     <g aria-hidden>
       <rect x={x - 4000} y={y - 4000} width={w + 8000} height={h + 8000} fill="#0c0c10" />
-      <rect x={x} y={y} width={w} height={h} rx={10} fill="#1c1c20" filter="url(#sc-shadow)" />
-      <rect x={x + wall} y={y + wall} width={w - wall * 2} height={h - wall * 2} fill="url(#sc-wood)" />
-      <rect x={x + wall} y={y + wall} width={w - wall * 2} height={h - wall * 2} fill="url(#sc-sheen)" />
-      <rect x={x + wall} y={y + wall} width={w - wall * 2} height={h - wall * 2} fill="url(#sc-vignette)" />
-      {decor && (
-        <>
-          <rect x={x + wall} y={y + wall} width={w - wall * 2} height={70} fill="url(#sc-led)" />
-          <rect x={x + wall} y={y + wall} width={w - wall * 2} height={3} fill="#fde68a" opacity={0.9} />
-          {Array.from({ length: Math.max(0, Math.floor((w - 80) / 90)) }, (_, i) => (
-            <Foliage key={i} cx={x + 50 + i * 90} cy={y + wall + 8} r={13} />
-          ))}
-        </>
-      )}
+      <image
+        href="/images/floor-plan-room.jpg"
+        x={x}
+        y={y}
+        width={w}
+        height={h}
+        preserveAspectRatio="none"
+        opacity={decor ? 1 : 0.55}
+      />
     </g>
   );
 }
@@ -174,14 +177,24 @@ export function ScenePill({
   );
 }
 
-/** Rooms and counters drawn as furniture. */
-export function SceneElement({ el, Icon }: { el: PlanElement; Icon?: LucideIcon }) {
+/** Rooms and counters drawn as furniture (in live mode, room zones use the photorealistic backdrop). */
+export function SceneElement({ el, Icon, live = false }: { el: PlanElement; Icon?: LucideIcon; live?: boolean }) {
   const { x, y, width: w, height: h } = el;
   const cx = x + w / 2;
   const cy = y + h / 2;
   const name = el.label;
   const pill = name ? <ScenePill cx={cx} cy={cy} text={name} Icon={h >= 90 && w >= 90 ? Icon : undefined} size={Math.min(15, Math.max(11, Math.min(w, h) / 6))} /> : null;
   const kind: ElementKind = el.kind;
+
+  if (live) {
+    if (kind === "wall" || kind === "window") return <g />;
+    if (kind === "kitchen" || kind === "restroom" || kind === "waiter_station" || kind === "entrance" || kind === "exit") {
+      return pill ?? <g />;
+    }
+    if (kind === "cashier") {
+      return name ? <ScenePill cx={cx} cy={y + h - 12} text={name} size={Math.min(15, Math.max(11, w / 12))} /> : <g />;
+    }
+  }
 
   switch (kind) {
     case "wall":
@@ -335,43 +348,60 @@ export function SceneTable({
   return (
     <g>
       {live && (
-        <g filter="url(#sc-blur)" opacity={busy ? 0.75 : 0.35}>
-          {shape === "round" ? <circle cx={w / 2} cy={h / 2} r={w / 2 + 6} fill={color} /> : <rect x={-6} y={-6} width={w + 12} height={h + 12} rx={10} fill={color} />}
+        <g filter="url(#sc-blur)" opacity={busy ? 0.85 : 0.24}>
+          {shape === "round" ? <circle cx={w / 2} cy={h / 2} r={w / 2 + 10} fill={color} /> : <rect x={-10} y={-10} width={w + 20} height={h + 20} rx={12} fill={color} />}
         </g>
       )}
       {spots.map((s, i) => (
         <g key={i} transform={`translate(${s.x} ${s.y}) rotate(${s.angle - 90})`} filter="url(#sc-shadow)">
-          <rect x={-10} y={-7} width={20} height={15} rx={5} fill="#9ca3af" />
-          <rect x={-11} y={6} width={22} height={6} rx={3} fill="#6b7280" />
+          <rect x={-10} y={-7} width={20} height={15} rx={5} fill="url(#sc-chair-seat)" stroke="#3f3f46" strokeWidth={0.7} />
+          <rect x={-11} y={5} width={22} height={6} rx={3} fill="url(#sc-chair-back)" stroke="#27272a" strokeWidth={0.7} />
         </g>
       ))}
       <g filter="url(#sc-shadow)">
-        <g fill="url(#sc-tabletop)" stroke="#5b3a1e" strokeWidth={1.5}>
+        <g fill="url(#sc-tabletop)" stroke="#4a2c12" strokeWidth={1.6}>
           {top}
         </g>
+        {shape === "round" ? (
+          <circle cx={w / 2} cy={h / 2} r={w / 2 - 2} fill="none" stroke="#f3d5a5" strokeOpacity={0.28} strokeWidth={1} />
+        ) : (
+          <rect x={2} y={2} width={w - 4} height={h - 4} rx={4.5} fill="none" stroke="#f3d5a5" strokeOpacity={0.28} strokeWidth={1} />
+        )}
       </g>
-      {/* Wood grain */}
-      <g opacity={0.22} stroke="#5b3a1e" strokeWidth={1}>
+      {/* Wood plank seams */}
+      <g opacity={0.22} stroke="#4a2c12" strokeWidth={1}>
         {shape === "round"
           ? [0.35, 0.5, 0.65].map((k) => <line key={k} x1={w * 0.2} y1={h * k} x2={w * 0.8} y2={h * k} />)
-          : [0.22, 0.4, 0.58, 0.76].map((k) => <line key={k} x1={4} y1={h * k} x2={w - 4} y2={h * k + 2} />)}
+          : [0.22, 0.4, 0.58, 0.76].map((k) => <line key={k} x1={4} y1={h * k} x2={w - 4} y2={h * k + 1.5} />)}
       </g>
-      {busy && live && <g fill={color} opacity={0.42}>{top}</g>}
-      {/* Place settings */}
+      {busy && live && (
+        <g fill={color} fillOpacity={0.48} stroke={color} strokeWidth={1.5}>
+          {top}
+        </g>
+      )}
+      {/* Place settings + cutlery */}
       {spots.map((s, i) => {
         const dx = w / 2 - s.x;
         const dy = h / 2 - s.y;
         const len = Math.hypot(dx, dy) || 1;
-        const px = s.x + (dx / len) * 24;
-        const py = s.y + (dy / len) * 24;
+        const px = s.x + (dx / len) * 23;
+        const py = s.y + (dy / len) * 23;
         return (
           <g key={i}>
-            <circle cx={px} cy={py} r={6.5} fill="#fafaf9" opacity={0.92} />
-            <circle cx={px} cy={py} r={3.8} fill="none" stroke="#a8a29e" strokeWidth={1} />
+            <circle cx={px} cy={py + 1} r={6.8} fill="#000" opacity={0.2} />
+            <circle cx={px} cy={py} r={6.5} fill="#fafaf9" />
+            <circle cx={px} cy={py} r={4} fill="none" stroke="#a8a29e" strokeWidth={0.9} />
           </g>
         );
       })}
-      <rect x={w / 2 - 17} y={h / 2 - 11} width={34} height={22} rx={6} fill="#111114" fillOpacity={0.82} stroke="#fff" strokeOpacity={0.15} />
+      {/* Small centerpiece plant */}
+      <g opacity={0.92}>
+        {[0, 60, 120, 180, 240, 300].map((a) => (
+          <ellipse key={a} cx={w / 2} cy={h / 2 - 5} rx={2.5} ry={4.8} fill="url(#sc-leaf)" transform={`rotate(${a} ${w / 2} ${h / 2})`} />
+        ))}
+        <circle cx={w / 2} cy={h / 2} r={2.4} fill="#15803d" />
+      </g>
+      <rect x={w / 2 - 18} y={h / 2 - 11} width={36} height={22} rx={6} fill="#111114" fillOpacity={0.86} stroke="#fff" strokeOpacity={0.18} />
       <text x={w / 2} y={h / 2} textAnchor="middle" dominantBaseline="central" fill="#fff" style={{ fontSize: 13, fontWeight: 700 }}>
         {label}
       </text>

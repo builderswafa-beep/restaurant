@@ -41,26 +41,49 @@ import type { PlanElement, PlanTable } from "../floor-plan";
 import { FloorPlan } from "./floor-plan";
 import { SCENE_STATUS } from "./floor-plan-scene";
 
-/** Small top-down table with four chairs and a centrepiece, as on the floor plan. */
+/** Small top-down table with four chairs, plates and a centrepiece, matching the floor plan. */
 function TableIllustration({ color, busy }: { color: string; busy: boolean }) {
   return (
     <svg viewBox="0 0 64 56" className="h-12 w-14 shrink-0 drop-shadow-md" aria-hidden>
+      <defs>
+        <linearGradient id="ti-wood" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#d4a36e" />
+          <stop offset="50%" stopColor="#b07b45" />
+          <stop offset="100%" stopColor="#825328" />
+        </linearGradient>
+        <linearGradient id="ti-chair" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#b4b8c0" />
+          <stop offset="100%" stopColor="#7a808b" />
+        </linearGradient>
+      </defs>
       {[
-        [16, 6, 0],
-        [48, 6, 0],
-        [16, 50, 180],
-        [48, 50, 180],
+        [16, 7, 0],
+        [48, 7, 0],
+        [16, 49, 180],
+        [48, 49, 180],
       ].map(([x, y, r]) => (
         <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${r})`}>
-          <rect x={-8} y={-2} width={16} height={9} rx={3} fill="#9ca3af" />
-          <rect x={-9} y={-5} width={18} height={4} rx={2} fill="#6b7280" />
+          <rect x={-8} y={-2} width={16} height={9} rx={3} fill="url(#ti-chair)" stroke="#3f3f46" strokeWidth={0.5} />
+          <rect x={-9} y={-5} width={18} height={4} rx={2} fill="#52525b" />
         </g>
       ))}
-      <rect x={6} y={13} width={52} height={30} rx={4} fill="#b07a45" stroke="#5b3a1e" strokeWidth={1.2} />
-      <path d="M9 20 H55 M9 28 H55 M9 36 H55" stroke="#5b3a1e" strokeOpacity={0.25} />
-      {busy && <rect x={6} y={13} width={52} height={30} rx={4} fill={color} fillOpacity={0.45} />}
+      <rect x={6} y={13} width={52} height={30} rx={4.5} fill="url(#ti-wood)" stroke="#4a2c12" strokeWidth={1.2} />
+      <rect x={7.5} y={14.5} width={49} height={27} rx={3.5} fill="none" stroke="#f3d5a5" strokeOpacity={0.28} strokeWidth={0.8} />
+      <path d="M9 20 H55 M9 28 H55 M9 36 H55" stroke="#4a2c12" strokeOpacity={0.22} />
+      {busy && <rect x={6} y={13} width={52} height={30} rx={4.5} fill={color} fillOpacity={0.48} stroke={color} strokeWidth={1} />}
+      {[
+        [16, 19],
+        [48, 19],
+        [16, 37],
+        [48, 37],
+      ].map(([px, py]) => (
+        <g key={`${px}-${py}`}>
+          <circle cx={px} cy={py} r={3.6} fill="#fafaf9" opacity={0.92} />
+          <circle cx={px} cy={py} r={2.2} fill="none" stroke="#a8a29e" strokeWidth={0.6} />
+        </g>
+      ))}
       {[0, 60, 120, 180, 240, 300].map((a) => (
-        <ellipse key={a} cx={32} cy={24} rx={2.6} ry={5} fill="#22c55e" transform={`rotate(${a} 32 28)`} />
+        <ellipse key={a} cx={32} cy={23.5} rx={2.6} ry={5} fill="#22c55e" transform={`rotate(${a} 32 28)`} />
       ))}
       <circle cx={32} cy={28} r={2.4} fill="#15803d" />
     </svg>
