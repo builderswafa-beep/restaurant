@@ -18,6 +18,44 @@ import {
   type ElementKind, type PlanElement, type PlanTable, type TableShape,
 } from "../floor-plan";
 import { TABLE_STATUS_LABEL, type TableStatus } from "../status";
+import { FlowLayer, KitchenSteam, useReducedMotion } from "./floor-plan-flows";
+
+/** Short live badge floating over tables that need attention. */
+const STATUS_BADGE: Partial<Record<string, { text: string; className: string }>> = {
+  ordering: { text: "Ordering", className: "fill-info" },
+  preparing: { text: "Cooking", className: "fill-warning" },
+  food_ready: { text: "Ready!", className: "fill-warning" },
+  bill_requested: { text: "Bill", className: "fill-primary" },
+  payment_pending: { text: "Paying", className: "fill-primary" },
+};
+/** Statuses that pulse a halo around the table. */
+const HALO = new Set(["ordering", "food_ready", "bill_requested", "payment_pending"]);
+/** Live counters shown over the plan. */
+const LIVE_GROUPS: { label: string; dot: string; statuses: string[] }[] = [
+  { label: "Free", dot: "bg-success", statuses: ["available"] },
+  { label: "Seated", dot: "bg-info", statuses: ["occupied", "ordering", "served"] },
+  { label: "Cooking", dot: "bg-warning", statuses: ["preparing"] },
+  { label: "Ready", dot: "bg-warning", statuses: ["food_ready"] },
+  { label: "Bill", dot: "bg-primary", statuses: ["bill_requested", "payment_pending"] },
+];
+
+/** The part of the canvas the layout actually uses, so the live view isn't mostly empty floor. */
+function contentBox(tables: PlanTable[], elements: PlanElement[]) {
+  const boxes = [
+    ...tables.map((t) => {
+      const { w, h } = tableSize(t.shape, t.capacity);
+      return { x: (t.x ?? 0) - 24, y: (t.y ?? 0) - 44, w: w + 48, h: h + 68 };
+    }),
+    ...elements.map((e) => ({ x: e.x, y: e.y, w: e.width, h: e.height })),
+  ];
+  if (boxes.length === 0) return { x: 0, y: 0, w: PLAN_W, h: PLAN_H };
+  const pad = 36;
+  const x0 = Math.max(0, Math.min(...boxes.map((b) => b.x)) - pad);
+  const y0 = Math.max(0, Math.min(...boxes.map((b) => b.y)) - pad);
+  const x1 = Math.min(PLAN_W, Math.max(...boxes.map((b) => b.x + b.w)) + pad);
+  const y1 = Math.min(PLAN_H, Math.max(...boxes.map((b) => b.y + b.h)) + pad);
+  return { x: x0, y: y0, w: Math.max(320, x1 - x0), h: Math.max(220, y1 - y0) };
+}
 
 /** Status colours as SVG fill/stroke classes (kept literal so Tailwind generates them). */
 const STATUS_STYLE: Record<string, { fill: string; stroke: string }> = {
@@ -53,15 +91,15 @@ const KIND_ICON: Partial<Record<ElementKind, LucideIcon>> = {
   stairs: Footprints,
 };
 const KIND_STYLE: Partial<Record<ElementKind, string>> = {
-  kitchen: "fill-amber-500/15 stroke-amber-500",
-  entrance: "fill-emerald-500/15 stroke-emerald-500",
-  exit: "fill-emerald-500/15 stroke-emerald-500",
-  cashier: "fill-sky-500/15 stroke-sky-500",
-  bar: "fill-violet-500/15 stroke-violet-500",
-  restroom: "fill-cyan-500/15 stroke-cyan-500",
-  waiter_station: "fill-orange-500/15 stroke-orange-500",
-  storage: "fill-stone-500/15 stroke-stone-500",
-  stairs: "fill-slate-500/15 stroke-slate-500",
+  kitchen: "fill-amber-100 stroke-amber-400/70 dark:fill-amber-500/15",
+  entrance: "fill-emerald-50 stroke-emerald-400/70 dark:fill-emerald-500/15",
+  exit: "fill-emerald-50 stroke-emerald-400/70 dark:fill-emerald-500/15",
+  cashier: "fill-sky-50 stroke-sky-400/70 dark:fill-sky-500/15",
+  bar: "fill-violet-50 stroke-violet-400/70 dark:fill-violet-500/15",
+  restroom: "fill-cyan-50 stroke-cyan-400/70 dark:fill-cyan-500/15",
+  waiter_station: "fill-orange-50 stroke-orange-400/70 dark:fill-orange-500/15",
+  storage: "fill-stone-100 stroke-stone-400/70 dark:fill-stone-500/15",
+  stairs: "fill-slate-100 stroke-slate-400/70 dark:fill-slate-500/15",
 };
 
 const snap = (v: number) => Math.round(v / (GRID / 2)) * (GRID / 2);
@@ -132,7 +170,7 @@ function placeUnplaced(tables: PlanTable[], elements: PlanElement[], onlyId?: st
 }
 const size = (t: PlanTable) => tableSize(t.shape, t.capacity);
 
-function Chairs({ shape, w, h, seats }: { shape: TableShape; w: number; h: number; seats: number }) {
+function Chairs({ shape, w, h, seats, tone }: { shape: TableShape; w: number; h: number; seats: number; tone?: string }) {
   const n = Math.min(seats, 12);
   const chairs: { x: number; y: number }[] = [];
   if (shape === "round") {
@@ -155,7 +193,10 @@ function Chairs({ shape, w, h, seats }: { shape: TableShape; w: number; h: numbe
   return (
     <g aria-hidden>
       {chairs.map((c, i) => (
-        <circle key={i} cx={c.x} cy={c.y} r={8} className="fill-card stroke-muted-foreground/60" strokeWidth={1.5} />
+        <g key={i}>
+          <circle cx={c.x} cy={c.y} r={8} className="fill-white stroke-slate-300 dark:fill-slate-800 dark:stroke-slate-600" strokeWidth={1.5} />
+          {tone && <circle cx={c.x} cy={c.y} r={6.5} className={tone} />}
+        </g>
       ))}
     </g>
   );
@@ -188,6 +229,9 @@ export function FloorPlan({
   const placed = shownTables.filter((t) => t.x !== null && t.y !== null);
   const unplaced = shownTables.filter((t) => t.x === null || t.y === null);
   const empty = placed.length === 0 && shownElements.length === 0;
+  const reduced = useReducedMotion();
+  const view = editing ? { x: 0, y: 0, w: PLAN_W, h: PLAN_H } : contentBox(placed, shownElements);
+  const kitchenBusy = !editing && placed.some((t) => t.isEnabled && (t.status === "ordering" || t.status === "preparing"));
 
   const startEdit = (starter = false) => {
     const els = starter && elements.length === 0 ? starterElements() : elements;
@@ -425,15 +469,43 @@ export function FloorPlan({
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-2xl border">
+          <div className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-slate-50 via-white to-amber-50/40 shadow-sm dark:from-[#0b1220] dark:via-[#0d1526] dark:to-[#1a1408]">
+            {!editing && (
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-black/5 px-3 py-2.5 dark:border-white/5">
+                <span className="bg-background/80 text-foreground flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-sm backdrop-blur">
+                  <span className="relative flex size-2">
+                    <span className="bg-success absolute inline-flex size-full animate-ping rounded-full opacity-60" />
+                    <span className="bg-success relative inline-flex size-2 rounded-full" />
+                  </span>
+                  Live
+                </span>
+                {LIVE_GROUPS.map((g) => {
+                  const n = placed.filter((t) => t.isEnabled && g.statuses.includes(t.status)).length;
+                  return (
+                    <span
+                      key={g.label}
+                      className={cn(
+                        "bg-background/70 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium shadow-sm backdrop-blur tabular-nums",
+                        n === 0 && "text-muted-foreground",
+                      )}
+                    >
+                      <span className={cn("size-2 rounded-full", g.dot)} aria-hidden />
+                      {n} {g.label}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+            <div className="overflow-x-auto">
             <svg
               ref={svgRef}
-              viewBox={`0 0 ${PLAN_W} ${PLAN_H}`}
+              viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+              preserveAspectRatio="xMidYMid meet"
               role="img"
               aria-label={`Floor plan with ${placed.length} table${placed.length === 1 ? "" : "s"}`}
               className={cn(
-                "block w-full min-w-[720px] bg-sky-50 select-none dark:bg-[#0b1626]",
-                editing && "touch-none",
+                "block w-full min-w-[640px] select-none",
+                editing ? "h-[clamp(360px,48vw,540px)] touch-none" : "h-[clamp(260px,34vw,380px)]",
               )}
               onPointerMove={move}
               onPointerUp={end}
@@ -441,20 +513,37 @@ export function FloorPlan({
               onPointerDown={() => editing && setSelected(null)}
             >
               <defs>
-                <pattern id="plan-grid-minor" width={GRID} height={GRID} patternUnits="userSpaceOnUse">
-                  <path d={`M ${GRID} 0 L 0 0 0 ${GRID}`} fill="none" className="stroke-sky-200 dark:stroke-sky-900/50" strokeWidth={0.6} />
+                <pattern id="plan-dots" width={GRID} height={GRID} patternUnits="userSpaceOnUse">
+                  <circle cx={GRID / 2} cy={GRID / 2} r={1.1} className="fill-slate-300 dark:fill-slate-700" />
                 </pattern>
                 <pattern id="plan-grid" width={GRID * 5} height={GRID * 5} patternUnits="userSpaceOnUse">
-                  <rect width={GRID * 5} height={GRID * 5} fill="url(#plan-grid-minor)" />
-                  <path d={`M ${GRID * 5} 0 L 0 0 0 ${GRID * 5}`} fill="none" className="stroke-sky-300 dark:stroke-sky-800/70" strokeWidth={1.2} />
+                  <rect width={GRID * 5} height={GRID * 5} fill="url(#plan-dots)" />
+                  <path d={`M ${GRID * 5} 0 L 0 0 0 ${GRID * 5}`} fill="none" className="stroke-slate-200/80 dark:stroke-slate-800/70" strokeWidth={1} />
                 </pattern>
-                <pattern id="plan-hatch" width={8} height={8} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                  <line x1={0} y1={0} x2={0} y2={8} className="stroke-sky-700/40 dark:stroke-sky-300/30" strokeWidth={2} />
+                <pattern id="plan-tiles" width={16} height={16} patternUnits="userSpaceOnUse">
+                  <path d="M 16 0 L 0 0 0 16" fill="none" className="stroke-amber-600/15 dark:stroke-amber-300/10" strokeWidth={1} />
                 </pattern>
+                <filter id="plan-shadow" x="-30%" y="-30%" width="160%" height="170%">
+                  <feDropShadow dx={0} dy={4} stdDeviation={5} floodOpacity={0.16} />
+                </filter>
+                <filter id="plan-glow" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation={8} />
+                </filter>
               </defs>
-              <rect width={PLAN_W} height={PLAN_H} fill="url(#plan-grid)" />
-              {/* Outer walls */}
-              <rect x={3} y={3} width={PLAN_W - 6} height={PLAN_H - 6} fill="none" className="stroke-sky-900 dark:stroke-sky-200" strokeWidth={6} />
+              {/* Floor: drawn past the view box so letterboxing never shows an edge. */}
+              <rect x={-PLAN_W} y={-PLAN_H} width={PLAN_W * 3} height={PLAN_H * 3} fill="url(#plan-grid)" />
+              {/* Room outline */}
+              <rect
+                x={view.x + 6}
+                y={view.y + 6}
+                width={view.w - 12}
+                height={view.h - 12}
+                rx={22}
+                fill="none"
+                className="stroke-slate-300 dark:stroke-slate-700"
+                strokeWidth={editing ? 4 : 3}
+                strokeDasharray={editing ? "10 8" : undefined}
+              />
 
               {shownElements.map((el) => {
                 const isSel = editing && selected?.type === "element" && selected.id === el.key;
@@ -467,11 +556,11 @@ export function FloorPlan({
                 };
                 let body;
                 if (el.kind === "wall") {
-                  body = <rect x={el.x} y={el.y} width={el.width} height={el.height} className="fill-sky-900 dark:fill-sky-200" />;
+                  body = <rect x={el.x} y={el.y} width={el.width} height={el.height} rx={Math.min(el.width, el.height) / 2} className="fill-slate-700 dark:fill-slate-300" />;
                 } else if (el.kind === "window") {
                   body = (
                     <g>
-                      <rect x={el.x} y={el.y} width={el.width} height={el.height} className="fill-sky-100 stroke-sky-700 dark:fill-sky-950 dark:stroke-sky-300" strokeWidth={2} />
+                      <rect x={el.x} y={el.y} width={el.width} height={el.height} rx={3} className="fill-sky-100/80 stroke-sky-500 dark:fill-sky-950 dark:stroke-sky-400" strokeWidth={2} />
                       {el.width >= el.height ? (
                         <line x1={el.x} y1={cy} x2={el.x + el.width} y2={cy} className="stroke-sky-700 dark:stroke-sky-300" strokeWidth={1} />
                       ) : (
@@ -481,7 +570,11 @@ export function FloorPlan({
                   );
                 } else if (el.kind === "plant") {
                   body = (
-                    <ellipse cx={cx} cy={cy} rx={el.width / 2} ry={el.height / 2} className="fill-emerald-500/30 stroke-emerald-600" strokeWidth={2} />
+                    <g filter="url(#plan-shadow)">
+                      <ellipse cx={cx} cy={cy} rx={el.width / 2} ry={el.height / 2} className="fill-emerald-500/25 stroke-emerald-600/70" strokeWidth={1.5} />
+                      <ellipse cx={cx - el.width * 0.12} cy={cy - el.height * 0.1} rx={el.width * 0.22} ry={el.height * 0.22} className="fill-emerald-500/40" />
+                      <ellipse cx={cx + el.width * 0.14} cy={cy + el.height * 0.08} rx={el.width * 0.18} ry={el.height * 0.18} className="fill-emerald-600/40" />
+                    </g>
                   );
                 } else if (el.kind === "label") {
                   body = (
@@ -494,34 +587,39 @@ export function FloorPlan({
                   );
                 } else {
                   const small = Math.min(el.width, el.height);
-                  const iconSize = Math.min(32, Math.max(16, small * 0.35));
+                  const iconSize = Math.min(28, Math.max(14, small * 0.28));
                   const showText = Boolean(el.label) && el.width >= 60 && el.height >= 34;
                   // Icon above the name when there's room; otherwise just one of them.
                   const stacked = showText && el.height >= iconSize + 50;
                   const showIcon = Icon && (!showText || stacked);
                   body = (
                     <g>
-                      <rect x={el.x} y={el.y} width={el.width} height={el.height} rx={6} className={cn(KIND_STYLE[el.kind])} strokeWidth={2} />
-                      {(el.kind === "kitchen" || el.kind === "storage" || el.kind === "restroom") && (
-                        <rect x={el.x} y={el.y} width={el.width} height={el.height} rx={6} fill="url(#plan-hatch)" />
+                      {el.kind === "kitchen" && kitchenBusy && (
+                        <rect x={el.x} y={el.y} width={el.width} height={el.height} rx={16} className={cn("fill-amber-400/45 dark:fill-amber-500/20", !reduced && "animate-pulse")} filter="url(#plan-glow)" />
                       )}
+                      <rect x={el.x} y={el.y} width={el.width} height={el.height} rx={16} className={cn(KIND_STYLE[el.kind])} strokeWidth={1.5} filter="url(#plan-shadow)" />
+                      {(el.kind === "kitchen" || el.kind === "restroom" || el.kind === "storage") && (
+                        <rect x={el.x} y={el.y} width={el.width} height={el.height} rx={16} fill="url(#plan-tiles)" />
+                      )}
+                      {showIcon && <circle cx={cx} cy={stacked ? cy - 12 : cy} r={iconSize * 0.85} className="fill-white/90 stroke-black/5 dark:fill-slate-900/80 dark:stroke-white/10" />}
+                      {el.kind === "kitchen" && kitchenBusy && <KitchenSteam el={el} reduced={reduced} />}
                       {showIcon && (
                         <Icon
                           x={cx - iconSize / 2}
                           y={stacked ? cy - iconSize / 2 - 12 : cy - iconSize / 2}
                           width={iconSize}
                           height={iconSize}
-                          className="text-foreground/70"
+                          className="text-foreground/80"
                           aria-hidden
                         />
                       )}
                       {showText && (
                         <text
                           x={cx}
-                          y={stacked ? cy + iconSize / 2 + 6 : cy}
+                          y={stacked ? cy - 12 + iconSize * 0.85 + 14 : cy}
                           textAnchor="middle"
                           dominantBaseline="central"
-                          className="fill-foreground text-[15px] font-semibold"
+                          className="fill-foreground text-[14px] font-semibold tracking-tight"
                         >
                           {el.label}
                         </text>
@@ -535,7 +633,7 @@ export function FloorPlan({
                     {body}
                     {isSel && (
                       <>
-                        <rect x={el.x - 4} y={el.y - 4} width={el.width + 8} height={el.height + 8} rx={8} fill="none" className="stroke-primary" strokeWidth={2} strokeDasharray="6 4" />
+                        <rect x={el.x - 4} y={el.y - 4} width={el.width + 8} height={el.height + 8} rx={18} fill="none" className="stroke-primary" strokeWidth={2} strokeDasharray="6 4" />
                         <rect
                           x={el.x + el.width - 7}
                           y={el.y + el.height - 7}
@@ -553,11 +651,15 @@ export function FloorPlan({
                 );
               })}
 
+              {!editing && <FlowLayer tables={placed} elements={shownElements} reduced={reduced} />}
+
               {placed.map((t) => {
                 const { w, h } = size(t);
                 const style = STATUS_STYLE[t.isEnabled ? t.status : "disabled"] ?? STATUS_STYLE.available;
                 const isSel = editing && selected?.type === "table" && selected.id === t.id;
                 const status = TABLE_STATUS_LABEL[t.status as TableStatus] ?? t.status;
+                const live = !editing && t.isEnabled;
+                const badge = live ? STATUS_BADGE[t.status] : undefined;
                 return (
                   <g
                     key={t.id}
@@ -566,32 +668,60 @@ export function FloorPlan({
                     className={cn(editing && "cursor-move", !t.isEnabled && "opacity-50")}
                   >
                     <title>{`${t.label} · ${t.capacity} seats · ${t.isEnabled ? status : "Disabled"}`}</title>
-                    <Chairs shape={t.shape} w={w} h={h} seats={t.capacity} />
+                    {live && HALO.has(t.status) && !reduced &&
+                      (t.shape === "round" ? (
+                        <circle cx={w / 2} cy={h / 2} r={w / 2 + 6} fill="none" className={cn("plan-halo", style.stroke)} strokeWidth={4} />
+                      ) : (
+                        <rect x={-6} y={-6} width={w + 12} height={h + 12} rx={16} fill="none" className={cn("plan-halo", style.stroke)} strokeWidth={4} />
+                      ))}
+                    <Chairs shape={t.shape} w={w} h={h} seats={t.capacity} tone={live ? style.fill : undefined} />
+                    <g filter="url(#plan-shadow)">
+                      {t.shape === "round" ? (
+                        <circle cx={w / 2} cy={h / 2} r={w / 2} className={cn("fill-white dark:fill-slate-900", style.stroke)} strokeWidth={2.5} />
+                      ) : (
+                        <rect width={w} height={h} rx={12} className={cn("fill-white dark:fill-slate-900", style.stroke)} strokeWidth={2.5} />
+                      )}
+                    </g>
                     {t.shape === "round" ? (
-                      <circle cx={w / 2} cy={h / 2} r={w / 2} className={cn("fill-card", style.stroke)} strokeWidth={3} />
+                      <circle cx={w / 2} cy={h / 2} r={w / 2 - 1.5} className={style.fill} />
                     ) : (
-                      <rect width={w} height={h} rx={8} className={cn("fill-card", style.stroke)} strokeWidth={3} />
+                      <rect x={1.5} y={1.5} width={w - 3} height={h - 3} rx={10.5} className={style.fill} />
                     )}
-                    {t.shape === "round" ? (
-                      <circle cx={w / 2} cy={h / 2} r={w / 2} className={style.fill} />
-                    ) : (
-                      <rect width={w} height={h} rx={8} className={style.fill} />
+                    {live && t.status === "preparing" && (
+                      <circle
+                        cx={w / 2}
+                        cy={h / 2}
+                        r={Math.min(w, h) / 2 - 7}
+                        fill="none"
+                        className={cn("stroke-warning/70", !reduced && "plan-spin")}
+                        strokeWidth={2}
+                        strokeDasharray="5 7"
+                      />
                     )}
                     <g transform={`rotate(${-t.rotation} ${w / 2} ${h / 2})`}>
-                      <text x={w / 2} y={h / 2 - 7} textAnchor="middle" dominantBaseline="central" className="fill-foreground text-[15px] font-bold">
-                        {t.label.replace(/^table\s*/i, "T")}
+                      <text x={w / 2} y={h / 2 - 7} textAnchor="middle" dominantBaseline="central" className="fill-foreground text-[16px] font-bold tracking-tight">
+                        {t.label.replace(/^tables*/i, "T")}
                       </text>
-                      <text x={w / 2} y={h / 2 + 11} textAnchor="middle" dominantBaseline="central" className="fill-muted-foreground text-[11px]">
+                      <text x={w / 2} y={h / 2 + 11} textAnchor="middle" dominantBaseline="central" className="fill-muted-foreground text-[10.5px] font-medium">
                         {t.capacity} seats
                       </text>
+                      {badge && (
+                        <g className={cn(!reduced && "plan-bob")}>
+                          <rect x={w / 2 - 30} y={-42} width={60} height={20} rx={10} className={badge.className} filter="url(#plan-shadow)" />
+                          <text x={w / 2} y={-32} textAnchor="middle" dominantBaseline="central" className="fill-white text-[11px] font-bold">
+                            {badge.text}
+                          </text>
+                        </g>
+                      )}
                     </g>
                     {isSel && (
-                      <rect x={-18} y={-18} width={w + 36} height={h + 36} rx={12} fill="none" className="stroke-primary" strokeWidth={2} strokeDasharray="6 4" />
+                      <rect x={-18} y={-18} width={w + 36} height={h + 36} rx={18} fill="none" className="stroke-primary" strokeWidth={2} strokeDasharray="6 4" />
                     )}
                   </g>
                 );
               })}
             </svg>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">

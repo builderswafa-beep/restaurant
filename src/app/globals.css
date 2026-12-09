@@ -227,6 +227,71 @@
   }
 }
 
+/* Floor plan: live service flows. */
+@keyframes plan-flow-dash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+@keyframes plan-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+}
+@keyframes plan-halo {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+@keyframes plan-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes plan-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.plan-flow-dash {
+  animation: plan-flow-dash 0.9s linear infinite;
+}
+.plan-steam {
+  animation: plan-steam 2.4s ease-out infinite;
+}
+.plan-halo,
+.plan-spin,
+.plan-bob {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.plan-halo {
+  animation: plan-halo 1.8s ease-out infinite;
+}
+.plan-spin {
+  animation: plan-spin 6s linear infinite;
+}
+.plan-bob {
+  animation: plan-bob 2.2s ease-in-out infinite;
+}
+
 @keyframes pulse-dot {
   0%,
   100% {
