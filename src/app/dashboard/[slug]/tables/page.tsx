@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { EmptyState, PageHeader } from "@/components/dashboard/page-header";
 import { getActiveBranch } from "@/features/dashboard/branch";
 import { TablesManager } from "@/features/tables/components/tables-manager";
-import { FloorPlan } from "@/features/tables/components/floor-plan";
 import { ELEMENT_KINDS, TABLE_SHAPES, type ElementKind, type TableShape } from "@/features/tables/floor-plan";
 import { requirePermission } from "@/lib/auth/session";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -75,12 +74,7 @@ export default async function TablesPage({ params }: PageProps<"/dashboard/[slug
           isEnabled: t.is_enabled,
           hasQr: withQr.has(t.id),
         }))}
-      />
-      <FloorPlan
-        slug={ctx.restaurant.slug}
-        branchId={branch.id}
-        canManage={canManage}
-        tables={tableRows.map((t) => ({
+        planTables={tableRows.map((t) => ({
           id: t.id,
           label: t.label,
           capacity: t.capacity,
@@ -90,8 +84,9 @@ export default async function TablesPage({ params }: PageProps<"/dashboard/[slug
           y: t.pos_y === null ? null : Number(t.pos_y),
           shape: (TABLE_SHAPES as readonly string[]).includes(t.shape) ? (t.shape as TableShape) : "square",
           rotation: t.rotation,
+          areaId: t.dining_area_id,
         }))}
-        elements={(planItems ?? [])
+        planElements={(planItems ?? [])
           .filter((e) => (ELEMENT_KINDS as readonly string[]).includes(e.kind))
           .map((e) => ({
             key: e.id,

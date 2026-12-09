@@ -41,6 +41,8 @@ export type PlanTable = {
   y: number | null;
   shape: TableShape;
   rotation: number;
+  /** Dining area, for the area filter on the live plan. */
+  areaId?: string | null;
 };
 
 export type PlanElement = {

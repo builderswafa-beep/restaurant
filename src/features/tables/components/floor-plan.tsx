@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState, useTransition, type PointerEvent as ReactPointerEvent } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition, type PointerEvent as ReactPointerEvent } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import {
-  Archive, ArrowDownToLine, ArrowUpFromLine, Beer, ChefHat, Footprints, Loader2, Map as MapIcon, Pencil,
-  Plus, RotateCw, Save, Trash2, Undo2, Users, Wallet, Bath, ConciergeBell, type LucideIcon,
+  Archive, Armchair, ArrowDownToLine, ArrowUpFromLine, Beer, ChefHat, DoorClosed, Footprints, Gauge, Layers, Loader2,
+  Map as MapIcon, Maximize2, Minimize2, Pencil, Plus, RotateCw, Save, Trash2, Trees, Undo2, UserRound, Users,
+  UtensilsCrossed, Wallet, Bath, ConciergeBell, Wine, X, type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +21,29 @@ import {
 } from "../floor-plan";
 import { TABLE_STATUS_LABEL, type TableStatus } from "../status";
 import { FlowLayer, KitchenSteam, useReducedMotion } from "./floor-plan-flows";
+import { SCENE_LEGEND, SCENE_STATUS, SceneDefs, SceneElement, SceneRoom, SceneTable } from "./floor-plan-scene";
+
+/** Icon for a dining area, guessed from its name. */
+function areaIcon(name: string): LucideIcon {
+  const n = name.toLowerCase();
+  if (/out|garden|terrace|patio|roof/.test(n)) return Trees;
+  if (/private|vip|room|cabin/.test(n)) return DoorClosed;
+  if (/bar|counter|lounge/.test(n)) return Wine;
+  if (/kitchen/.test(n)) return ChefHat;
+  return UtensilsCrossed;
+}
+
+/** Tracks whether the plan is shown full screen. */
+function useFullscreen(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      document.addEventListener("fullscreenchange", cb);
+      return () => document.removeEventListener("fullscreenchange", cb);
+    },
+    () => Boolean(document.fullscreenElement),
+    () => false,
+  );
+}
 
 /** Short live badge floating over tables that need attention. */
 const STATUS_BADGE: Partial<Record<string, { text: string; className: string }>> = {
@@ -30,15 +55,6 @@ const STATUS_BADGE: Partial<Record<string, { text: string; className: string }>>
 };
 /** Statuses that pulse a halo around the table. */
 const HALO = new Set(["ordering", "food_ready", "bill_requested", "payment_pending"]);
-/** Live counters shown over the plan. */
-const LIVE_GROUPS: { label: string; dot: string; statuses: string[] }[] = [
-  { label: "Free", dot: "bg-success", statuses: ["available"] },
-  { label: "Seated", dot: "bg-info", statuses: ["occupied", "ordering", "served"] },
-  { label: "Cooking", dot: "bg-warning", statuses: ["preparing"] },
-  { label: "Ready", dot: "bg-warning", statuses: ["food_ready"] },
-  { label: "Bill", dot: "bg-primary", statuses: ["bill_requested", "payment_pending"] },
-];
-
 /** The part of the canvas the layout actually uses, so the live view isn't mostly empty floor. */
 function contentBox(tables: PlanTable[], elements: PlanElement[]) {
   const boxes = [
@@ -57,28 +73,6 @@ function contentBox(tables: PlanTable[], elements: PlanElement[]) {
   return { x: x0, y: y0, w: Math.max(320, x1 - x0), h: Math.max(220, y1 - y0) };
 }
 
-/** Status colours as SVG fill/stroke classes (kept literal so Tailwind generates them). */
-const STATUS_STYLE: Record<string, { fill: string; stroke: string }> = {
-  available: { fill: "fill-success/15", stroke: "stroke-success" },
-  occupied: { fill: "fill-info/20", stroke: "stroke-info" },
-  ordering: { fill: "fill-info/20", stroke: "stroke-info" },
-  preparing: { fill: "fill-warning/20", stroke: "stroke-warning" },
-  food_ready: { fill: "fill-warning/25", stroke: "stroke-warning" },
-  served: { fill: "fill-info/20", stroke: "stroke-info" },
-  bill_requested: { fill: "fill-primary/20", stroke: "stroke-primary" },
-  payment_pending: { fill: "fill-primary/20", stroke: "stroke-primary" },
-  reserved: { fill: "fill-muted-foreground/15", stroke: "stroke-muted-foreground" },
-  cleaning: { fill: "fill-muted-foreground/15", stroke: "stroke-muted-foreground" },
-  disabled: { fill: "fill-muted/40", stroke: "stroke-border" },
-};
-const LEGEND: { label: string; dot: string }[] = [
-  { label: "Available", dot: "bg-success" },
-  { label: "Seated / served", dot: "bg-info" },
-  { label: "Preparing / food ready", dot: "bg-warning" },
-  { label: "Bill / payment", dot: "bg-primary" },
-  { label: "Reserved / cleaning", dot: "bg-muted-foreground" },
-];
-
 const KIND_ICON: Partial<Record<ElementKind, LucideIcon>> = {
   kitchen: ChefHat,
   entrance: ArrowDownToLine,
@@ -90,18 +84,6 @@ const KIND_ICON: Partial<Record<ElementKind, LucideIcon>> = {
   storage: Archive,
   stairs: Footprints,
 };
-const KIND_STYLE: Partial<Record<ElementKind, string>> = {
-  kitchen: "fill-amber-100 stroke-amber-400/70 dark:fill-amber-500/15",
-  entrance: "fill-emerald-50 stroke-emerald-400/70 dark:fill-emerald-500/15",
-  exit: "fill-emerald-50 stroke-emerald-400/70 dark:fill-emerald-500/15",
-  cashier: "fill-sky-50 stroke-sky-400/70 dark:fill-sky-500/15",
-  bar: "fill-violet-50 stroke-violet-400/70 dark:fill-violet-500/15",
-  restroom: "fill-cyan-50 stroke-cyan-400/70 dark:fill-cyan-500/15",
-  waiter_station: "fill-orange-50 stroke-orange-400/70 dark:fill-orange-500/15",
-  storage: "fill-stone-100 stroke-stone-400/70 dark:fill-stone-500/15",
-  stairs: "fill-slate-100 stroke-slate-400/70 dark:fill-slate-500/15",
-};
-
 const snap = (v: number) => Math.round(v / (GRID / 2)) * (GRID / 2);
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const newKey = () => crypto.randomUUID();
@@ -170,50 +152,26 @@ function placeUnplaced(tables: PlanTable[], elements: PlanElement[], onlyId?: st
 }
 const size = (t: PlanTable) => tableSize(t.shape, t.capacity);
 
-function Chairs({ shape, w, h, seats, tone }: { shape: TableShape; w: number; h: number; seats: number; tone?: string }) {
-  const n = Math.min(seats, 12);
-  const chairs: { x: number; y: number }[] = [];
-  if (shape === "round") {
-    const r = w / 2 + 12;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-      chairs.push({ x: w / 2 + Math.cos(a) * r, y: h / 2 + Math.sin(a) * r });
-    }
-  } else {
-    // Long sides first, then the ends.
-    const ends = shape === "rectangle" ? Math.min(2, Math.max(0, n - 4)) : n > 4 ? Math.min(2, n - 4) : 0;
-    const sides = n - ends;
-    const top = Math.ceil(sides / 2);
-    const bottom = sides - top;
-    for (let i = 0; i < top; i++) chairs.push({ x: (w * (i + 1)) / (top + 1), y: -12 });
-    for (let i = 0; i < bottom; i++) chairs.push({ x: (w * (i + 1)) / (bottom + 1), y: h + 12 });
-    if (ends >= 1) chairs.push({ x: -12, y: h / 2 });
-    if (ends >= 2) chairs.push({ x: w + 12, y: h / 2 });
-  }
-  return (
-    <g aria-hidden>
-      {chairs.map((c, i) => (
-        <g key={i}>
-          <circle cx={c.x} cy={c.y} r={8} className="fill-white stroke-slate-300 dark:fill-slate-800 dark:stroke-slate-600" strokeWidth={1.5} />
-          {tone && <circle cx={c.x} cy={c.y} r={6.5} className={tone} />}
-        </g>
-      ))}
-    </g>
-  );
-}
-
 export function FloorPlan({
   slug,
   branchId,
   canManage,
   tables,
   elements,
+  areas = [],
+  onAddTable,
+  onAddArea,
+  onEditTable,
 }: {
   slug: string;
   branchId: string;
   canManage: boolean;
   tables: PlanTable[];
   elements: PlanElement[];
+  areas?: { id: string; name: string }[];
+  onAddTable?: () => void;
+  onAddArea?: () => void;
+  onEditTable?: (tableId: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draftTables, setDraftTables] = useState<PlanTable[]>(tables);
@@ -221,6 +179,10 @@ export function FloorPlan({
   const [selected, setSelected] = useState<Selection>(null);
   const [pending, startTransition] = useTransition();
   const svgRef = useRef<SVGSVGElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const [areaId, setAreaId] = useState<string | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const fullscreen = useFullscreen();
   const drag = useRef<Drag | null>(null);
 
   // Outside edit mode the plan always shows the latest saved data.
@@ -349,70 +311,107 @@ export function FloorPlan({
     );
   };
 
+  const areaName = areaId ? areas.find((a) => a.id === areaId)?.name ?? "All areas" : "All areas";
+  const inArea = (t: PlanTable) => !areaId || t.areaId === areaId;
+  const liveTables = shownTables.filter((t) => t.isEnabled);
+  const freeCount = liveTables.filter((t) => t.status === "available").length;
+  const busyCount = liveTables.filter((t) => t.status !== "available").length;
+  const occupancy = liveTables.length ? Math.round((busyCount / liveTables.length) * 100) : 0;
+  const detailTable = !editing && detailId ? tables.find((t) => t.id === detailId) ?? null : null;
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void sectionRef.current?.requestFullscreen?.();
+  };
+
   return (
-    <section aria-labelledby="floor-plan-title" className="mt-8 grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 id="floor-plan-title" className="flex items-center gap-2 text-sm font-semibold">
-            <MapIcon className="text-muted-foreground size-4" /> Floor plan
-          </h2>
-          <p className="text-muted-foreground text-xs">
-            {editing
-              ? "Drag tables and items to move them. Drag the corner handle to resize an item."
-              : "Live view of this branch. Table colours follow their status."}
-          </p>
-        </div>
-        {canManage && (
-          <div className="flex flex-wrap items-center gap-2">
-            {editing ? (
-              <>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="sm" variant="outline">
-                      <Plus /> Add item
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-52">
-                    <DropdownMenuLabel>Rooms and counters</DropdownMenuLabel>
-                    {ELEMENT_KINDS.filter((k) => !["wall", "window", "plant", "label"].includes(k)).map((k) => (
-                      <DropdownMenuItem key={k} onSelect={() => addElement(k)}>
-                        {ELEMENT_INFO[k].name}
-                      </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuLabel>Structure</DropdownMenuLabel>
-                    {(["wall", "window", "plant", "label"] as const).map((k) => (
-                      <DropdownMenuItem key={k} onSelect={() => addElement(k)}>
-                        {ELEMENT_INFO[k].name}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <Button size="sm" variant="ghost" onClick={cancel} disabled={pending}>
-                  <Undo2 /> Cancel
-                </Button>
-                <Button size="sm" onClick={save} disabled={pending}>
-                  {pending ? <Loader2 className="animate-spin" /> : <Save />} Save plan
-                </Button>
-              </>
-            ) : (
-              !empty && (
-                <Button size="sm" variant="outline" onClick={() => startEdit()}>
-                  <Pencil /> Edit layout
-                </Button>
-              )
-            )}
+    <section
+      ref={sectionRef}
+      aria-labelledby="floor-plan-title"
+      className={cn(
+        "mt-8 grid gap-3 rounded-3xl border border-white/10 bg-[#101015] p-4 text-zinc-100 shadow-xl",
+        fullscreen && "overflow-auto rounded-none",
+      )}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-xl bg-white/5 ring-1 ring-white/10">
+            <Layers className="size-5" />
+          </span>
+          <div>
+            <h2 id="floor-plan-title" className="text-lg font-semibold tracking-tight">
+              Floor plan – {editing ? "Edit layout" : areaName}
+            </h2>
+            <p className="text-xs text-zinc-400">
+              {editing
+                ? "Drag tables and items to move them. Drag the corner handle to resize an item."
+                : "Live view of this branch. Tap a table to see its details."}
+            </p>
           </div>
-        )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {canManage && editing && (
+            <>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline" className="border-white/15 bg-white/5 text-zinc-100 hover:bg-white/10">
+                    <Plus /> Add item
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuLabel>Rooms and counters</DropdownMenuLabel>
+                  {ELEMENT_KINDS.filter((k) => !["wall", "window", "plant", "label"].includes(k)).map((k) => (
+                    <DropdownMenuItem key={k} onSelect={() => addElement(k)}>
+                      {ELEMENT_INFO[k].name}
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>Structure</DropdownMenuLabel>
+                  {(["wall", "window", "plant", "label"] as const).map((k) => (
+                    <DropdownMenuItem key={k} onSelect={() => addElement(k)}>
+                      {ELEMENT_INFO[k].name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Button size="sm" variant="ghost" className="text-zinc-200 hover:bg-white/10" onClick={cancel} disabled={pending}>
+                <Undo2 /> Cancel
+              </Button>
+              <Button size="sm" onClick={save} disabled={pending}>
+                {pending ? <Loader2 className="animate-spin" /> : <Save />} Save plan
+              </Button>
+            </>
+          )}
+          {canManage && !editing && !empty && (
+            <Button size="sm" variant="outline" className="border-white/15 bg-white/5 text-zinc-100 hover:bg-white/10" onClick={() => startEdit()}>
+              <Pencil /> Edit layout
+            </Button>
+          )}
+          {canManage && !editing && onAddTable && (
+            <Button size="sm" onClick={onAddTable}>
+              <Plus /> Add table
+            </Button>
+          )}
+          {!empty && (
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              className="text-zinc-300 hover:bg-white/10"
+              aria-label={fullscreen ? "Exit full screen" : "Full screen"}
+              onClick={toggleFullscreen}
+            >
+              {fullscreen ? <Minimize2 /> : <Maximize2 />}
+            </Button>
+          )}
+        </div>
       </div>
 
       {editing && !selTable && !selElement && (
-        <div className="bg-card text-muted-foreground flex min-h-12 items-center rounded-xl border px-3 py-2 text-sm">
+        <div className="flex min-h-12 items-center rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-zinc-300">
           Tap a table or item to change its shape, name or size, rotate it, or remove it.
         </div>
       )}
       {editing && (selTable || selElement) && (
-        <div className="bg-card flex min-h-12 flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm">
+        <div className="flex min-h-12 flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm">
           <span className="font-medium">{selTable ? selTable.label : ELEMENT_INFO[selElement!.kind].name}</span>
           {selElement && selElement.kind !== "wall" && selElement.kind !== "window" && selElement.kind !== "plant" && (
             <Input
@@ -422,7 +421,7 @@ export function FloorPlan({
               onChange={(e) =>
                 setDraftElements((es) => es.map((el) => (el.key === selElement.key ? { ...el, label: e.target.value } : el)))
               }
-              className="h-8 w-48"
+              className="h-8 w-48 border-white/15 bg-black/30 text-zinc-100"
             />
           )}
           {selTable && (
@@ -434,28 +433,28 @@ export function FloorPlan({
                   variant={selTable.shape === s ? "default" : "outline"}
                   aria-pressed={selTable.shape === s}
                   onClick={() => setShape(s)}
-                  className="h-8 capitalize"
+                  className={cn("h-8 capitalize", selTable.shape !== s && "border-white/15 bg-white/5 text-zinc-100 hover:bg-white/10")}
                 >
                   {s === "rectangle" ? "Long" : s}
                 </Button>
               ))}
             </div>
           )}
-          <Button size="sm" variant="outline" className="h-8" onClick={rotate}>
+          <Button size="sm" variant="outline" className="h-8 border-white/15 bg-white/5 text-zinc-100 hover:bg-white/10" onClick={rotate}>
             <RotateCw /> Rotate
           </Button>
-          <Button size="sm" variant="ghost" className="text-destructive h-8" onClick={remove}>
+          <Button size="sm" variant="ghost" className="h-8 text-red-400 hover:bg-white/10" onClick={remove}>
             <Trash2 /> {selTable ? "Take off plan" : "Remove"}
           </Button>
         </div>
       )}
 
       {empty && !editing ? (
-        <div className="bg-card/50 grid place-items-center gap-3 rounded-2xl border border-dashed px-6 py-14 text-center">
-          <MapIcon className="text-muted-foreground size-8" />
+        <div className="grid place-items-center gap-3 rounded-2xl border border-dashed border-white/15 px-6 py-14 text-center">
+          <MapIcon className="size-8 text-zinc-400" />
           <div>
             <p className="font-medium">No floor plan yet</p>
-            <p className="text-muted-foreground mx-auto max-w-md text-sm">
+            <p className="mx-auto max-w-md text-sm text-zinc-400">
               {canManage
                 ? "Draw this branch's layout: where each table sits, the kitchen, entrance, cashier counter and more. Staff then see every table's live status on the map."
                 : "A manager hasn't drawn this branch's layout yet."}
@@ -469,291 +468,195 @@ export function FloorPlan({
         </div>
       ) : (
         <>
-          <div className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-slate-50 via-white to-amber-50/40 shadow-sm dark:from-[#0b1220] dark:via-[#0d1526] dark:to-[#1a1408]">
+          <div className={cn("grid gap-3", !editing && "lg:grid-cols-[180px_1fr]")}>
             {!editing && (
-              <div className="flex flex-wrap items-center gap-1.5 border-b border-black/5 px-3 py-2.5 dark:border-white/5">
-                <span className="bg-background/80 text-foreground flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-sm backdrop-blur">
-                  <span className="relative flex size-2">
-                    <span className="bg-success absolute inline-flex size-full animate-ping rounded-full opacity-60" />
-                    <span className="bg-success relative inline-flex size-2 rounded-full" />
-                  </span>
-                  Live
-                </span>
-                {LIVE_GROUPS.map((g) => {
-                  const n = placed.filter((t) => t.isEnabled && g.statuses.includes(t.status)).length;
+              <nav aria-label="Dining areas" className="flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] p-2 lg:flex-col">
+                {[{ id: null as string | null, name: "All areas" }, ...areas].map((a) => {
+                  const Icon = areaIcon(a.name);
+                  const active = areaId === a.id;
                   return (
-                    <span
-                      key={g.label}
+                    <button
+                      key={a.id ?? "all"}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setAreaId(a.id)}
                       className={cn(
-                        "bg-background/70 flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium shadow-sm backdrop-blur tabular-nums",
-                        n === 0 && "text-muted-foreground",
+                        "flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
+                        active ? "bg-primary text-primary-foreground shadow" : "text-zinc-300 hover:bg-white/5",
                       )}
                     >
-                      <span className={cn("size-2 rounded-full", g.dot)} aria-hidden />
-                      {n} {g.label}
-                    </span>
+                      <span className={cn("grid size-7 place-items-center rounded-lg", active ? "bg-white/20" : "bg-white/5")}>
+                        <Icon className="size-4" />
+                      </span>
+                      <span className="truncate">{a.name}</span>
+                    </button>
                   );
                 })}
-              </div>
-            )}
-            <div className="overflow-x-auto">
-            <svg
-              ref={svgRef}
-              viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-              preserveAspectRatio="xMidYMid meet"
-              role="img"
-              aria-label={`Floor plan with ${placed.length} table${placed.length === 1 ? "" : "s"}`}
-              className={cn(
-                "block w-full min-w-[640px] select-none",
-                editing ? "h-[clamp(360px,48vw,540px)] touch-none" : "h-[clamp(260px,34vw,380px)]",
-              )}
-              onPointerMove={move}
-              onPointerUp={end}
-              onPointerCancel={end}
-              onPointerDown={() => editing && setSelected(null)}
-            >
-              <defs>
-                <pattern id="plan-dots" width={GRID} height={GRID} patternUnits="userSpaceOnUse">
-                  <circle cx={GRID / 2} cy={GRID / 2} r={1.1} className="fill-slate-300 dark:fill-slate-700" />
-                </pattern>
-                <pattern id="plan-grid" width={GRID * 5} height={GRID * 5} patternUnits="userSpaceOnUse">
-                  <rect width={GRID * 5} height={GRID * 5} fill="url(#plan-dots)" />
-                  <path d={`M ${GRID * 5} 0 L 0 0 0 ${GRID * 5}`} fill="none" className="stroke-slate-200/80 dark:stroke-slate-800/70" strokeWidth={1} />
-                </pattern>
-                <pattern id="plan-tiles" width={16} height={16} patternUnits="userSpaceOnUse">
-                  <path d="M 16 0 L 0 0 0 16" fill="none" className="stroke-amber-600/15 dark:stroke-amber-300/10" strokeWidth={1} />
-                </pattern>
-                <filter id="plan-shadow" x="-30%" y="-30%" width="160%" height="170%">
-                  <feDropShadow dx={0} dy={4} stdDeviation={5} floodOpacity={0.16} />
-                </filter>
-                <filter id="plan-glow" x="-50%" y="-50%" width="200%" height="200%">
-                  <feGaussianBlur stdDeviation={8} />
-                </filter>
-              </defs>
-              {/* Floor: drawn past the view box so letterboxing never shows an edge. */}
-              <rect x={-PLAN_W} y={-PLAN_H} width={PLAN_W * 3} height={PLAN_H * 3} fill="url(#plan-grid)" />
-              {/* Room outline */}
-              <rect
-                x={view.x + 6}
-                y={view.y + 6}
-                width={view.w - 12}
-                height={view.h - 12}
-                rx={22}
-                fill="none"
-                className="stroke-slate-300 dark:stroke-slate-700"
-                strokeWidth={editing ? 4 : 3}
-                strokeDasharray={editing ? "10 8" : undefined}
-              />
-
-              {shownElements.map((el) => {
-                const isSel = editing && selected?.type === "element" && selected.id === el.key;
-                const Icon = KIND_ICON[el.kind];
-                const cx = el.x + el.width / 2;
-                const cy = el.y + el.height / 2;
-                const common = {
-                  onPointerDown: (e: ReactPointerEvent) => begin(e, "element", el.key, "move"),
-                  className: cn(editing && "cursor-move"),
-                };
-                let body;
-                if (el.kind === "wall") {
-                  body = <rect x={el.x} y={el.y} width={el.width} height={el.height} rx={Math.min(el.width, el.height) / 2} className="fill-slate-700 dark:fill-slate-300" />;
-                } else if (el.kind === "window") {
-                  body = (
-                    <g>
-                      <rect x={el.x} y={el.y} width={el.width} height={el.height} rx={3} className="fill-sky-100/80 stroke-sky-500 dark:fill-sky-950 dark:stroke-sky-400" strokeWidth={2} />
-                      {el.width >= el.height ? (
-                        <line x1={el.x} y1={cy} x2={el.x + el.width} y2={cy} className="stroke-sky-700 dark:stroke-sky-300" strokeWidth={1} />
-                      ) : (
-                        <line x1={cx} y1={el.y} x2={cx} y2={el.y + el.height} className="stroke-sky-700 dark:stroke-sky-300" strokeWidth={1} />
-                      )}
-                    </g>
-                  );
-                } else if (el.kind === "plant") {
-                  body = (
-                    <g filter="url(#plan-shadow)">
-                      <ellipse cx={cx} cy={cy} rx={el.width / 2} ry={el.height / 2} className="fill-emerald-500/25 stroke-emerald-600/70" strokeWidth={1.5} />
-                      <ellipse cx={cx - el.width * 0.12} cy={cy - el.height * 0.1} rx={el.width * 0.22} ry={el.height * 0.22} className="fill-emerald-500/40" />
-                      <ellipse cx={cx + el.width * 0.14} cy={cy + el.height * 0.08} rx={el.width * 0.18} ry={el.height * 0.18} className="fill-emerald-600/40" />
-                    </g>
-                  );
-                } else if (el.kind === "label") {
-                  body = (
-                    <g>
-                      <rect x={el.x} y={el.y} width={el.width} height={el.height} fill="transparent" className={cn(editing && "stroke-sky-500/50")} strokeDasharray="4 4" />
-                      <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" className="fill-foreground text-[18px] font-semibold">
-                        {el.label}
-                      </text>
-                    </g>
-                  );
-                } else {
-                  const small = Math.min(el.width, el.height);
-                  const iconSize = Math.min(28, Math.max(14, small * 0.28));
-                  const showText = Boolean(el.label) && el.width >= 60 && el.height >= 34;
-                  // Icon above the name when there's room; otherwise just one of them.
-                  const stacked = showText && el.height >= iconSize + 50;
-                  const showIcon = Icon && (!showText || stacked);
-                  body = (
-                    <g>
-                      {el.kind === "kitchen" && kitchenBusy && (
-                        <rect x={el.x} y={el.y} width={el.width} height={el.height} rx={16} className={cn("fill-amber-400/45 dark:fill-amber-500/20", !reduced && "animate-pulse")} filter="url(#plan-glow)" />
-                      )}
-                      <rect x={el.x} y={el.y} width={el.width} height={el.height} rx={16} className={cn(KIND_STYLE[el.kind])} strokeWidth={1.5} filter="url(#plan-shadow)" />
-                      {(el.kind === "kitchen" || el.kind === "restroom" || el.kind === "storage") && (
-                        <rect x={el.x} y={el.y} width={el.width} height={el.height} rx={16} fill="url(#plan-tiles)" />
-                      )}
-                      {showIcon && <circle cx={cx} cy={stacked ? cy - 12 : cy} r={iconSize * 0.85} className="fill-white/90 stroke-black/5 dark:fill-slate-900/80 dark:stroke-white/10" />}
-                      {el.kind === "kitchen" && kitchenBusy && <KitchenSteam el={el} reduced={reduced} />}
-                      {showIcon && (
-                        <Icon
-                          x={cx - iconSize / 2}
-                          y={stacked ? cy - iconSize / 2 - 12 : cy - iconSize / 2}
-                          width={iconSize}
-                          height={iconSize}
-                          className="text-foreground/80"
-                          aria-hidden
-                        />
-                      )}
-                      {showText && (
-                        <text
-                          x={cx}
-                          y={stacked ? cy - 12 + iconSize * 0.85 + 14 : cy}
-                          textAnchor="middle"
-                          dominantBaseline="central"
-                          className="fill-foreground text-[14px] font-semibold tracking-tight"
-                        >
-                          {el.label}
-                        </text>
-                      )}
-                    </g>
-                  );
-                }
-                return (
-                  <g key={el.key} {...common}>
-                    <title>{el.label || ELEMENT_INFO[el.kind].name}</title>
-                    {body}
-                    {isSel && (
-                      <>
-                        <rect x={el.x - 4} y={el.y - 4} width={el.width + 8} height={el.height + 8} rx={18} fill="none" className="stroke-primary" strokeWidth={2} strokeDasharray="6 4" />
-                        <rect
-                          x={el.x + el.width - 7}
-                          y={el.y + el.height - 7}
-                          width={14}
-                          height={14}
-                          rx={3}
-                          className="fill-primary cursor-nwse-resize"
-                          onPointerDown={(e) => begin(e, "element", el.key, "resize")}
-                        >
-                          <title>Drag to resize</title>
-                        </rect>
-                      </>
-                    )}
-                  </g>
-                );
-              })}
-
-              {!editing && <FlowLayer tables={placed} elements={shownElements} reduced={reduced} />}
-
-              {placed.map((t) => {
-                const { w, h } = size(t);
-                const style = STATUS_STYLE[t.isEnabled ? t.status : "disabled"] ?? STATUS_STYLE.available;
-                const isSel = editing && selected?.type === "table" && selected.id === t.id;
-                const status = TABLE_STATUS_LABEL[t.status as TableStatus] ?? t.status;
-                const live = !editing && t.isEnabled;
-                const badge = live ? STATUS_BADGE[t.status] : undefined;
-                return (
-                  <g
-                    key={t.id}
-                    transform={`translate(${t.x} ${t.y}) rotate(${t.rotation} ${w / 2} ${h / 2})`}
-                    onPointerDown={(e) => begin(e, "table", t.id, "move")}
-                    className={cn(editing && "cursor-move", !t.isEnabled && "opacity-50")}
+                {canManage && areas.length === 0 && onAddArea && (
+                  <button
+                    type="button"
+                    onClick={onAddArea}
+                    className="flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-zinc-400 hover:bg-white/5"
                   >
-                    <title>{`${t.label} · ${t.capacity} seats · ${t.isEnabled ? status : "Disabled"}`}</title>
-                    {live && HALO.has(t.status) && !reduced &&
-                      (t.shape === "round" ? (
-                        <circle cx={w / 2} cy={h / 2} r={w / 2 + 6} fill="none" className={cn("plan-halo", style.stroke)} strokeWidth={4} />
-                      ) : (
-                        <rect x={-6} y={-6} width={w + 12} height={h + 12} rx={16} fill="none" className={cn("plan-halo", style.stroke)} strokeWidth={4} />
-                      ))}
-                    <Chairs shape={t.shape} w={w} h={h} seats={t.capacity} tone={live ? style.fill : undefined} />
-                    <g filter="url(#plan-shadow)">
-                      {t.shape === "round" ? (
-                        <circle cx={w / 2} cy={h / 2} r={w / 2} className={cn("fill-white dark:fill-slate-900", style.stroke)} strokeWidth={2.5} />
-                      ) : (
-                        <rect width={w} height={h} rx={12} className={cn("fill-white dark:fill-slate-900", style.stroke)} strokeWidth={2.5} />
+                    <span className="grid size-7 place-items-center rounded-lg border border-dashed border-white/20">
+                      <Plus className="size-4" />
+                    </span>
+                    Add an area
+                  </button>
+                )}
+              </nav>
+            )}
+
+            <div className="relative overflow-x-auto rounded-2xl ring-1 ring-white/10">
+              <svg
+                ref={svgRef}
+                viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+                preserveAspectRatio="xMidYMid meet"
+                role="img"
+                aria-label={`Floor plan with ${placed.length} table${placed.length === 1 ? "" : "s"}`}
+                className={cn(
+                  "block w-full min-w-[640px] bg-[#0c0c10] select-none",
+                  fullscreen ? "h-[calc(100vh-260px)]" : editing ? "h-[clamp(360px,48vw,540px)] touch-none" : "h-[clamp(280px,32vw,420px)]",
+                  editing && "touch-none",
+                )}
+                onPointerMove={move}
+                onPointerUp={end}
+                onPointerCancel={end}
+                onPointerDown={() => {
+                  if (editing) setSelected(null);
+                  else setDetailId(null);
+                }}
+              >
+                <SceneDefs />
+                <SceneRoom x={view.x} y={view.y} w={view.w} h={view.h} decor={!editing} />
+
+                {shownElements.map((el) => {
+                  const isSel = editing && selected?.type === "element" && selected.id === el.key;
+                  return (
+                    <g
+                      key={el.key}
+                      onPointerDown={(e: ReactPointerEvent) => begin(e, "element", el.key, "move")}
+                      className={cn(editing && "cursor-move")}
+                    >
+                      <title>{el.label || ELEMENT_INFO[el.kind].name}</title>
+                      <SceneElement el={el} Icon={KIND_ICON[el.kind]} />
+                      {el.kind === "kitchen" && kitchenBusy && <KitchenSteam el={el} reduced={reduced} />}
+                      {isSel && (
+                        <>
+                          <rect x={el.x - 4} y={el.y - 4} width={el.width + 8} height={el.height + 8} rx={10} fill="none" className="stroke-primary" strokeWidth={2} strokeDasharray="6 4" />
+                          <rect
+                            x={el.x + el.width - 7}
+                            y={el.y + el.height - 7}
+                            width={14}
+                            height={14}
+                            rx={3}
+                            className="fill-primary cursor-nwse-resize"
+                            onPointerDown={(e) => begin(e, "element", el.key, "resize")}
+                          >
+                            <title>Drag to resize</title>
+                          </rect>
+                        </>
                       )}
                     </g>
-                    {t.shape === "round" ? (
-                      <circle cx={w / 2} cy={h / 2} r={w / 2 - 1.5} className={style.fill} />
-                    ) : (
-                      <rect x={1.5} y={1.5} width={w - 3} height={h - 3} rx={10.5} className={style.fill} />
-                    )}
-                    {live && t.status === "preparing" && (
-                      <circle
-                        cx={w / 2}
-                        cy={h / 2}
-                        r={Math.min(w, h) / 2 - 7}
-                        fill="none"
-                        className={cn("stroke-warning/70", !reduced && "plan-spin")}
-                        strokeWidth={2}
-                        strokeDasharray="5 7"
+                  );
+                })}
+
+                {!editing && <FlowLayer tables={placed.filter(inArea)} elements={shownElements} reduced={reduced} />}
+
+                {placed.map((t) => {
+                  const { w, h } = size(t);
+                  const isSel = editing && selected?.type === "table" && selected.id === t.id;
+                  const status = TABLE_STATUS_LABEL[t.status as TableStatus] ?? t.status;
+                  const live = !editing && t.isEnabled;
+                  const badge = live ? STATUS_BADGE[t.status] : undefined;
+                  const dimmed = !editing && !inArea(t);
+                  return (
+                    <g
+                      key={t.id}
+                      transform={`translate(${t.x} ${t.y}) rotate(${t.rotation} ${w / 2} ${h / 2})`}
+                      onPointerDown={(e) => {
+                        if (editing) begin(e, "table", t.id, "move");
+                        else {
+                          e.stopPropagation();
+                          setDetailId(t.id);
+                        }
+                      }}
+                      className={cn(editing ? "cursor-move" : "cursor-pointer", (!t.isEnabled || dimmed) && "opacity-35")}
+                    >
+                      <title>{`${t.label} · ${t.capacity} seats · ${t.isEnabled ? status : "Disabled"}`}</title>
+                      {live && HALO.has(t.status) && !reduced && !dimmed && (
+                        <rect x={-8} y={-8} width={w + 16} height={h + 16} rx={t.shape === "round" ? w : 14} fill="none" stroke={(SCENE_STATUS[t.status] ?? SCENE_STATUS.available).color} className="plan-halo" strokeWidth={3} />
+                      )}
+                      <SceneTable
+                        shape={t.shape}
+                        w={w}
+                        h={h}
+                        seats={t.capacity}
+                        status={t.isEnabled ? t.status : "disabled"}
+                        label={t.label.replace(/^table\s*/i, "T")}
+                        live={live}
                       />
-                    )}
-                    <g transform={`rotate(${-t.rotation} ${w / 2} ${h / 2})`}>
-                      <text x={w / 2} y={h / 2 - 7} textAnchor="middle" dominantBaseline="central" className="fill-foreground text-[16px] font-bold tracking-tight">
-                        {t.label.replace(/^tables*/i, "T")}
-                      </text>
-                      <text x={w / 2} y={h / 2 + 11} textAnchor="middle" dominantBaseline="central" className="fill-muted-foreground text-[10.5px] font-medium">
-                        {t.capacity} seats
-                      </text>
-                      {badge && (
-                        <g className={cn(!reduced && "plan-bob")}>
-                          <rect x={w / 2 - 30} y={-42} width={60} height={20} rx={10} className={badge.className} filter="url(#plan-shadow)" />
-                          <text x={w / 2} y={-32} textAnchor="middle" dominantBaseline="central" className="fill-white text-[11px] font-bold">
-                            {badge.text}
-                          </text>
+                      {(detailId === t.id && !editing) && (
+                        <rect x={-20} y={-20} width={w + 40} height={h + 40} rx={14} fill="none" stroke="#fff" strokeWidth={2} strokeDasharray="6 4" />
+                      )}
+                      {badge && !dimmed && (
+                        <g transform={`rotate(${-t.rotation} ${w / 2} ${h / 2})`}>
+                          <g className={cn(!reduced && "plan-bob")}>
+                            <rect x={w / 2 - 30} y={-44} width={60} height={20} rx={10} fill={(SCENE_STATUS[t.status] ?? SCENE_STATUS.available).color} filter="url(#sc-shadow)" />
+                            <text x={w / 2} y={-34} textAnchor="middle" dominantBaseline="central" fill="#111" style={{ fontSize: 11, fontWeight: 700 }}>
+                              {badge.text}
+                            </text>
+                          </g>
                         </g>
                       )}
+                      {isSel && (
+                        <rect x={-18} y={-18} width={w + 36} height={h + 36} rx={14} fill="none" className="stroke-primary" strokeWidth={2} strokeDasharray="6 4" />
+                      )}
                     </g>
-                    {isSel && (
-                      <rect x={-18} y={-18} width={w + 36} height={h + 36} rx={18} fill="none" className="stroke-primary" strokeWidth={2} strokeDasharray="6 4" />
+                  );
+                })}
+              </svg>
+
+              {detailTable && (
+                <div className="absolute bottom-3 left-3 z-10 w-64 rounded-2xl border border-white/10 bg-[#141419]/95 p-4 text-sm shadow-2xl backdrop-blur">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold">{detailTable.label}</p>
+                      <p className="text-xs text-zinc-400">
+                        {detailTable.capacity} seats
+                        {detailTable.areaId ? ` · ${areas.find((a) => a.id === detailTable.areaId)?.name ?? ""}` : ""}
+                      </p>
+                    </div>
+                    <button type="button" aria-label="Close details" className="rounded-md p-1 text-zinc-400 hover:bg-white/10" onClick={() => setDetailId(null)}>
+                      <X className="size-4" />
+                    </button>
+                  </div>
+                  <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/5 px-2.5 py-1 text-xs font-medium">
+                    <span className="size-2 rounded-full" style={{ background: (SCENE_STATUS[detailTable.isEnabled ? detailTable.status : "disabled"] ?? SCENE_STATUS.available).color }} />
+                    {detailTable.isEnabled ? TABLE_STATUS_LABEL[detailTable.status as TableStatus] ?? detailTable.status : "Disabled"}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button asChild size="sm" className="h-8">
+                      <Link href={`/dashboard/${slug}/waiters`}>Open in Waiters</Link>
+                    </Button>
+                    {canManage && onEditTable && (
+                      <Button size="sm" variant="outline" className="h-8 border-white/15 bg-white/5 text-zinc-100 hover:bg-white/10" onClick={() => onEditTable(detailTable.id)}>
+                        Edit table
+                      </Button>
                     )}
-                  </g>
-                );
-              })}
-            </svg>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <ul className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="Table colours">
-              {LEGEND.map((l) => (
-                <li key={l.label} className="flex items-center gap-1.5">
-                  <span className={cn("size-2.5 rounded-full", l.dot)} aria-hidden /> {l.label}
-                </li>
-              ))}
-            </ul>
-            {!editing && unplaced.length > 0 && (
-              <p className="text-muted-foreground text-xs">
-                {unplaced.length} table{unplaced.length === 1 ? " isn't" : "s aren't"} on the plan yet
-                {canManage && (
-                  <>
-                    {" · "}
-                    <button type="button" className="text-primary font-medium underline-offset-2 hover:underline" onClick={() => startEdit()}>
-                      Place them
-                    </button>
-                  </>
-                )}
-              </p>
-            )}
-          </div>
-
           {editing && unplaced.length > 0 && (
-            <div className="bg-card flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm">
-              <span className="text-muted-foreground flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm">
+              <span className="flex items-center gap-1.5 text-zinc-400">
                 <Users className="size-4" /> Not on the plan:
               </span>
               {unplaced.map((t) => (
-                <Button key={t.id} size="sm" variant="outline" className="h-8" onClick={() => placeTable(t.id)}>
+                <Button key={t.id} size="sm" variant="outline" className="h-8 border-white/15 bg-white/5 text-zinc-100 hover:bg-white/10" onClick={() => placeTable(t.id)}>
                   <Plus /> {t.label}
                 </Button>
               ))}
@@ -764,6 +667,51 @@ export function FloorPlan({
               )}
             </div>
           )}
+
+          <div className="flex flex-wrap items-stretch justify-between gap-3">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+              <ul className="flex flex-wrap gap-x-3.5 gap-y-1 text-[11px] text-zinc-300" aria-label="Table colours">
+                {SCENE_LEGEND.map((l) => (
+                  <li key={l.label} className="flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full" style={{ background: l.color }} aria-hidden /> {l.label}
+                  </li>
+                ))}
+              </ul>
+              {!editing && unplaced.length > 0 && (
+                <p className="text-xs text-zinc-400">
+                  {unplaced.length} table{unplaced.length === 1 ? " isn't" : "s aren't"} on the plan
+                  {canManage && (
+                    <>
+                      {" · "}
+                      <button type="button" className="text-primary font-medium underline-offset-2 hover:underline" onClick={() => startEdit()}>
+                        Place them
+                      </button>
+                    </>
+                  )}
+                </p>
+              )}
+            </div>
+            {!editing && (
+              <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:shrink-0">
+                {[
+                  { label: "Total tables", value: String(shownTables.length), Icon: Users, tone: "bg-violet-500/15 text-violet-300" },
+                  { label: "Available", value: String(freeCount), Icon: Armchair, tone: "bg-emerald-500/15 text-emerald-300" },
+                  { label: "Occupied", value: String(busyCount), Icon: UserRound, tone: "bg-orange-500/15 text-orange-300" },
+                  { label: "Occupancy", value: `${occupancy}%`, Icon: Gauge, tone: "bg-sky-500/15 text-sky-300" },
+                ].map((s) => (
+                  <div key={s.label} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2">
+                    <span className={cn("grid size-9 place-items-center rounded-xl", s.tone)}>
+                      <s.Icon className="size-4" />
+                    </span>
+                    <div>
+                      <dd className="text-lg leading-none font-semibold tabular-nums">{s.value}</dd>
+                      <dt className="mt-1 text-[11px] text-zinc-400">{s.label}</dt>
+                    </div>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
         </>
       )}
     </section>

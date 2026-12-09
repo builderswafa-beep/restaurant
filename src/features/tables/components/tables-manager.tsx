@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Layers, Loader2, MoreHorizontal, Plus, Printer, QrCode, Rows3 } from "lucide-react";
+import { Layers, Loader2, MoreHorizontal, Plus, Printer, QrCode, Rows3, UsersRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -36,7 +36,36 @@ import {
   saveTableAction,
   setTableEnabledAction,
 } from "../actions";
-import { TABLE_STATUS_LABEL, TABLE_STATUS_TONE, type TableStatus } from "../status";
+import { TABLE_STATUS_LABEL, type TableStatus } from "../status";
+import type { PlanElement, PlanTable } from "../floor-plan";
+import { FloorPlan } from "./floor-plan";
+import { SCENE_STATUS } from "./floor-plan-scene";
+
+/** Small top-down table with four chairs and a centrepiece, as on the floor plan. */
+function TableIllustration({ color, busy }: { color: string; busy: boolean }) {
+  return (
+    <svg viewBox="0 0 64 56" className="h-12 w-14 shrink-0 drop-shadow-md" aria-hidden>
+      {[
+        [16, 6, 0],
+        [48, 6, 0],
+        [16, 50, 180],
+        [48, 50, 180],
+      ].map(([x, y, r]) => (
+        <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${r})`}>
+          <rect x={-8} y={-2} width={16} height={9} rx={3} fill="#9ca3af" />
+          <rect x={-9} y={-5} width={18} height={4} rx={2} fill="#6b7280" />
+        </g>
+      ))}
+      <rect x={6} y={13} width={52} height={30} rx={4} fill="#b07a45" stroke="#5b3a1e" strokeWidth={1.2} />
+      <path d="M9 20 H55 M9 28 H55 M9 36 H55" stroke="#5b3a1e" strokeOpacity={0.25} />
+      {busy && <rect x={6} y={13} width={52} height={30} rx={4} fill={color} fillOpacity={0.45} />}
+      {[0, 60, 120, 180, 240, 300].map((a) => (
+        <ellipse key={a} cx={32} cy={24} rx={2.6} ry={5} fill="#22c55e" transform={`rotate(${a} 32 28)`} />
+      ))}
+      <circle cx={32} cy={28} r={2.4} fill="#15803d" />
+    </svg>
+  );
+}
 
 export type AreaRow = { id: string; name: string; floorLabel: string };
 export type TableRow = {
@@ -326,23 +355,40 @@ function TableCard({
 }) {
   const { pending, run } = useRun();
   const needsAttention = table.status === "bill_requested" || table.status === "payment_pending";
+  const tone = (SCENE_STATUS[table.isEnabled ? table.status : "disabled"] ?? SCENE_STATUS.available).color;
+  const busy = table.isEnabled && table.status !== "available";
   return (
     <li
       className={cn(
-        "glass card-hover flex flex-col gap-3 rounded-xl p-4",
-        needsAttention && "ring-warning/45 ring-2",
+        "group relative flex items-center gap-3 rounded-2xl border bg-card p-3.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md",
         !table.isEnabled && "opacity-60",
       )}
+      style={{ borderColor: `${tone}66`, boxShadow: busy ? `0 0 0 1px ${tone}33, 0 6px 18px -8px ${tone}66` : undefined }}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate font-semibold">{table.label}</p>
-          <p className="text-muted-foreground text-xs">{table.capacity} seats</p>
-        </div>
-        {canManage && (
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-semibold">{table.label}</p>
+        <p className="text-muted-foreground mt-0.5 flex items-center gap-1 text-xs">
+          <UsersRound className="size-3.5" aria-hidden /> {table.capacity} seats
+        </p>
+        <span
+          className="mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+          style={{ background: `${tone}22`, color: tone }}
+        >
+          <span className={cn("size-1.5 rounded-full", needsAttention && "animate-pulse-dot")} style={{ background: tone }} aria-hidden />
+          {table.isEnabled ? TABLE_STATUS_LABEL[table.status] : "Disabled"}
+        </span>
+        {canManage && !table.hasQr && (
+          <Badge variant="outline" className="mt-2 ml-1 align-middle text-[10px]">
+            No QR
+          </Badge>
+        )}
+      </div>
+      <TableIllustration color={tone} busy={busy} />
+      {canManage && (
+        <div className="absolute top-1.5 right-1.5">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${table.label}`} disabled={pending}>
+              <Button variant="ghost" size="icon-xs" aria-label={`Actions for ${table.label}`} disabled={pending}>
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
@@ -365,22 +411,8 @@ function TableCard({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        )}
-      </div>
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            className={cn(
-              "size-2 rounded-full",
-              TABLE_STATUS_TONE[table.status],
-              needsAttention && "animate-pulse-dot",
-            )}
-            aria-hidden
-          />
-          {TABLE_STATUS_LABEL[table.status]}
-        </span>
-        {canManage && !table.hasQr && <Badge variant="outline">No QR</Badge>}
-      </div>
+        </div>
+      )}
     </li>
   );
 }
@@ -391,12 +423,16 @@ export function TablesManager({
   areas,
   tables,
   canManage,
+  planTables,
+  planElements,
 }: {
   slug: string;
   branchId: string;
   areas: AreaRow[];
   tables: TableRow[];
   canManage: boolean;
+  planTables: PlanTable[];
+  planElements: PlanElement[];
 }) {
   const [dialog, setDialog] = useState<DialogState>(null);
   const { pending, run } = useRun();
@@ -470,7 +506,7 @@ export function TablesManager({
               {list.length === 0 ? (
                 <p className="text-muted-foreground text-sm">No tables in this area.</p>
               ) : (
-                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+                <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
                   {list.map((t) => (
                     <TableCard
                       key={t.id}
@@ -487,6 +523,21 @@ export function TablesManager({
           ))}
         </div>
       )}
+
+      <FloorPlan
+        slug={slug}
+        branchId={branchId}
+        canManage={canManage}
+        tables={planTables}
+        elements={planElements}
+        areas={areas.map((a) => ({ id: a.id, name: a.name }))}
+        onAddTable={() => setDialog({ kind: "table", table: null })}
+        onAddArea={() => setDialog({ kind: "area", area: null })}
+        onEditTable={(id) => {
+          const t = tables.find((x) => x.id === id);
+          if (t) setDialog({ kind: "table", table: t });
+        }}
+      />
 
       {dialog?.kind === "area" && <AreaDialog slug={slug} branchId={branchId} area={dialog.area} onClose={close} />}
       {dialog?.kind === "table" && <TableDialog slug={slug} branchId={branchId} table={dialog.table} areas={areas} onClose={close} />}
