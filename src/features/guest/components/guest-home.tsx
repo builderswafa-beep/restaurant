@@ -181,7 +181,7 @@ export function GuestTopBar({
             type="button"
             onClick={onCart}
             className="bg-card shadow-elev-1 hover:shadow-elev-2 relative flex size-11 shrink-0 items-center justify-center rounded-2xl border transition-shadow"
-            aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : "Cart"}
+            aria-label={cartCount > 0 ? `Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}` : "Cart"}
           >
             <ShoppingBag className="size-5" />
             <CountBadge count={cartCount} />
@@ -748,7 +748,7 @@ export function GuestBottomNav({
               style={{ background: BRAND_GRADIENT }}
               aria-label={
                 cartCount > 0
-                  ? `Order: ${cartCount} items, ${cartTotal ?? ""}. Open cart`
+                  ? `Order: ${cartCount} ${cartCount === 1 ? "item" : "items"}, ${cartTotal ?? ""}. Open cart`
                   : "Order: cart is empty. Go to the menu"
               }
             >

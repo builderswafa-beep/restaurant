@@ -134,6 +134,7 @@ export async function resolveGuestTable(
     { data: branch },
     { data: table },
     { data: settings },
+    { data: taxRules },
   ] = await Promise.all([
     admin
       .from("restaurants")
@@ -157,6 +158,13 @@ export async function resolveGuestTable(
       )
       .eq("restaurant_id", qr.restaurant_id)
       .maybeSingle(),
+    admin
+      .from("tax_rules")
+      .select("id")
+      .eq("restaurant_id", qr.restaurant_id)
+      .eq("is_active", true)
+      .gt("rate_bps", 0)
+      .limit(1),
   ]);
   if (!restaurant || restaurant.slug !== restaurantSlug)
     return { ok: false, reason: "invalid" };
@@ -188,7 +196,8 @@ export async function resolveGuestTable(
       },
       table: { id: table.id, label: table.label },
       welcomeMessage: settings?.welcome_message ?? null,
-      pricesIncludeTax: settings?.prices_include_tax ?? true,
+      // With no tax rule set up, nothing is added: the menu price is the final price.
+      pricesIncludeTax: (settings?.prices_include_tax ?? true) || !taxRules?.length,
       allowBillRequest: settings?.allow_customer_bill_request ?? true,
     },
   };

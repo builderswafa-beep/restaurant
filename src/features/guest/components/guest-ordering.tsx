@@ -432,6 +432,8 @@ export function GuestOrdering({
   useEffect(() => {
     if (cartOpen) prefetchOrderAnimation().catch(() => {});
   }, [cartOpen]);
+  // Removing the last dish closes the cart instead of leaving an empty order open.
+  if (cartOpen && cart.length === 0) setCartOpen(false);
   useCloseOnBack(ordersOpen, () => setOrdersOpen(false));
   useCloseOnBack(celebration !== null, () => setCelebration(null));
   useCloseOnBack(payNow !== null, () => closePayNow(false));
