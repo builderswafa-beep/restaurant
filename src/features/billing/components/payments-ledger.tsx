@@ -205,7 +205,7 @@ export function PaymentsLedger({
                               <div>
                                 <span className="font-medium uppercase">{p.method}</span>
                                 <span className="ml-2 text-muted-foreground">
-                                  via {p.provider}
+                                  {p.provider === "manual" ? "Recorded by staff" : `via ${p.provider}`}
                                   {p.reference ? ` · Ref ${p.reference}` : ""}
                                 </span>
                                 {p.tip_minor > 0 ? (

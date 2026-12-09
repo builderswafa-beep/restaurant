@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createReservationAction, updateReservationStatusAction } from "../crm-actions";
 import type { ReservationRow } from "../crm-data";
+import { tableTitle } from "@/lib/table-label";
 
 export function ReservationsView({
   slug,
@@ -65,7 +66,7 @@ export function ReservationsView({
                 <div>
                   <p className="font-semibold">
                     {r.guest_name} · {r.party_size} guests
-                    {r.table_label ? <span className="ml-2 text-xs font-normal text-muted-foreground">Table {r.table_label}</span> : null}
+                    {r.table_label ? <span className="ml-2 text-xs font-normal text-muted-foreground">{tableTitle(r.table_label)}</span> : null}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {fmt(r.starts_at)} {r.guest_phone ? `· ${r.guest_phone}` : ""}

@@ -3,6 +3,7 @@ import { ExternalLink, MessageSquareText, Star, UtensilsCrossed, UserRound } fro
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ReviewFilter, ReviewRow, ReviewSummary } from "../data";
+import { tableTitle } from "@/lib/table-label";
 
 function Stars({ value, size = "md", label }: { value: number; size?: "sm" | "md"; label: string }) {
   return (
@@ -181,7 +182,7 @@ export function ReviewsView({
                   <Stars value={r.rating} label="Overall" />
                   <p className="text-muted-foreground text-xs">
                     {[
-                      r.tableLabel ? `Table ${r.tableLabel}` : null,
+                      r.tableLabel ? tableTitle(r.tableLabel) : null,
                       r.orderNumber ? `Order #${r.orderNumber}` : null,
                       r.branchName,
                     ]

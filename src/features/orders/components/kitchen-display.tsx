@@ -12,6 +12,7 @@ import { orderAction, ticketAction } from "../actions";
 import type { KitchenTicket } from "../data";
 import { minutesSince, useLiveRefresh, useNow } from "../use-live-refresh";
 import { LiveIndicator } from "./live-indicator";
+import { tableTitle } from "@/lib/table-label";
 
 type Station = { id: string; name: string; color: string | null };
 const ALL = "all";
@@ -116,7 +117,7 @@ function TicketCard({
           <div>
             <p className="font-display tabular text-3xl leading-none font-bold tracking-tight">#{ticket.order.number}</p>
             <p className="text-muted-foreground mt-1.5 text-sm font-medium">
-              {ticket.order.tableLabel ? `Table ${ticket.order.tableLabel}` : "Takeaway"}
+              {ticket.order.tableLabel ? tableTitle(ticket.order.tableLabel) : "Takeaway"}
             </p>
           </div>
           {station && (

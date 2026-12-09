@@ -59,6 +59,7 @@ import {
 } from "../actions";
 import type { ActiveSessionBilling, InvoiceRow, PosWorkspaceData } from "../data";
 import { InvoiceCustomerPanel } from "./invoice-customer-panel";
+import { tableShort, tableTitle } from "@/lib/table-label";
 
 const INVOICE_STATUS_BADGE: Record<InvoiceRow["status"], { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   draft: { label: "Draft", variant: "secondary" },
@@ -321,10 +322,10 @@ export function PosWorkspace({
                         )}
                         style={isSelected ? { backgroundImage: HERO_GRADIENT } : undefined}
                       >
-                        {s.tableCode.length <= 4 ? s.tableCode : s.tableCode.slice(0, 3)}
+                        {tableShort(s.tableCode)}
                       </span>
                       <span className="min-w-0 truncate">
-                        Table {s.tableCode}
+                        {tableTitle(s.tableCode)}
                         {s.areaName ? <span className="block text-xs font-normal text-muted-foreground">{s.areaName}</span> : null}
                       </span>
                     </span>
@@ -511,7 +512,7 @@ export function PosWorkspace({
                   <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
                     <div>
                       <h2 className="font-display text-2xl font-semibold tracking-tight">
-                        Table {activeSession.tableCode}
+                        {tableTitle(activeSession.tableCode)}
                       </h2>
                       <p className="text-xs text-muted-foreground">
                         {activeSession.inProgressCount > 0

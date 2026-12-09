@@ -15,6 +15,7 @@ import { orderAction } from "../actions";
 import type { LiveOrder } from "../data";
 import { LiveIndicator } from "./live-indicator";
 import { minutesSince, useLiveRefresh, useNow } from "../use-live-refresh";
+import { tableTitle } from "@/lib/table-label";
 
 export const ORDER_STATUS_LABEL: Record<string, string> = {
   placed: "New",
@@ -102,7 +103,7 @@ export function OrderCard({
       <header className="flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold">
-            #{order.number} · {order.tableLabel ? `Table ${order.tableLabel}` : "Takeaway"}
+            #{order.number} · {order.tableLabel ? tableTitle(order.tableLabel) : "Takeaway"}
           </p>
           <p className="text-muted-foreground text-xs">
             {order.source === "qr" ? "QR" : order.source === "waiter" ? "Waiter" : "POS"} · {age === null ? "" : age === 0 ? "just now" : `${age} min ago`}

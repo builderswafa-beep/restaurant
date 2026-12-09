@@ -58,6 +58,7 @@ import type {
 import { minutesSince, useLiveRefresh, useNow } from "../use-live-refresh";
 import { LiveIndicator } from "./live-indicator";
 import { OrderCard, type BoardPermissions } from "./orders-board";
+import { tableTitle } from "@/lib/table-label";
 
 const TABLE_STATUS: Record<string, { label: string; className: string }> = {
   available: { label: "Free", className: "border-dashed" },
@@ -292,7 +293,7 @@ function TableSheet({
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle>
-            Table {table.label} <Badge variant="outline">{status.label}</Badge>
+            {tableTitle(table.label)} <Badge variant="outline">{status.label}</Badge>
           </SheetTitle>
           <SheetDescription>
             {table.area ? `${table.area} · ` : ""}
@@ -563,7 +564,7 @@ export function WaiterWorkspace({
             >
               <div className="flex-1">
                 <p className="font-medium">
-                  Table {tableLabel.get(r.tableId) ?? "?"} ·{" "}
+                  {tableTitle(tableLabel.get(r.tableId) ?? "?")} ·{" "}
                   {REQUEST_LABEL[r.type]}
                 </p>
                 <p className="text-muted-foreground text-xs">
@@ -607,7 +608,7 @@ export function WaiterWorkspace({
             <Smartphone className="text-muted-foreground size-4" />
             <div className="flex-1">
               <p className="font-medium">
-                Table {tableLabel.get(g.tableId) ?? "?"} · new phone
+                {tableTitle(tableLabel.get(g.tableId) ?? "?")} · new phone
               </p>
               <p className="text-muted-foreground text-xs">
                 Approve only if a guest at this table just scanned.

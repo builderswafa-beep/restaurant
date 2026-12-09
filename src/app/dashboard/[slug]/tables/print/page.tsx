@@ -8,6 +8,7 @@ import { PrintButton } from "@/features/tables/components/print-button";
 import { guestMenuUrl, qrSvg } from "@/features/tables/qr";
 import { requirePermission } from "@/lib/auth/session";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { tableTitle } from "@/lib/table-label";
 
 export const metadata: Metadata = { title: "Print QR cards" };
 
@@ -75,7 +76,7 @@ export default async function PrintQrPage({ params, searchParams }: PageProps<"/
               {/* SVG is generated server-side by the qrcode library from our own URL. */}
               <div className="w-48 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: card.svg }} />
               <p className="text-sm">Scan to view the menu</p>
-              <p className="font-display text-2xl font-semibold">Table {card.label}</p>
+              <p className="font-display text-2xl font-semibold">{tableTitle(card.label)}</p>
               <p className="max-w-full font-mono text-[9px] break-all text-stone-500">{card.url}</p>
             </li>
           ))}
