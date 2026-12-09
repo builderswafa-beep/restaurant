@@ -114,20 +114,19 @@ export async function resolveGuestTable(
     return { ok: false, reason: "invalid" };
   const admin = getSupabaseAdminClient();
 
-  const { data: allowed } = await admin.rpc("rate_limit_hit", {
-    p_key: `guest-menu:${await clientKey()}`,
-    p_limit: RATE_LIMIT,
-    p_window_seconds: 60,
-  });
+  const key = `guest-menu:${await clientKey()}`;
+  // The rate-limit check and the token lookup don't depend on each other: run them together.
+  const [{ data: allowed }, { data: qr }] = await Promise.all([
+    admin.rpc("rate_limit_hit", { p_key: key, p_limit: RATE_LIMIT, p_window_seconds: 60 }),
+    admin
+      .from("table_qr_tokens")
+      .select("restaurant_id, branch_id, table_id")
+      .eq("token", token)
+      .eq("is_active", true)
+      .is("revoked_at", null)
+      .maybeSingle(),
+  ]);
   if (allowed === false) return { ok: false, reason: "rate_limited" };
-
-  const { data: qr } = await admin
-    .from("table_qr_tokens")
-    .select("restaurant_id, branch_id, table_id")
-    .eq("token", token)
-    .eq("is_active", true)
-    .is("revoked_at", null)
-    .maybeSingle();
   if (!qr) return { ok: false, reason: "invalid" };
 
   const [
