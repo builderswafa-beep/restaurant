@@ -100,6 +100,37 @@ export function SceneDefs() {
   );
 }
 
+/**
+ * Where each room sits in /images/floor-plan-room.jpg, as fractions of the photo.
+ * The live view pins those rooms' labels (and service-flow targets) here so they
+ * match the picture, whatever position the room has in the saved layout.
+ */
+const PHOTO_ROOMS: Partial<Record<ElementKind, { x: number; y: number; w: number; h: number }>> = {
+  kitchen: { x: 0.742, y: 0.06, w: 0.228, h: 0.36 },
+  restroom: { x: 0.664, y: 0.576, w: 0.114, h: 0.27 },
+  waiter_station: { x: 0.821, y: 0.576, w: 0.122, h: 0.257 },
+  cashier: { x: 0.371, y: 0.703, w: 0.15, h: 0.143 },
+  entrance: { x: 0.175, y: 0.735, w: 0.077, h: 0.209 },
+};
+
+/** Moves the first room of each photographed kind onto its spot in the backdrop photo. */
+export function pinToPhoto(elements: PlanElement[], view: { x: number; y: number; w: number; h: number }): PlanElement[] {
+  const used = new Set<ElementKind>();
+  return elements.map((el) => {
+    const spot = PHOTO_ROOMS[el.kind];
+    if (!spot || used.has(el.kind)) return el;
+    used.add(el.kind);
+    return {
+      ...el,
+      x: view.x + spot.x * view.w,
+      y: view.y + spot.y * view.h,
+      width: spot.w * view.w,
+      height: spot.h * view.h,
+      rotation: 0,
+    };
+  });
+}
+
 /** Photorealistic top-down room background for the visible floor plan. */
 export function SceneRoom({ x, y, w, h, decor }: { x: number; y: number; w: number; h: number; decor: boolean }) {
   return (

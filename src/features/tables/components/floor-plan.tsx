@@ -21,7 +21,7 @@ import {
 } from "../floor-plan";
 import { TABLE_STATUS_LABEL, type TableStatus } from "../status";
 import { FlowLayer, KitchenSteam, useReducedMotion } from "./floor-plan-flows";
-import { SCENE_LEGEND, SCENE_STATUS, SceneDefs, SceneElement, SceneRoom, SceneTable } from "./floor-plan-scene";
+import { SCENE_LEGEND, SCENE_STATUS, SceneDefs, pinToPhoto, SceneElement, SceneRoom, SceneTable } from "./floor-plan-scene";
 
 /** Icon for a dining area, guessed from its name. */
 function areaIcon(name: string): LucideIcon {
@@ -193,6 +193,8 @@ export function FloorPlan({
   const empty = placed.length === 0 && shownElements.length === 0;
   const reduced = useReducedMotion();
   const view = editing ? { x: 0, y: 0, w: PLAN_W, h: PLAN_H } : contentBox(placed, shownElements);
+  // Live view: rooms that appear in the backdrop photo are labelled where the photo shows them.
+  const sceneElements = editing ? shownElements : pinToPhoto(shownElements, view);
   const kitchenBusy = !editing && placed.some((t) => t.isEnabled && (t.status === "ordering" || t.status === "preparing"));
 
   const startEdit = (starter = false) => {
@@ -530,7 +532,7 @@ export function FloorPlan({
                 <SceneDefs />
                 <SceneRoom x={view.x} y={view.y} w={view.w} h={view.h} decor={!editing} />
 
-                {shownElements.map((el) => {
+                {sceneElements.map((el) => {
                   const isSel = editing && selected?.type === "element" && selected.id === el.key;
                   return (
                     <g
@@ -561,7 +563,7 @@ export function FloorPlan({
                   );
                 })}
 
-                {!editing && <FlowLayer tables={placed.filter(inArea)} elements={shownElements} reduced={reduced} />}
+                {!editing && <FlowLayer tables={placed.filter(inArea)} elements={sceneElements} reduced={reduced} />}
 
                 {placed.map((t) => {
                   const { w, h } = size(t);
