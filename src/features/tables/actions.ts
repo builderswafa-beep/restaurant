@@ -14,6 +14,7 @@ import {
   type TableInput,
 } from "@/lib/validation/tables";
 import { generateQrToken } from "./qr";
+import { floorPlanSchema, type FloorPlanInput } from "./floor-plan";
 
 const NO_PERMISSION = "You don't have permission to manage tables.";
 const idSchema = z.uuid();
@@ -244,4 +245,26 @@ export async function regenerateQrCodeAction(slug: string, branchId: string, tab
   }
   refresh();
   return ok(null, "New QR code generated. Reprint this table's card; the old one no longer works.");
+}
+
+// --- Floor plan --------------------------------------------------------------
+
+export async function saveFloorPlanAction(slug: string, branchId: string, input: FloorPlanInput): Promise<ActionResult> {
+  const ctx = await getStaffContext(slug);
+  const denied = guard(ctx, branchId);
+  if (denied) return denied;
+  const parsed = floorPlanSchema.safeParse(input);
+  if (!parsed.success) return fail("Some items on the plan are outside the floor. Move them back inside and try again.");
+  const supabase = await getSupabaseServerClient();
+  const { error } = await supabase.rpc("save_floor_plan", {
+    p_branch: branchId,
+    p_tables: parsed.data.tables,
+    p_elements: parsed.data.elements.map((e) => ({ ...e, label: e.label || null })),
+  });
+  if (error) {
+    if (error.message === "forbidden") return fail(NO_PERMISSION);
+    return fail(describeDbError(error, "Could not save the floor plan."));
+  }
+  refresh();
+  return ok(null, "Floor plan saved.");
 }

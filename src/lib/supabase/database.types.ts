@@ -620,6 +620,54 @@ export type Database = {
         };
         Relationships: [];
       };
+      floor_plan_elements: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          branch_id: string;
+          kind: string;
+          label: string | null;
+          x: number;
+          y: number;
+          width: number;
+          height: number;
+          rotation: number;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          branch_id: string;
+          kind: string;
+          label?: string | null;
+          x: number;
+          y: number;
+          width: number;
+          height: number;
+          rotation?: number;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          branch_id?: string;
+          kind?: string;
+          label?: string | null;
+          x?: number;
+          y?: number;
+          width?: number;
+          height?: number;
+          rotation?: number;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       food_media: {
         Row: {
           id: string;
@@ -2431,6 +2479,8 @@ export type Database = {
           sort_order: number;
           pos_x: number | null;
           pos_y: number | null;
+          shape: string;
+          rotation: number;
           status_changed_at: string;
           created_at: string;
           updated_at: string;
@@ -2450,6 +2500,8 @@ export type Database = {
           sort_order?: number;
           pos_x?: number | null;
           pos_y?: number | null;
+          shape?: string;
+          rotation?: number;
           status_changed_at?: string;
           created_at?: string;
           updated_at?: string;
@@ -2469,6 +2521,8 @@ export type Database = {
           sort_order?: number;
           pos_x?: number | null;
           pos_y?: number | null;
+          shape?: string;
+          rotation?: number;
           status_changed_at?: string;
           created_at?: string;
           updated_at?: string;
@@ -3366,6 +3420,14 @@ export type Database = {
           p_notes?: string;
         };
         Returns: string;
+      };
+      save_floor_plan: {
+        Args: {
+          p_branch: string;
+          p_tables: Json;
+          p_elements: Json;
+        };
+        Returns: undefined;
       };
       guest_report_payment: {
         Args: {
