@@ -3,7 +3,7 @@ import { ConfigRequired } from "@/components/config-required";
 import { isConfiguredAtRuntime } from "@/components/config-gate";
 import { getActiveBranch } from "@/features/dashboard/branch";
 import { StationShell } from "@/features/stations/components/station-shell";
-import { allowedStations } from "@/features/stations/stations";
+import { stationAccess } from "@/features/stations/stations";
 import { getStaffContext } from "@/lib/auth/session";
 import { restaurantLogoUrl } from "@/lib/storage";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -15,6 +15,7 @@ export default async function StationLayout({ children, params }: LayoutProps<"/
   const { slug } = await params;
   const ctx = await getStaffContext(slug);
   const branch = await getActiveBranch(ctx);
+  const access = stationAccess((p) => ctx.can(p));
 
   // Unread notifications for the bell (same rule as the dashboard; RLS decides visibility).
   const supabase = await getSupabaseServerClient();
@@ -40,7 +41,8 @@ export default async function StationLayout({ children, params }: LayoutProps<"/
       logoUrl={restaurantLogoUrl(ctx.restaurant.logo_path)}
       userEmail={ctx.user.email}
       roleNames={ctx.roleNames}
-      stations={allowedStations((p) => ctx.can(p))}
+      stations={access.stations}
+      canManageMenu={access.stationOnly && access.extraSegments.has("menu")}
       canOpenDashboard={ctx.can("dashboard.view")}
       branches={ctx.branches.map((b) => ({ id: b.id, name: b.name, isActive: b.is_active }))}
       activeBranchId={branch?.id ?? null}

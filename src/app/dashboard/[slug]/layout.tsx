@@ -2,7 +2,9 @@ import { ConfigRequired } from "@/components/config-required";
 import { getActiveBranch } from "@/features/dashboard/branch";
 import { DashboardShell } from "@/features/dashboard/components/dashboard-shell";
 import { NAV_ITEMS } from "@/features/dashboard/nav";
-import { allowedStations } from "@/features/stations/stations";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { stationAccess, stationRedirect } from "@/features/stations/stations";
 import { getStaffContext } from "@/lib/auth/session";
 import { isConfiguredAtRuntime } from "@/components/config-gate";
 import { restaurantLogoUrl } from "@/lib/storage";
@@ -12,6 +14,14 @@ export default async function RestaurantDashboardLayout({ children, params }: La
   if (!(await isConfiguredAtRuntime())) return <ConfigRequired />;
   const { slug } = await params;
   const ctx = await getStaffContext(slug);
+  // Floor staff stay on their station screens (see stationAccess).
+  const access = stationAccess((p) => ctx.can(p));
+  if (access.stationOnly) {
+    const path = (await headers()).get("x-dineos-path") ?? "";
+    const segment = path.split("/")[3] ?? "";
+    const target = stationRedirect(ctx.restaurant.slug, segment, access);
+    if (target) redirect(target);
+  }
   const branch = await getActiveBranch(ctx);
 
   // Unread notifications visible to this user (RLS decides visibility).
@@ -32,7 +42,12 @@ export default async function RestaurantDashboardLayout({ children, params }: La
     : { count: 0 };
   const total = recentIds.length;
 
-  const nav = NAV_ITEMS.filter((item) => item.ready && (item.permission === null || ctx.can(item.permission)));
+  const nav = NAV_ITEMS.filter(
+    (item) =>
+      item.ready &&
+      (item.permission === null || ctx.can(item.permission)) &&
+      (!access.stationOnly || access.extraSegments.has(item.segment)),
+  );
 
   return (
     <DashboardShell
@@ -46,7 +61,7 @@ export default async function RestaurantDashboardLayout({ children, params }: La
       activeBranchId={branch?.id ?? null}
       restaurantId={ctx.restaurant.id}
       userId={ctx.user.id}
-      stations={allowedStations((p) => ctx.can(p))}
+      stations={access.stations}
       unreadCount={Math.max(0, (total ?? 0) - (read ?? 0))}
     >
       {children}

@@ -17,6 +17,8 @@ export async function proxy(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return NextResponse.next(); // configuration screen handles this
 
+  // Lets dashboard layouts know the requested page (always overwritten, never trusted from the client).
+  request.headers.set("x-dineos-path", request.nextUrl.pathname);
   let response = NextResponse.next({ request });
   const supabase = createServerClient<Database>(url, key, {
     cookies: {

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
-  Building2, ChefHat, ConciergeBell, CreditCard, KeyRound, LayoutDashboard, LogOut, Maximize2, Minimize2, Moon, Sun,
+  Building2, ChefHat, ConciergeBell, CreditCard, KeyRound, LayoutDashboard, LogOut, Maximize2, Minimize2, Moon, Sun, UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,8 @@ type Props = {
   roleNames: string[];
   stations: StationKey[];
   canOpenDashboard: boolean;
+  /** Station-only staff who may still mark dishes available / sold out. */
+  canManageMenu?: boolean;
   branches: { id: string; name: string; isActive: boolean }[];
   activeBranchId: string | null;
   restaurantId: string;
@@ -184,6 +186,11 @@ export function StationShell(props: Props) {
                 {props.canOpenDashboard && (
                   <DropdownMenuItem asChild>
                     <Link href={`/dashboard/${slug}`}><LayoutDashboard /> Admin dashboard</Link>
+                  </DropdownMenuItem>
+                )}
+                {props.canManageMenu && (
+                  <DropdownMenuItem asChild>
+                    <Link href={`/dashboard/${slug}/menu`}><UtensilsCrossed /> Dish availability</Link>
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem asChild>
