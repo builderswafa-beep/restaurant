@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -466,7 +466,13 @@ function DeleteLoginDialog({ slug, member, onClose }: { slug: string; member: St
 /** Shareable sign-in link for username logins. */
 function StaffLoginLink({ path }: { path: string }) {
   const [copied, setCopied] = useState(false);
-  const url = typeof window === "undefined" ? path : `${window.location.origin}${path}`;
+  // The site address is only known in the browser; read it without a hydration mismatch.
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "",
+  );
+  const url = `${origin}${path}`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -481,7 +487,7 @@ function StaffLoginLink({ path }: { path: string }) {
       <KeyRound className="text-muted-foreground size-4 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">Staff sign-in link</p>
-        <p className="text-muted-foreground truncate text-xs" suppressHydrationWarning>
+        <p className="text-muted-foreground truncate text-xs">
           {url}
         </p>
       </div>
