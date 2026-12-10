@@ -486,7 +486,10 @@ function StaffLoginLink({ path }: { path: string }) {
     <div className="bg-muted/40 mb-4 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
       <KeyRound className="text-muted-foreground size-4 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">Staff sign-in link</p>
+        <p className="text-sm font-medium">
+          Staff sign-in link <span className="text-muted-foreground font-normal">· Restaurant code: </span>
+          <span className="font-mono">{path.split("/").pop()}</span>
+        </p>
         <p className="text-muted-foreground truncate text-xs">
           {url}
         </p>

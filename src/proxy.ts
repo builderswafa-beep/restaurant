@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import type { Database } from "@/lib/supabase/database.types";
+import {
+  RESTAURANT_CODE_PATTERN, STAFF_RESTAURANT_COOKIE, STAFF_RESTAURANT_COOKIE_MAX_AGE,
+} from "@/features/staff/staff-device";
 
 /** Route prefixes that require a signed-in staff/platform user. */
 const PROTECTED_PREFIXES = ["/dashboard", "/station", "/onboarding", "/platform", "/kitchen", "/waiter", "/pos", "/account"];
@@ -43,6 +46,26 @@ export async function proxy(request: NextRequest) {
     login.pathname = "/login";
     login.search = `?next=${encodeURIComponent(pathname + search)}`;
     return NextResponse.redirect(login);
+  }
+  // Staff sign-in: a device that opened its restaurant's link once skips the restaurant code from then on.
+  if (pathname === "/staff-login" && !request.nextUrl.searchParams.has("change")) {
+    const saved = request.cookies.get(STAFF_RESTAURANT_COOKIE)?.value;
+    if (saved && RESTAURANT_CODE_PATTERN.test(saved)) {
+      const target = request.nextUrl.clone();
+      target.pathname = `/staff-login/${saved}`;
+      target.search = "";
+      return NextResponse.redirect(target);
+    }
+  }
+  const staffLink = /^\/staff-login\/([^/]+)\/?$/.exec(pathname);
+  if (staffLink) {
+    const code = decodeURIComponent(staffLink[1]).toLowerCase();
+    if (RESTAURANT_CODE_PATTERN.test(code)) {
+      response.cookies.set(STAFF_RESTAURANT_COOKIE, code, {
+        path: "/", maxAge: STAFF_RESTAURANT_COOKIE_MAX_AGE, sameSite: "lax", httpOnly: true,
+        secure: request.nextUrl.protocol === "https:",
+      });
+    }
   }
   if (signedIn && AUTH_PAGES.includes(pathname)) {
     const home = request.nextUrl.clone();

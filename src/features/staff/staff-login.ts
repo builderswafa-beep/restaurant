@@ -6,7 +6,7 @@ import { passwordSchema } from "@/lib/validation/auth";
  * Supabase Auth still needs an email, so each account gets a private placeholder
  * address on the reserved ".invalid" domain. Nothing is ever sent to it.
  */
-const STAFF_EMAIL_SUFFIX = ".staff.dineos.invalid";
+export const STAFF_EMAIL_SUFFIX = ".staff.dineos.invalid";
 
 export const usernameSchema = z
   .string()

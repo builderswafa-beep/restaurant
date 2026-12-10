@@ -1,12 +1,15 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { fail, fromZodError, ok, safeNextPath, type ActionResult } from "@/lib/actions";
 import { publicEnv } from "@/lib/env";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
-import { staffLoginEmail, staffSignInSchema, type StaffSignInInput } from "@/features/staff/staff-login";
+import { STAFF_RESTAURANT_COOKIE, STAFF_RESTAURANT_COOKIE_MAX_AGE } from "@/features/staff/staff-device";
+import {
+  STAFF_EMAIL_SUFFIX, staffLoginEmail, staffSignInSchema, type StaffSignInInput,
+} from "@/features/staff/staff-login";
 import {
   forgotPasswordSchema,
   signInSchema,
@@ -115,8 +118,10 @@ export async function updatePasswordAction(input: UpdatePasswordInput): Promise<
 
 export async function signOutAction(): Promise<void> {
   const supabase = await getSupabaseServerClient();
+  const { data } = await supabase.auth.getUser();
   await supabase.auth.signOut();
-  redirect("/login");
+  // Username staff go back to their restaurant's staff sign-in (remembered on this device).
+  redirect(data.user?.email?.endsWith(STAFF_EMAIL_SUFFIX) ? "/staff-login" : "/login");
 }
 
 /**
@@ -169,5 +174,9 @@ export async function staffSignInAction(input: StaffSignInInput): Promise<Action
     await supabase.auth.signOut();
     return fail("This login is switched off. Ask your manager.");
   }
+  (await cookies()).set(STAFF_RESTAURANT_COOKIE, restaurant.slug, {
+    path: "/", maxAge: STAFF_RESTAURANT_COOKIE_MAX_AGE, sameSite: "lax", httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+  });
   redirect(`/dashboard/${restaurant.slug}`);
 }

@@ -21,6 +21,12 @@ export default async function RestaurantStaffLoginPage({ params }: PageProps<"/s
           Email sign-in
         </Link>
       </p>
+      <p className="text-muted-foreground -mt-4 text-xs">
+        Not {code}?{" "}
+        <Link href="/staff-login?change=1" className="text-foreground underline-offset-4 hover:underline">
+          Use a different restaurant
+        </Link>
+      </p>
     </div>
   );
 }
