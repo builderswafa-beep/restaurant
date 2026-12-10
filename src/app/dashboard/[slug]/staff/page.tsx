@@ -23,7 +23,7 @@ export default async function StaffPage({ params }: PageProps<"/dashboard/[slug]
   const [{ data: memberships }, { data: roles }, { data: permissions }] = await Promise.all([
     supabase
       .from("staff_memberships")
-      .select("id, user_id, invited_email, display_name, role_id, branch_id, status, invite_expires_at")
+      .select("id, user_id, invited_email, display_name, role_id, branch_id, status, invite_expires_at, login_username")
       .eq("restaurant_id", restaurant.id)
       .order("created_at"),
     supabase.from("roles").select("id, name, description, is_owner").eq("restaurant_id", restaurant.id).order("created_at"),
@@ -48,6 +48,7 @@ export default async function StaffPage({ params }: PageProps<"/dashboard/[slug]
         id: m.id,
         name: m.display_name || m.invited_email || "Staff member",
         email: m.invited_email,
+        username: m.login_username,
         roleId: m.role_id,
         roleName: role?.name ?? "Unknown role",
         isOwnerRole,
@@ -96,6 +97,7 @@ export default async function StaffPage({ params }: PageProps<"/dashboard/[slug]
             roles={assignableRoles}
             branches={assignableBranches}
             canInvite={ctx.can("staff.manage") && assignableRoles.length > 0}
+            staffLoginPath={`/staff-login/${restaurant.slug}`}
             allowAllBranches={allowAllBranches}
           />
         </TabsContent>

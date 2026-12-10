@@ -9,6 +9,13 @@ import { publicEnv } from "@/lib/env";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import {
+  createStaffLoginSchema,
+  resetStaffPasswordSchema,
+  staffLoginEmail,
+  type CreateStaffLoginInput,
+  type ResetStaffPasswordInput,
+} from "./staff-login";
+import {
   inviteStaffSchema,
   updateMembershipSchema,
   type InviteStaffInput,
@@ -107,7 +114,7 @@ async function loadMembership(supabase: Supabase, ctx: StaffContext, membershipI
   if (!idSchema.safeParse(membershipId).success) return null;
   const { data } = await supabase
     .from("staff_memberships")
-    .select("id, user_id, status, branch_id, role_id")
+    .select("id, user_id, status, branch_id, role_id, login_username")
     .eq("id", membershipId)
     .eq("restaurant_id", ctx.restaurant.id)
     .maybeSingle();
@@ -211,4 +218,135 @@ export async function setRolePermissionAction(
   if (error) return fail(describeDbError(error, "Could not update the role."));
   refresh();
   return ok(null);
+}
+
+// --- Username accounts (created by the owner, no email) -------------------------
+
+function adminOrNull() {
+  try {
+    return getSupabaseAdminClient();
+  } catch {
+    return null;
+  }
+}
+const ADMIN_MISSING = "Staff logins need the server key (SUPABASE_SECRET_KEY) to be configured.";
+
+/** Creates a sign-in account with a username and password, already active. */
+export async function createStaffLoginAction(slug: string, input: CreateStaffLoginInput): Promise<ActionResult> {
+  const ctx = await getStaffContext(slug);
+  const parsed = createStaffLoginSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const v = parsed.data;
+
+  const supabase = await getSupabaseServerClient();
+  const problem = await checkAssignment(supabase, ctx, v.roleId, v.branchId);
+  if (problem) return problem;
+  const admin = adminOrNull();
+  if (!admin) return fail(ADMIN_MISSING);
+
+  const taken = { username: ["This username is already used in your restaurant"] };
+  const { data: existing } = await supabase
+    .from("staff_memberships")
+    .select("id")
+    .eq("restaurant_id", ctx.restaurant.id)
+    .eq("login_username", v.username)
+    .maybeSingle();
+  if (existing) return fail("Choose another username.", taken);
+
+  const { data: created, error: authError } = await admin.auth.admin.createUser({
+    email: staffLoginEmail(ctx.restaurant.id, v.username),
+    password: v.password,
+    email_confirm: true,
+    user_metadata: { full_name: v.displayName, staff_username: v.username },
+  });
+  if (authError || !created.user) {
+    if (authError?.code === "email_exists" || authError?.status === 422) return fail("Choose another username.", taken);
+    if (authError?.code === "weak_password") return fail("Choose a stronger password.", { password: ["Too weak"] });
+    console.error("[staff] create login failed", { code: authError?.code, status: authError?.status });
+    return fail("Could not create the login. Please try again.");
+  }
+
+  // The membership goes through RLS as the signed-in manager.
+  const now = new Date().toISOString();
+  const { error } = await supabase.from("staff_memberships").insert({
+    restaurant_id: ctx.restaurant.id,
+    user_id: created.user.id,
+    display_name: v.displayName,
+    login_username: v.username,
+    role_id: v.roleId,
+    branch_id: v.branchId,
+    status: "active",
+    invited_by: ctx.user.id,
+    activated_at: now,
+  });
+  if (error) {
+    await admin.auth.admin.deleteUser(created.user.id); // undo: no orphan logins
+    if (error.code === "23505") return fail("Choose another username.", taken);
+    return fail(describeDbError(error, "Could not add the staff member."));
+  }
+  refresh();
+  return ok(null, `Login created. ${v.displayName} signs in with the username "${v.username}".`);
+}
+
+/** Loads a username account the caller may manage (never email accounts, never yourself). */
+type StaffLogin = { id: string; user_id: string; login_username: string; branch_id: string | null };
+async function loadStaffLogin(
+  ctx: StaffContext,
+  membershipId: string,
+): Promise<{ ok: false; error: ActionResult } | { ok: true; membership: StaffLogin }> {
+  const supabase = await getSupabaseServerClient();
+  const membership = await loadMembership(supabase, ctx, membershipId);
+  if (!membership?.login_username || !membership.user_id) return { ok: false, error: fail("Staff login not found.") };
+  if (membership.user_id === ctx.user.id) return { ok: false, error: fail("Change your own password from your account menu.") };
+  if (!ctx.can("staff.manage", membership.branch_id)) return { ok: false, error: fail(NO_PERMISSION) };
+  const { data: role } = await supabase.from("roles").select("is_owner").eq("id", membership.role_id).maybeSingle();
+  if (role?.is_owner && !ctx.isOwner) return { ok: false, error: fail("Only the restaurant owner can change an owner's login.") };
+  return {
+    ok: true,
+    membership: { id: membership.id, user_id: membership.user_id, login_username: membership.login_username, branch_id: membership.branch_id },
+  };
+}
+
+export async function resetStaffPasswordAction(
+  slug: string,
+  membershipId: string,
+  input: ResetStaffPasswordInput,
+): Promise<ActionResult> {
+  const ctx = await getStaffContext(slug);
+  const parsed = resetStaffPasswordSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const found = await loadStaffLogin(ctx, membershipId);
+  if (!found.ok) return found.error;
+  const admin = adminOrNull();
+  if (!admin) return fail(ADMIN_MISSING);
+
+  const { error } = await admin.auth.admin.updateUserById(found.membership.user_id, { password: parsed.data.password });
+  if (error) {
+    if (error.code === "weak_password") return fail("Choose a stronger password.", { password: ["Too weak"] });
+    console.error("[staff] reset password failed", { code: error.code, status: error.status });
+    return fail("Could not change the password. Please try again.");
+  }
+  return ok(null, `Password changed for "${found.membership.login_username}".`);
+}
+
+/** Deletes a username login and its access to this restaurant. */
+export async function deleteStaffLoginAction(slug: string, membershipId: string): Promise<ActionResult> {
+  const ctx = await getStaffContext(slug);
+  const found = await loadStaffLogin(ctx, membershipId);
+  if (!found.ok) return found.error;
+  const admin = adminOrNull();
+  if (!admin) return fail(ADMIN_MISSING);
+
+  // Remove the membership first (RLS-checked), then the account if nothing else uses it.
+  const supabase = await getSupabaseServerClient();
+  const { data, error } = await supabase.from("staff_memberships").delete().eq("id", found.membership.id).select("id");
+  if (error) return fail(describeDbError(error, "Could not remove the staff member."));
+  if (!data?.length) return fail(NO_PERMISSION);
+  const { count } = await admin
+    .from("staff_memberships")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", found.membership.user_id);
+  if (!count) await admin.auth.admin.deleteUser(found.membership.user_id);
+  refresh();
+  return ok(null, `Login "${found.membership.login_username}" deleted.`);
 }

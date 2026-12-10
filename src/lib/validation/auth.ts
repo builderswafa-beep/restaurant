@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const email = z.email("Enter a valid email address").trim().toLowerCase().max(254);
-const password = z
+export const passwordSchema = z
   .string()
   .min(10, "Use at least 10 characters")
   .max(128, "Use at most 128 characters")
@@ -17,13 +17,13 @@ export const signInSchema = z.object({
 export const signUpSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your name").max(120),
   email,
-  password,
+  password: passwordSchema,
 });
 
 export const forgotPasswordSchema = z.object({ email });
 
 export const updatePasswordSchema = z
-  .object({ password, confirm: z.string() })
+  .object({ password: passwordSchema, confirm: z.string() })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords do not match" });
 
 export type SignInInput = z.infer<typeof signInSchema>;

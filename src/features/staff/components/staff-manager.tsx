@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Loader2, MoreHorizontal, UserPlus } from "lucide-react";
+import { Check, Copy, KeyRound, Loader2, MoreHorizontal, UserPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,12 +23,20 @@ import {
   type InviteStaffInput,
   type UpdateMembershipInput,
 } from "@/lib/validation/restaurant";
-import { inviteStaffAction, revokeInvitationAction, setMembershipStatusAction, updateMembershipAction } from "../actions";
+import {
+  createStaffLoginAction, deleteStaffLoginAction, inviteStaffAction, resetStaffPasswordAction, revokeInvitationAction,
+  setMembershipStatusAction, updateMembershipAction,
+} from "../actions";
+import {
+  createStaffLoginSchema, resetStaffPasswordSchema, type CreateStaffLoginInput, type ResetStaffPasswordInput,
+} from "../staff-login";
 
 export type StaffMember = {
   id: string;
   name: string;
   email: string | null;
+  /** Set for username logins created by the owner. */
+  username: string | null;
   roleId: string;
   roleName: string;
   isOwnerRole: boolean;
@@ -264,6 +272,226 @@ function EditDialog({
   );
 }
 
+function PasswordInput({ id, invalid, ...rest }: { id: string; invalid: boolean } & React.ComponentProps<"input">) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <Input id={id} type={shown ? "text" : "password"} autoComplete="new-password" aria-invalid={invalid} className="pr-16" {...rest} />
+      <button
+        type="button"
+        onClick={() => setShown((s) => !s)}
+        className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-2 text-xs font-medium"
+      >
+        {shown ? "Hide" : "Show"}
+      </button>
+    </div>
+  );
+}
+
+function CreateLoginDialog({
+  slug,
+  open,
+  onOpenChange,
+  roles,
+  branches,
+  allowAllBranches,
+}: {
+  slug: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  roles: RoleOption[];
+  branches: BranchOption[];
+  allowAllBranches: boolean;
+}) {
+  const { pending, startTransition, formError, setFormError } = useSubmit();
+  const defaults: CreateStaffLoginInput = {
+    displayName: "",
+    username: "",
+    password: "",
+    roleId: "",
+    branchId: allowAllBranches ? null : (branches[0]?.id ?? null),
+  };
+  const form = useForm<CreateStaffLoginInput>({ resolver: zodResolver(createStaffLoginSchema), defaultValues: defaults });
+  const { errors } = form.formState;
+
+  const onSubmit = form.handleSubmit((values) =>
+    startTransition(async () => {
+      setFormError(null);
+      const result = await createStaffLoginAction(slug, values);
+      if (result.ok) {
+        toast.success(result.message ?? "Login created.", { duration: 8000 });
+        form.reset(defaults);
+        onOpenChange(false);
+      } else {
+        setFormError(result.error);
+        applyFieldErrors(form.setError, result.fieldErrors);
+      }
+    }),
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Add a staff login</DialogTitle>
+          <DialogDescription>
+            For waiters, kitchen and counter staff. No email needed: they sign in with this username and password and land on
+            their own screen.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} noValidate className="grid gap-4">
+          <FormError message={formError} />
+          <Field id="login-name" label="Name" error={errors.displayName?.message}>
+            <Input id="login-name" autoFocus aria-invalid={!!errors.displayName} {...form.register("displayName")} />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="login-username" label="Username" error={errors.username?.message}>
+              <Input
+                id="login-username"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="e.g. ravi"
+                aria-invalid={!!errors.username}
+                {...form.register("username")}
+              />
+            </Field>
+            <Field id="login-password" label="Password" error={errors.password?.message}>
+              <PasswordInput id="login-password" invalid={!!errors.password} {...form.register("password")} />
+            </Field>
+          </div>
+          <p className="text-muted-foreground -mt-2 text-xs">Password: at least 10 characters with a letter and a number.</p>
+          <RoleAndBranchFields
+            control={form.control}
+            errors={errors}
+            roles={roles}
+            branches={branches}
+            allowAllBranches={allowAllBranches}
+            idPrefix="login"
+          />
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={pending}>
+              {pending && <Loader2 className="animate-spin" />}
+              Create login
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ResetPasswordDialog({ slug, member, onClose }: { slug: string; member: StaffMember; onClose: () => void }) {
+  const { pending, startTransition, formError, setFormError } = useSubmit();
+  const form = useForm<ResetStaffPasswordInput>({ resolver: zodResolver(resetStaffPasswordSchema), defaultValues: { password: "" } });
+
+  const onSubmit = form.handleSubmit((values) =>
+    startTransition(async () => {
+      setFormError(null);
+      const result = await resetStaffPasswordAction(slug, member.id, values);
+      if (result.ok) {
+        toast.success(result.message ?? "Password changed.");
+        onClose();
+      } else {
+        setFormError(result.error);
+        applyFieldErrors(form.setError, result.fieldErrors);
+      }
+    }),
+  );
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Reset password for {member.name}</DialogTitle>
+          <DialogDescription>Username &ldquo;{member.username}&rdquo;. Give them the new password; the old one stops working.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} noValidate className="grid gap-4">
+          <FormError message={formError} />
+          <Field id="reset-password" label="New password" error={form.formState.errors.password?.message}>
+            <PasswordInput id="reset-password" autoFocus invalid={!!form.formState.errors.password} {...form.register("password")} />
+          </Field>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={pending}>
+              {pending && <Loader2 className="animate-spin" />}
+              Change password
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteLoginDialog({ slug, member, onClose }: { slug: string; member: StaffMember; onClose: () => void }) {
+  const [pending, startTransition] = useTransition();
+  const remove = () =>
+    startTransition(async () => {
+      const result = await deleteStaffLoginAction(slug, member.id);
+      if (result.ok) {
+        toast.success(result.message ?? "Login deleted.");
+        onClose();
+      } else toast.error(result.error);
+    });
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Delete {member.name}&rsquo;s login?</DialogTitle>
+          <DialogDescription>
+            The username &ldquo;{member.username}&rdquo; stops working right away and can&rsquo;t be restored. Their past orders and payments stay
+            in your records. To pause access instead, use Deactivate.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="button" variant="destructive" disabled={pending} onClick={remove}>
+            {pending && <Loader2 className="animate-spin" />}
+            Delete login
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Shareable sign-in link for username logins. */
+function StaffLoginLink({ path }: { path: string }) {
+  const [copied, setCopied] = useState(false);
+  const url = typeof window === "undefined" ? path : `${window.location.origin}${path}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Couldn't copy. Select the link and copy it.");
+    }
+  };
+  return (
+    <div className="bg-muted/40 mb-4 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
+      <KeyRound className="text-muted-foreground size-4 shrink-0" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">Staff sign-in link</p>
+        <p className="text-muted-foreground truncate text-xs" suppressHydrationWarning>
+          {url}
+        </p>
+      </div>
+      <Button type="button" size="sm" variant="outline" onClick={copy}>
+        {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy link"}
+      </Button>
+    </div>
+  );
+}
+
 function StatusBadge({ member }: { member: StaffMember }) {
   if (member.status === "active") return <Badge variant="secondary">Active</Badge>;
   if (member.status === "deactivated") return <Badge variant="outline">Deactivated</Badge>;
@@ -277,6 +505,7 @@ export function StaffManager({
   branches,
   canInvite,
   allowAllBranches,
+  staffLoginPath,
 }: {
   slug: string;
   members: StaffMember[];
@@ -284,8 +513,12 @@ export function StaffManager({
   branches: BranchOption[];
   canInvite: boolean;
   allowAllBranches: boolean;
+  staffLoginPath: string;
 }) {
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [resetting, setResetting] = useState<StaffMember | null>(null);
+  const [deleting, setDeleting] = useState<StaffMember | null>(null);
   const [editing, setEditing] = useState<StaffMember | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -299,11 +532,17 @@ export function StaffManager({
   return (
     <>
       {canInvite && (
-        <div className="mb-4 flex justify-end">
-          <Button onClick={() => setInviteOpen(true)}>
-            <UserPlus /> Invite staff
-          </Button>
-        </div>
+        <>
+          <div className="mb-4 flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={() => setInviteOpen(true)}>
+              <UserPlus /> Invite by email
+            </Button>
+            <Button onClick={() => setLoginOpen(true)}>
+              <KeyRound /> Add staff login
+            </Button>
+          </div>
+          <StaffLoginLink path={staffLoginPath} />
+        </>
       )}
 
       {members.length === 0 ? (
@@ -328,7 +567,11 @@ export function StaffManager({
                       {m.name}
                       {m.isSelf && <span className="text-muted-foreground ml-1.5 text-xs font-normal">(you)</span>}
                     </span>
-                    {m.email && <span className="text-muted-foreground block text-xs">{m.email}</span>}
+                    {m.username ? (
+                      <span className="text-muted-foreground block text-xs">Username: {m.username}</span>
+                    ) : (
+                      m.email && <span className="text-muted-foreground block text-xs">{m.email}</span>
+                    )}
                   </TableCell>
                   <TableCell>{m.roleName}</TableCell>
                   <TableCell className="text-muted-foreground hidden md:table-cell">{m.branchName}</TableCell>
@@ -347,6 +590,9 @@ export function StaffManager({
                           {m.status !== "invited" && (
                             <DropdownMenuItem onClick={() => setEditing(m)}>Change role or branch</DropdownMenuItem>
                           )}
+                          {m.username && (
+                            <DropdownMenuItem onClick={() => setResetting(m)}>Reset password</DropdownMenuItem>
+                          )}
                           {m.status === "active" && (
                             <>
                               <DropdownMenuSeparator />
@@ -361,6 +607,11 @@ export function StaffManager({
                           {m.status === "deactivated" && (
                             <DropdownMenuItem onClick={() => run(() => setMembershipStatusAction(slug, m.id, "active"))}>
                               Reactivate
+                            </DropdownMenuItem>
+                          )}
+                          {m.username && (
+                            <DropdownMenuItem variant="destructive" onClick={() => setDeleting(m)}>
+                              Delete login
                             </DropdownMenuItem>
                           )}
                           {m.status === "invited" && (
@@ -389,6 +640,18 @@ export function StaffManager({
           allowAllBranches={allowAllBranches}
         />
       )}
+      {canInvite && (
+        <CreateLoginDialog
+          slug={slug}
+          open={loginOpen}
+          onOpenChange={setLoginOpen}
+          roles={roles}
+          branches={branches}
+          allowAllBranches={allowAllBranches}
+        />
+      )}
+      {resetting && <ResetPasswordDialog slug={slug} member={resetting} onClose={() => setResetting(null)} />}
+      {deleting && <DeleteLoginDialog slug={slug} member={deleting} onClose={() => setDeleting(null)} />}
       {editing && (
         <EditDialog
           slug={slug}

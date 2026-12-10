@@ -4,7 +4,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { fail, fromZodError, ok, safeNextPath, type ActionResult } from "@/lib/actions";
 import { publicEnv } from "@/lib/env";
+import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { staffLoginEmail, staffSignInSchema, type StaffSignInInput } from "@/features/staff/staff-login";
 import {
   forgotPasswordSchema,
   signInSchema,
@@ -115,4 +117,57 @@ export async function signOutAction(): Promise<void> {
   const supabase = await getSupabaseServerClient();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+/**
+ * Staff sign-in with the username and password the owner set. The restaurant
+ * code (its slug) picks the restaurant, so usernames only need to be unique there.
+ */
+export async function staffSignInAction(input: StaffSignInInput): Promise<ActionResult> {
+  const parsed = staffSignInSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { restaurant: code, username, password } = parsed.data;
+  const wrong = fail("Incorrect username or password.");
+
+  // Only the id is read, to build the account's sign-in address.
+  let restaurant: { id: string; slug: string } | null = null;
+  try {
+    const { data } = await getSupabaseAdminClient().from("restaurants").select("id, slug").eq("slug", code).maybeSingle();
+    restaurant = data;
+  } catch {
+    return fail("Staff sign-in is unavailable right now. Please try again shortly.");
+  }
+  if (!restaurant) return fail("Check the restaurant code.", { restaurant: ["Unknown restaurant"] });
+
+  const supabase = await getSupabaseServerClient();
+  const { data: signedIn, error } = await supabase.auth.signInWithPassword({
+    email: staffLoginEmail(restaurant.id, username),
+    password,
+  });
+  if (error || !signedIn.user) {
+    if (error?.code === "over_request_rate_limit" || error?.status === 429) {
+      return fail("Too many sign-in attempts. Wait 5 minutes and try again.");
+    }
+    if (error?.code === "user_banned") return fail("This account is suspended.");
+    if (error && error.code !== "invalid_credentials") {
+      console.error("staffSignIn failed", { code: error.code, status: error.status });
+      return fail("Sign-in is unavailable right now. Please try again shortly.");
+    }
+    return wrong;
+  }
+
+  // A switched-off login must not stay signed in.
+  const { data: membership } = await supabase
+    .from("staff_memberships")
+    .select("id")
+    .eq("restaurant_id", restaurant.id)
+    .eq("user_id", signedIn.user.id)
+    .eq("status", "active")
+    .limit(1)
+    .maybeSingle();
+  if (!membership) {
+    await supabase.auth.signOut();
+    return fail("This login is switched off. Ask your manager.");
+  }
+  redirect(`/dashboard/${restaurant.slug}`);
 }

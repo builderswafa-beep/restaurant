@@ -5,6 +5,7 @@ import { NAV_ITEMS } from "@/features/dashboard/nav";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { stationAccess, stationRedirect } from "@/features/stations/stations";
+import { accountLabel } from "@/features/staff/staff-login";
 import { getStaffContext } from "@/lib/auth/session";
 import { isConfiguredAtRuntime } from "@/components/config-gate";
 import { restaurantLogoUrl } from "@/lib/storage";
@@ -54,7 +55,7 @@ export default async function RestaurantDashboardLayout({ children, params }: La
       slug={ctx.restaurant.slug}
       restaurantName={ctx.restaurant.name}
       logoUrl={restaurantLogoUrl(ctx.restaurant.logo_path)}
-      userEmail={ctx.user.email}
+      userEmail={accountLabel(ctx.user.email) ?? null}
       roleNames={ctx.roleNames}
       nav={nav}
       branches={ctx.branches.map((b) => ({ id: b.id, name: b.name, isActive: b.is_active }))}

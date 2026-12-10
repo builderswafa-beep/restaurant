@@ -22,6 +22,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       )}
       <SignInForm next={next} />
       <p className="text-muted-foreground text-sm">
+        Staff with a username?{" "}
+        <Link href="/staff-login" className="text-foreground font-medium underline-offset-4 hover:underline">
+          Staff sign in
+        </Link>
+      </p>
+      <p className="text-muted-foreground -mt-4 text-sm">
         New restaurant?{" "}
         <Link href="/signup" className="text-foreground font-medium underline-offset-4 hover:underline">
           Create an account

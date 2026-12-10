@@ -19,7 +19,8 @@ import {
   type SignUpInput,
   type UpdatePasswordInput,
 } from "@/lib/validation/auth";
-import { requestPasswordResetAction, signInAction, signUpAction, updatePasswordAction } from "../actions";
+import { requestPasswordResetAction, signInAction, signUpAction, staffSignInAction, updatePasswordAction } from "../actions";
+import { staffSignInSchema, type StaffSignInInput } from "@/features/staff/staff-login";
 
 function Submit({ pending, children }: { pending: boolean; children: React.ReactNode }) {
   return (
@@ -172,6 +173,58 @@ export function UpdatePasswordForm() {
         <Input id="confirm" type="password" autoComplete="new-password" aria-invalid={!!errors.confirm} {...form.register("confirm")} />
       </Field>
       <Submit pending={pending}>Update password</Submit>
+    </form>
+  );
+}
+
+/** Username sign-in for staff accounts the owner created. */
+export function StaffSignInForm({ restaurant }: { restaurant?: string }) {
+  const [pending, startTransition] = useTransition();
+  const [formError, setFormError] = useState<string | null>(null);
+  const form = useForm<StaffSignInInput>({
+    resolver: zodResolver(staffSignInSchema),
+    defaultValues: { restaurant: restaurant ?? "", username: "", password: "" },
+  });
+  const { errors } = form.formState;
+
+  const onSubmit = form.handleSubmit((values) =>
+    startTransition(async () => {
+      setFormError(null);
+      const result = await staffSignInAction(values);
+      if (result && !result.ok) {
+        setFormError(result.error);
+        applyFieldErrors(form.setError, result.fieldErrors);
+        form.resetField("password");
+      }
+    }),
+  );
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="grid gap-4">
+      <FormError message={formError} />
+      {restaurant ? (
+        <input type="hidden" {...form.register("restaurant")} />
+      ) : (
+        <Field id="restaurant" label="Restaurant code" error={errors.restaurant?.message}>
+          <Input id="restaurant" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-invalid={!!errors.restaurant} {...form.register("restaurant")} />
+        </Field>
+      )}
+      <Field id="username" label="Username" error={errors.username?.message}>
+        <Input
+          id="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          autoFocus
+          aria-invalid={!!errors.username}
+          {...form.register("username")}
+        />
+      </Field>
+      <Field id="password" label="Password" error={errors.password?.message}>
+        <Input id="password" type="password" autoComplete="current-password" aria-invalid={!!errors.password} {...form.register("password")} />
+      </Field>
+      <Submit pending={pending}>Sign in</Submit>
     </form>
   );
 }

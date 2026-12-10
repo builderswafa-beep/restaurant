@@ -2706,6 +2706,7 @@ export type Database = {
           restaurant_id: string;
           user_id: string | null;
           invited_email: string | null;
+          login_username: string | null;
           role_id: string;
           branch_id: string | null;
           status: Database["public"]["Enums"]["membership_status"];
@@ -2723,6 +2724,7 @@ export type Database = {
           restaurant_id: string;
           user_id?: string | null;
           invited_email?: string | null;
+          login_username?: string | null;
           role_id: string;
           branch_id?: string | null;
           status?: Database["public"]["Enums"]["membership_status"];
@@ -2740,6 +2742,7 @@ export type Database = {
           restaurant_id?: string;
           user_id?: string | null;
           invited_email?: string | null;
+          login_username?: string | null;
           role_id?: string;
           branch_id?: string | null;
           status?: Database["public"]["Enums"]["membership_status"];

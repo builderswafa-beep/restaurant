@@ -4,6 +4,7 @@ import { isConfiguredAtRuntime } from "@/components/config-gate";
 import { getActiveBranch } from "@/features/dashboard/branch";
 import { StationShell } from "@/features/stations/components/station-shell";
 import { stationAccess } from "@/features/stations/stations";
+import { accountLabel } from "@/features/staff/staff-login";
 import { getStaffContext } from "@/lib/auth/session";
 import { restaurantLogoUrl } from "@/lib/storage";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -39,7 +40,7 @@ export default async function StationLayout({ children, params }: LayoutProps<"/
       slug={ctx.restaurant.slug}
       restaurantName={ctx.restaurant.name}
       logoUrl={restaurantLogoUrl(ctx.restaurant.logo_path)}
-      userEmail={ctx.user.email}
+      userEmail={accountLabel(ctx.user.email)}
       roleNames={ctx.roleNames}
       stations={access.stations}
       canManageMenu={access.stationOnly && access.extraSegments.has("menu")}
