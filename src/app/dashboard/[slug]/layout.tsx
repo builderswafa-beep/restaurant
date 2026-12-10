@@ -2,6 +2,7 @@ import { ConfigRequired } from "@/components/config-required";
 import { getActiveBranch } from "@/features/dashboard/branch";
 import { DashboardShell } from "@/features/dashboard/components/dashboard-shell";
 import { NAV_ITEMS } from "@/features/dashboard/nav";
+import { allowedStations } from "@/features/stations/stations";
 import { getStaffContext } from "@/lib/auth/session";
 import { isConfiguredAtRuntime } from "@/components/config-gate";
 import { restaurantLogoUrl } from "@/lib/storage";
@@ -45,6 +46,7 @@ export default async function RestaurantDashboardLayout({ children, params }: La
       activeBranchId={branch?.id ?? null}
       restaurantId={ctx.restaurant.id}
       userId={ctx.user.id}
+      stations={allowedStations((p) => ctx.can(p))}
       unreadCount={Math.max(0, (total ?? 0) - (read ?? 0))}
     >
       {children}

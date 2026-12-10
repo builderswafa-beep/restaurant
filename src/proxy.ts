@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import type { Database } from "@/lib/supabase/database.types";
 
 /** Route prefixes that require a signed-in staff/platform user. */
-const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/platform", "/kitchen", "/waiter", "/pos", "/account"];
+const PROTECTED_PREFIXES = ["/dashboard", "/station", "/onboarding", "/platform", "/kitchen", "/waiter", "/pos", "/account"];
 /** Auth pages a signed-in user should skip. */
 const AUTH_PAGES = ["/login", "/signup"];
 

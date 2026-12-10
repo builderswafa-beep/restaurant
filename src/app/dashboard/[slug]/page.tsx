@@ -10,7 +10,9 @@ import {
   type QuickIcon, type RecentOrderRow, type TableTile, type TopDish,
 } from "@/features/dashboard/components/overview-home";
 import type { Permission } from "@/lib/auth/permissions";
-import { requirePermission } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
+import { allowedStations, stationHref } from "@/features/stations/stations";
+import { getStaffContext, requirePermission } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/money";
 import { MENU_MEDIA_BUCKET, publicStorageUrl } from "@/lib/storage";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -42,6 +44,12 @@ function tableGroup(status: string): TableTile["group"] {
 
 export default async function OverviewPage({ params }: PageProps<"/dashboard/[slug]">) {
   const { slug } = await params;
+  const staff = await getStaffContext(slug);
+  // Floor staff (waiters, kitchen, cashiers) have no overview: open their station instead.
+  if (!staff.can("dashboard.view")) {
+    const [station] = allowedStations((p) => staff.can(p));
+    if (station) redirect(stationHref(staff.restaurant.slug, station));
+  }
   const ctx = await requirePermission(slug, "dashboard.view");
   const branch = await getActiveBranch(ctx);
   const supabase = await getSupabaseServerClient();

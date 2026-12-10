@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { useTheme } from "next-themes";
 import {
-  BarChart3, Bell, Box, Building2, CalendarClock, ChefHat, ChevronsLeft, ChevronsRight, ClipboardList, CreditCard,
+  BarChart3, Bell, MonitorSmartphone, Box, Building2, CalendarClock, ChefHat, ChevronsLeft, ChevronsRight, ClipboardList, CreditCard,
   FileText, Gift, LayoutDashboard, LayoutGrid, LogOut, Menu as MenuIcon, Monitor, Moon, Package, QrCode, Receipt,
   Settings, Star, Sun, Tag, Truck, UserCog, Users, UtensilsCrossed, KeyRound,
 } from "lucide-react";
@@ -24,6 +24,7 @@ import { signOutAction } from "@/features/auth/actions";
 import { selectBranchAction } from "../actions";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import type { NavIcon, NavItem } from "../nav";
+import { STATIONS, stationHref, type StationKey } from "@/features/stations/stations";
 
 const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   overview: LayoutDashboard, orders: ClipboardList, menu: UtensilsCrossed, categories: LayoutGrid, food3d: Box,
@@ -46,6 +47,8 @@ type Props = {
   restaurantId: string;
   userId: string;
   children: ReactNode;
+  /** Station screens this user can open. */
+  stations: StationKey[];
 };
 
 function NavLinks({
@@ -239,6 +242,28 @@ export function DashboardShell(props: Props) {
             </Select>
           )}
           <div className="ml-auto flex items-center gap-1.5">
+            {props.stations.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="bg-background/50 rounded-full">
+                    <MonitorSmartphone /> <span className="hidden lg:inline">Staff screens</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64">
+                  <DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
+                    Full-screen screens for staff devices
+                  </DropdownMenuLabel>
+                  {STATIONS.filter((s) => props.stations.includes(s.key)).map((s) => (
+                    <DropdownMenuItem key={s.key} asChild>
+                      <Link href={stationHref(slug, s.key)} className="flex flex-col items-start gap-0">
+                        <span className="font-medium">{s.label}</span>
+                        <span className="text-muted-foreground text-xs">{s.description}</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
             <NotificationBell
               slug={slug}
               restaurantId={props.restaurantId}
