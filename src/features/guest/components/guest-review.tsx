@@ -67,9 +67,58 @@ function GoogleReviewButton({ url }: { url: string }) {
 }
 
 /**
- * Shown once the table's bill is paid: a short food/service rating saved for the
- * restaurant, then an optional link to its Google reviews (offered to everyone,
- * whatever the rating). `checkKey` changes when payment may have happened.
+ * Google-first ask, used when the restaurant has set its Google review link:
+ * guests go straight to Google's review form (Google doesn't allow embedding it).
+ */
+function GoogleReviewCard({ url, restaurantName, onClose }: { url: string; restaurantName: string; onClose: () => void }) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <section
+      aria-labelledby="guest-review-title"
+      className="glass shadow-elev-2 relative mx-4 mb-3 grid gap-4 rounded-3xl border p-5"
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close"
+        className="text-muted-foreground hover:bg-muted absolute top-3 right-3 flex size-9 items-center justify-center rounded-full"
+      >
+        <X className="size-4" />
+      </button>
+      <div className="pr-8">
+        <h2 id="guest-review-title" className="font-display text-lg font-bold tracking-tight">
+          {opened ? "Thank you!" : "Your bill is settled. Enjoyed your meal?"}
+        </h2>
+        <p className="text-muted-foreground text-sm">
+          {opened
+            ? `Your Google review helps ${restaurantName} a lot.`
+            : `Tell others about ${restaurantName} on Google. It takes less than a minute.`}
+        </p>
+      </div>
+      <div className="flex justify-center gap-1" aria-hidden>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <Star key={n} className="size-8" style={{ color: "#f4b400", fill: "#f4b400" }} />
+        ))}
+      </div>
+      <Button
+        asChild
+        size="lg"
+        className="h-12 w-full rounded-2xl font-semibold"
+        style={{ background: "var(--brand)", color: "var(--brand-foreground)" }}
+      >
+        <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => setOpened(true)}>
+          Write a Google review
+          <ExternalLink className="size-4" />
+        </a>
+      </Button>
+    </section>
+  );
+}
+
+/**
+ * Shown once the table's bill is paid. With a Google review link set, guests are
+ * sent straight to Google; otherwise they rate food and service for the
+ * restaurant here. `checkKey` changes when payment may have happened.
  */
 export function GuestReview({ checkKey, restaurantName }: { checkKey: string; restaurantName: string }) {
   const [state, setState] = useState<FeedbackState | null>(null);
@@ -94,7 +143,8 @@ export function GuestReview({ checkKey, restaurantName }: { checkKey: string; re
 
   if (!state?.eligible || dismissed) return null;
   const googleUrl = state.google_review_url || null;
-  if (state.submitted && !googleUrl) return null;
+  if (googleUrl) return <GoogleReviewCard url={googleUrl} restaurantName={restaurantName} onClose={() => setDismissed(true)} />;
+  if (state.submitted) return null;
 
   const submit = async () => {
     if (!food || sending) return;

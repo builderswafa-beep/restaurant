@@ -278,7 +278,7 @@ export function RestaurantOperationsForm({
             id="googleReviewUrl"
             label="Google review link (optional)"
             error={errors.googleReviewUrl?.message}
-            description="Shown to every guest after they leave a review. Find it in Google Business Profile under “Ask for reviews”."
+            description="When set, guests are sent straight to Google to review you once their bill is paid (instead of the in-app rating). Find it in Google Business Profile under “Ask for reviews”."
           >
             <Input id="googleReviewUrl" type="url" inputMode="url" placeholder="https://g.page/r/…/review" {...form.register("googleReviewUrl")} />
           </Field>
