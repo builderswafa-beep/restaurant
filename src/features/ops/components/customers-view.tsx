@@ -12,13 +12,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createCustomerAction } from "../crm-actions";
 import type { CustomerRow } from "../crm-data";
+import { CustomerDetailSheet } from "./customer-detail-sheet";
 
 export function CustomersView({
   slug,
+  currency,
   customers,
   canManage,
 }: {
   slug: string;
+  currency: string;
   customers: CustomerRow[];
   canManage: boolean;
 }) {
@@ -29,6 +32,7 @@ export function CustomersView({
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [pending, start] = useTransition();
+  const [selected, setSelected] = useState<string | null>(null);
 
   const filtered = customers.filter((c) => {
     if (!search.trim()) return true;
@@ -57,7 +61,13 @@ export function CustomersView({
       ) : (
         <div className="divide-y rounded-xl border bg-card">
           {filtered.map((c) => (
-            <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+            <button
+              type="button"
+              key={c.id}
+              onClick={() => setSelected(c.id)}
+              className="hover:bg-muted/50 flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left text-sm transition-colors first:rounded-t-xl last:rounded-b-xl"
+              aria-label={`Open ${c.full_name ?? "guest"}`}
+            >
               <div>
                 <p className="font-medium">{c.full_name ?? "Guest"}</p>
                 <p className="text-xs text-muted-foreground">{[c.phone, c.email].filter(Boolean).join(" · ")}</p>
@@ -67,10 +77,18 @@ export function CustomersView({
                 <Badge variant="secondary">{c.tier}</Badge>
                 <Badge variant="outline">{c.loyalty_points} pts</Badge>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       )}
+
+      <CustomerDetailSheet
+        slug={slug}
+        currency={currency}
+        customerId={selected}
+        canManage={canManage}
+        onOpenChange={(o) => !o && setSelected(null)}
+      />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

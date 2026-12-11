@@ -14,7 +14,7 @@ export default async function CustomersPage({ params }: PageProps<"/dashboard/[s
 
   return (
     <>
-      <PageHeader title="Customers" description="Guest directory, consent status, and loyalty balances." />
+      <PageHeader title="Customers" description="Guest directory, consent status, and loyalty balances. Tap a customer to view or edit them." />
       <div className="mb-4">
         <CustomerOffersPanel
           slug={ctx.restaurant.slug}
@@ -26,6 +26,7 @@ export default async function CustomersPage({ params }: PageProps<"/dashboard/[s
       </div>
       <CustomersView
         slug={ctx.restaurant.slug}
+        currency={ctx.restaurant.currency}
         customers={customers}
         canManage={ctx.can("customers.manage")}
       />
