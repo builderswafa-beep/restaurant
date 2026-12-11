@@ -9,6 +9,8 @@ import { formatMoney } from "@/lib/money";
 import { customerSignOutAction } from "../actions";
 import { formatContact } from "../contact";
 import type { CustomerMembership } from "../types";
+import { CustomerPasswordForm } from "./customer-password-form";
+import { InstallAppPrompt } from "./install-app-prompt";
 import { CustomerSignIn } from "./customer-sign-in";
 
 export type HomeMembership = CustomerMembership & { logoUrl: string | null };
@@ -23,6 +25,7 @@ function Shell({ children, right }: { children: React.ReactNode; right?: React.R
         </div>
         {right}
       </header>
+      <InstallAppPrompt name="My DineOS" />
       {children}
     </main>
   );
@@ -134,6 +137,10 @@ export function CustomerHome({ signedInAs, memberships }: { signedInAs: string |
       {memberships.length > 0 && (
         <p className="text-muted-foreground text-center text-xs">Open a restaurant to see your bills and edit your profile there.</p>
       )}
+      <section className="bg-card grid gap-2 rounded-3xl border p-5" aria-label="Password">
+        <h2 className="text-sm font-semibold">Password</h2>
+        <CustomerPasswordForm />
+      </section>
     </Shell>
   );
 }

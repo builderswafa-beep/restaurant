@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 import { customerSignOutAction, setMarketingConsentAction } from "../actions";
 import { formatContact } from "../contact";
 import type { CustomerAccount, WelcomeCredit } from "../types";
+import { CustomerPasswordForm } from "./customer-password-form";
+import { InstallAppPrompt } from "./install-app-prompt";
 import { CustomerProfileForm } from "./customer-profile-form";
 import { CustomerSignIn } from "./customer-sign-in";
 import { LoyaltyScratchCard } from "./loyalty-scratch-card";
@@ -169,6 +171,7 @@ function Member({ restaurant, account }: { restaurant: RestaurantInfo; account: 
         subtitle={`${customer.full_name ? `${customer.full_name} · ` : ""}${formatContact(customer.signed_in_with === "phone" ? customer.phone : customer.email)}`}
         onSignOut={pending ? undefined : signOut}
       />
+      <InstallAppPrompt name={restaurant.name} />
 
       <Section icon={Wallet} title="Wallet">
         <div className="flex items-baseline justify-between gap-2">
@@ -309,6 +312,9 @@ function Member({ restaurant, account }: { restaurant: RestaurantInfo; account: 
 
       <Section icon={UserRound} title="My profile">
         <CustomerProfileForm slug={restaurant.slug} customer={customer} />
+        <div className="border-t pt-3">
+          <CustomerPasswordForm />
+        </div>
       </Section>
 
       <Section icon={Gift} title="Preferences">

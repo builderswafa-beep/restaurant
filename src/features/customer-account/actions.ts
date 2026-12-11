@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { fail, ok, safeNextPath, type ActionResult } from "@/lib/actions";
 import { publicEnv } from "@/lib/env";
+import { passwordSchema } from "@/lib/validation/auth";
 import { describeOrderError } from "@/lib/order-errors";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -155,6 +156,63 @@ export async function verifyCustomerOtpAction(
   if (error) return authFailure(error, contact.kind);
   if (!slug) return ok(null);
   return claim(supabase, slug.data!, profile.data);
+}
+
+/**
+ * Sign in with a mobile number or email and the password the customer set. With a
+ * restaurant, also join it (same as after a code).
+ */
+export async function passwordSignInAction(
+  slugInput: string | null,
+  contactInput: string,
+  password: string,
+  profileInput: z.input<typeof profileSchema>,
+): Promise<ActionResult<ClaimResult | null>> {
+  const slug = slugInput === null ? null : slugSchema.safeParse(slugInput);
+  const contact = parseContact(contactInput);
+  const profile = profileSchema.safeParse(profileInput);
+  if ((slug && !slug.success) || !contact || !profile.success) return fail("Please check your details.");
+  if (!password || password.length > 128) return fail("Enter your password.");
+  if (
+    !(await allow(`cust-pw:${sha256(contact.value).slice(0, 32)}`, 8, 600)) ||
+    !(await allow(`cust-pw-ip:${await clientKey()}`, 30, 600))
+  ) {
+    return fail("Too many attempts. Please wait a few minutes or sign in with a code.");
+  }
+  const supabase = await getSupabaseServerClient();
+  const { error } =
+    contact.kind === "phone"
+      ? await supabase.auth.signInWithPassword({ phone: contact.value, password })
+      : await supabase.auth.signInWithPassword({ email: contact.value, password });
+  if (error) {
+    if (error.code === "invalid_credentials" || error.status === 400) {
+      return fail("That password doesn't match. Sign in with a code instead, then set a password in your account.");
+    }
+    return authFailure(error, contact.kind);
+  }
+  if (!slug) return ok(null);
+  return claim(supabase, slug.data!, profile.data);
+}
+
+/** A signed-in customer creates or changes their password, so next time they can skip the code. */
+export async function setCustomerPasswordAction(password: string, confirm: string): Promise<ActionResult> {
+  const parsed = passwordSchema.safeParse(password);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Choose a stronger password.");
+  if (password !== confirm) return fail("The two passwords don't match.");
+  const supabase = await getSupabaseServerClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub || !signedInContact(data.claims)) return fail("Sign in to your customer account first.");
+  const { error } = await supabase.auth.updateUser({ password: parsed.data });
+  if (error) {
+    if (error.code === "reauthentication_needed" || error.code === "session_expired") {
+      return fail("For your safety, sign out and sign in again with a code, then set your password.");
+    }
+    if (error.code === "same_password") return fail("That's already your password.");
+    if (error.code === "weak_password") return fail("Choose a stronger password: at least 10 characters with letters and numbers.");
+    console.error("customer password error", error.code, error.message);
+    return fail("Could not save your password. Please try again.");
+  }
+  return ok(null, "Password saved. Next time you can sign in with it instead of a code.");
 }
 
 /** For a customer already signed in on this device: join this restaurant. */

@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowLeft, Loader2, Mail, Smartphone } from "lucide-react";
+import { ArrowLeft, KeyRound, Loader2, Mail, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   joinRestaurantAction,
+  passwordSignInAction,
   sendCustomerOtpAction,
   verifyCustomerOtpAction,
   type ClaimResult,
@@ -49,6 +50,8 @@ export function CustomerSignIn({
   const [consent, setConsent] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [useOther, setUseOther] = useState(false);
+  const [withPassword, setWithPassword] = useState(false);
+  const [password, setPassword] = useState("");
 
   const profile = { fullName: name.trim() || undefined, marketingConsent: consent };
 
@@ -60,6 +63,16 @@ export function CustomerSignIn({
       setPhone(res.data.contact);
       setCode("");
       setStep("code");
+    });
+  }
+
+  function signInWithPassword() {
+    setError(null);
+    start(async () => {
+      const res = await passwordSignInAction(slug, phoneInput, password, profile);
+      if (!res.ok) return setError(res.error);
+      setPassword("");
+      onJoined(res.data);
     });
   }
 
@@ -172,7 +185,8 @@ export function CustomerSignIn({
       className="grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        sendCode();
+        if (withPassword) signInWithPassword();
+        else sendCode();
       }}
     >
       <div role="tablist" aria-label="Sign in with" className="bg-muted grid grid-cols-2 gap-1 rounded-xl p-1 text-sm">
@@ -216,15 +230,52 @@ export function CustomerSignIn({
             className="h-12 rounded-xl pl-9 text-base"
           />
         </div>
-        <p className="text-muted-foreground text-xs">
-          {method === "phone" ? "We'll text you a code." : "We'll email you a code."} New here? This creates your account.
-        </p>
+        {!withPassword && (
+          <p className="text-muted-foreground text-xs">
+            {method === "phone" ? "We'll text you a code." : "We'll email you a code."} New here? This creates your account.
+          </p>
+        )}
       </div>
+      {withPassword && (
+        <div className="grid gap-1.5">
+          <Label htmlFor="cust-password">Password</Label>
+          <div className="relative">
+            <KeyRound className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
+            <Input
+              id="cust-password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              maxLength={128}
+              className="h-12 rounded-xl pl-9 text-base"
+            />
+          </div>
+        </div>
+      )}
+      {withPassword && extras}
       {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-      <Button type="submit" size="lg" className="h-12 rounded-2xl font-semibold" style={brandButton} disabled={pending || phoneInput.trim().length < (method === "phone" ? 8 : 5)}>
+      <Button
+        type="submit"
+        size="lg"
+        className="h-12 rounded-2xl font-semibold"
+        style={brandButton}
+        disabled={pending || phoneInput.trim().length < (method === "phone" ? 8 : 5) || (withPassword && !password)}
+      >
         {pending && <Loader2 className="animate-spin" />}
-        Send code
+        {withPassword ? "Sign in" : "Send code"}
       </Button>
+      <button
+        type="button"
+        className="text-muted-foreground text-sm underline underline-offset-4"
+        onClick={() => {
+          setWithPassword((v) => !v);
+          setPassword("");
+          setError(null);
+        }}
+      >
+        {withPassword ? "Send me a code instead" : "I have a password"}
+      </button>
     </form>
   );
 }

@@ -40,6 +40,10 @@ async function Account({ params }: { params: PageProps<"/r/[slug]/account">["par
   const r = data.restaurant;
   return (
     <div className="bg-ivory/60 dark:bg-background min-h-dvh" style={{ ["--brand" as string]: r.brand_primary }}>
+      {/* Home-screen app: React places these in <head>. */}
+      <link rel="manifest" href={`/r/${r.slug}/manifest.webmanifest`} />
+      <link rel="apple-touch-icon" href={`/r/${r.slug}/app-icon?size=180`} />
+      <meta name="apple-mobile-web-app-title" content={r.name} />
       <CustomerAccountView
         restaurant={{ slug: r.slug, name: r.name, currency: r.currency, logoUrl: restaurantLogoUrl(r.logo_path), welcome: r.welcome_credit }}
         state={
