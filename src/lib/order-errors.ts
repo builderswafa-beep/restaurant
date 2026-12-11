@@ -58,6 +58,9 @@ export const ORDER_ERROR_TEXT: Record<string, string> = {
   wallet_exceeds_bill: "Nothing is left on the bill to take the credit off.",
   wallet_applied: "A wallet credit is on this bill. Remove that discount before changing the customer.",
   phone_required: "Sign in with your phone number first.",
+  pill_locked: "Pay for another visit to unlock this circle.",
+  scratch_card_off: "The scratch card isn't switched on.",
+  reward_not_ready: "This customer has no reward waiting to be given.",
 };
 
 export function describeOrderError(error: { message?: string; details?: string | null } | null | undefined): string | null {

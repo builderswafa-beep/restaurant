@@ -1283,6 +1283,69 @@ export type Database = {
         };
         Relationships: [];
       };
+      loyalty_scratch_rewards: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          customer_id: string;
+          cycle: number;
+          reward_title: string;
+          unlocked_at: string;
+          given_at: string | null;
+          given_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          customer_id: string;
+          cycle: number;
+          reward_title: string;
+          unlocked_at?: string;
+          given_at?: string | null;
+          given_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          customer_id?: string;
+          cycle?: number;
+          reward_title?: string;
+          unlocked_at?: string;
+          given_at?: string | null;
+          given_by?: string | null;
+        };
+        Relationships: [];
+      };
+      loyalty_scratch_rounds: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          customer_id: string;
+          cycle: number;
+          round: number;
+          points_awarded: number;
+          scratched_at: string;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          customer_id: string;
+          cycle?: number;
+          round: number;
+          points_awarded: number;
+          scratched_at?: string;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          customer_id?: string;
+          cycle?: number;
+          round?: number;
+          points_awarded?: number;
+          scratched_at?: string;
+        };
+        Relationships: [];
+      };
       loyalty_transactions: {
         Row: {
           id: string;
@@ -2519,6 +2582,7 @@ export type Database = {
           google_review_url: string | null;
           upi_vpa: string | null;
           welcome_credit_config: Json;
+          scratch_card_config: Json;
         };
         Insert: {
           restaurant_id: string;
@@ -2548,6 +2612,7 @@ export type Database = {
           google_review_url?: string | null;
           upi_vpa?: string | null;
           welcome_credit_config?: Json;
+          scratch_card_config?: Json;
         };
         Update: {
           restaurant_id?: string;
@@ -2577,6 +2642,7 @@ export type Database = {
           google_review_url?: string | null;
           upi_vpa?: string | null;
           welcome_credit_config?: Json;
+          scratch_card_config?: Json;
         };
         Relationships: [];
       };
@@ -3627,6 +3693,12 @@ export type Database = {
         };
         Returns: Json;
       };
+      give_scratch_reward: {
+        Args: {
+          p_customer_id: string;
+        };
+        Returns: unknown;
+      };
       guest_feedback_state: {
         Args: {
           p_guest_token_hash: string;
@@ -3773,6 +3845,13 @@ export type Database = {
         };
         Returns: unknown;
       };
+      scratch_loyalty_pill: {
+        Args: {
+          p_restaurant_slug: string;
+          p_round: number;
+        };
+        Returns: Json;
+      };
       send_customer_offer: {
         Args: {
           p_restaurant_id: string;
@@ -3854,6 +3933,16 @@ export type Database = {
           p_points_per_100_minor: unknown;
           p_redeem_value_minor: number;
           p_min_redeem_points?: number;
+        };
+        Returns: unknown;
+      };
+      update_scratch_card_config: {
+        Args: {
+          p_restaurant_id: string;
+          p_enabled: boolean;
+          p_points_per_round: number;
+          p_reward_title: string;
+          p_reward_note: string;
         };
         Returns: unknown;
       };

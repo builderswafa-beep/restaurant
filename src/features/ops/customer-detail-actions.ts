@@ -31,6 +31,13 @@ export type CustomerDetail = {
   /** Empty when the viewer can't see billing. */
   wallet: { id: string; amount_minor: number; min_bill_minor: number; expires_at: string | null; redeemed_amount_minor: number | null; redeemed_at: string | null; created_at: string }[];
   bills: { id: string; invoice_number: string | null; status: string; total_minor: number; date: string }[];
+  /** Scratch card progress: the current card, and rewards unlocked or given. */
+  scratch: {
+    cycle: number;
+    scratched: number;
+    pending: { title: string; unlocked_at: string } | null;
+    given: { title: string; given_at: string }[];
+  };
   /** Totals over paid bills (only when the viewer can see billing). */
   visits: number;
   spentMinor: number;
@@ -41,7 +48,7 @@ export async function customerDetailAction(slug: string, customerId: string): Pr
   const ctx = await requirePermission(slug, "customers.view");
   if (!id.safeParse(customerId).success) return fail("Unknown customer.");
   const supabase = await getSupabaseServerClient();
-  const [cust, points, wallet, bills] = await Promise.all([
+  const [cust, points, wallet, bills, rounds, rewards] = await Promise.all([
     supabase
       .from("customers")
       .select("id, full_name, phone, email, birthday, city, tier, notes, loyalty_points, marketing_consent, birthday_offers_consent, user_id, first_seen_at, last_seen_at")
@@ -66,6 +73,12 @@ export async function customerDetailAction(slug: string, customerId: string): Pr
       .neq("status", "draft")
       .order("created_at", { ascending: false })
       .limit(100),
+    supabase.from("loyalty_scratch_rounds").select("cycle, round").eq("customer_id", customerId),
+    supabase
+      .from("loyalty_scratch_rewards")
+      .select("cycle, reward_title, unlocked_at, given_at")
+      .eq("customer_id", customerId)
+      .order("cycle", { ascending: false }),
   ]);
   if (!cust.data) return fail("Customer not found.");
   const allBills = (bills.data ?? []).map((b) => ({
@@ -76,6 +89,9 @@ export async function customerDetailAction(slug: string, customerId: string): Pr
     date: b.issued_at ?? b.created_at,
   }));
   const paid = allBills.filter((b) => b.status === "paid");
+  const given = (rewards.data ?? []).filter((r) => r.given_at);
+  const pending = (rewards.data ?? []).find((r) => !r.given_at) ?? null;
+  const cycle = given.length + 1;
   return ok({
     customer: cust.data as CustomerDetail["customer"],
     points: points.data ?? [],
@@ -86,6 +102,12 @@ export async function customerDetailAction(slug: string, customerId: string): Pr
       redeemed_amount_minor: w.redeemed_amount_minor === null ? null : Number(w.redeemed_amount_minor),
     })),
     bills: allBills.slice(0, 20),
+    scratch: {
+      cycle,
+      scratched: (rounds.data ?? []).filter((r) => r.cycle === cycle).length,
+      pending: pending ? { title: pending.reward_title, unlocked_at: pending.unlocked_at } : null,
+      given: given.map((r) => ({ title: r.reward_title, given_at: r.given_at as string })),
+    },
     visits: paid.length,
     spentMinor: paid.reduce((s, b) => s + b.total_minor, 0),
   });
@@ -177,4 +199,15 @@ export async function changeCustomerPointsAction(
   }
   refresh();
   return ok(null, points > 0 ? `Added ${points} points.` : `Took away ${-points} points.`);
+}
+
+/** Staff hand over the scratch-card reward a customer has unlocked; their next card starts. */
+export async function giveScratchRewardAction(slug: string, customerId: string): Promise<ActionResult> {
+  await requirePermission(slug, "customers.manage");
+  if (!id.safeParse(customerId).success) return fail("Unknown customer.");
+  const supabase = await getSupabaseServerClient();
+  const { error } = await supabase.rpc("give_scratch_reward", { p_customer_id: customerId });
+  if (error) return fail(describeOrderError(error) ?? "Could not mark the reward as given.");
+  refresh();
+  return ok(null, "Reward marked as given. A new card has started.");
 }

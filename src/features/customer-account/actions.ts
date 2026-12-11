@@ -10,7 +10,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { allow, readGuestHash, sha256 } from "@/features/guest/guest-api";
 import { signedInContact } from "./contact";
 import { normalizePhone } from "./phone";
-import type { CustomerRestaurant, WelcomeCredit } from "./types";
+import type { CustomerRestaurant, ScratchCardState, WelcomeCredit } from "./types";
 
 const slugSchema = z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$/);
 const emailSchema = z.email().max(254);
@@ -251,4 +251,39 @@ export async function customerSignOutAction(): Promise<ActionResult> {
   const supabase = await getSupabaseServerClient();
   await supabase.auth.signOut();
   return ok(null, "Signed out.");
+}
+
+export type ScratchPillResult = ScratchCardState & {
+  round: number;
+  newly_scratched: boolean;
+  points_awarded: number;
+  loyalty_points: number;
+};
+
+/** Scratch one unlocked circle on the member's current card; the server adds the owner's points once. */
+export async function scratchLoyaltyPillAction(
+  slugInput: string,
+  round: number,
+): Promise<ActionResult<ScratchPillResult>> {
+  const slug = slugSchema.safeParse(slugInput);
+  if (!slug.success || !Number.isInteger(round) || round < 1 || round > 5) {
+    return fail("Invalid scratch pill.");
+  }
+  const supabase = await getSupabaseServerClient();
+  const { data, error } = await supabase.rpc("scratch_loyalty_pill", {
+    p_restaurant_slug: slug.data,
+    p_round: round,
+  });
+  if (error || !data) {
+    if (error?.message === "not_found") return fail("Join this restaurant first.");
+    if (error?.message === "scratch_card_off") return fail("The scratch card isn't available right now.");
+    return fail(describeOrderError(error) ?? "Could not scratch this pill right now. Please try again.");
+  }
+  const res = data as unknown as ScratchPillResult;
+  return ok(
+    res,
+    res.newly_scratched
+      ? `+${res.points_awarded} points added to your loyalty balance!`
+      : "Already scratched.",
+  );
 }

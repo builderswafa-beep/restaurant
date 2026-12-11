@@ -53,6 +53,19 @@ export type CustomerOffer = {
   created_at: string;
 };
 
+/** The member's current scratch card (app.scratch_card_state); null while the owner has it off. */
+export type ScratchCardState = {
+  cycle: number;
+  /** Paid bills counting towards this card (0..5). */
+  paid_dinings: number;
+  scratched_rounds: number[];
+  points_per_pill: number;
+  reward_title: string | null;
+  reward_note: string | null;
+  reward_unlocked: boolean;
+  rewards_given: number;
+};
+
 export type CustomerAccount = {
   customer: {
     id: string;
@@ -73,6 +86,7 @@ export type CustomerAccount = {
     redeem_value_minor: number;
     min_redeem_points: number;
   };
+  scratch_card: ScratchCardState | null;
   wallet: WalletCredit[];
   visits: CustomerVisit[];
   points_history: { kind: string; points: number; note: string | null; created_at: string }[];

@@ -1,5 +1,6 @@
 import "server-only";
 import { parseLoyaltyConfig } from "./loyalty-config";
+import { parseScratchCardConfig } from "@/features/customer-account/scratch-config";
 import { parseWelcomeCreditConfig } from "@/features/customer-account/welcome-config";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -133,7 +134,7 @@ export async function loadLoyaltyData(restaurantId: string) {
       .limit(80),
     supabase
       .from("restaurant_settings")
-      .select("loyalty_config, welcome_credit_config")
+      .select("loyalty_config, welcome_credit_config, scratch_card_config")
       .eq("restaurant_id", restaurantId)
       .maybeSingle(),
   ]);
@@ -156,6 +157,7 @@ export async function loadLoyaltyData(restaurantId: string) {
     transactions: mappedTx,
     config: parseLoyaltyConfig(settings?.loyalty_config),
     welcome: parseWelcomeCreditConfig(settings?.welcome_credit_config),
+    scratch: parseScratchCardConfig(settings?.scratch_card_config),
   };
 }
 

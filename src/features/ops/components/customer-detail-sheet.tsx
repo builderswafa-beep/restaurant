@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Loader2, Minus, Plus } from "lucide-react";
+import { Gift, Loader2, Minus, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import { formatMoney } from "@/lib/money";
 import {
   changeCustomerPointsAction,
   customerDetailAction,
+  giveScratchRewardAction,
   updateCustomerAction,
   type CustomerDetail,
 } from "../customer-detail-actions";
@@ -183,6 +184,48 @@ function PointsPanel({ slug, detail, canManage, onSaved }: { slug: string; detai
   );
 }
 
+function ScratchRewardBox({ slug, detail, canManage, onSaved }: { slug: string; detail: CustomerDetail; canManage: boolean; onSaved: () => void }) {
+  const [pending, start] = useTransition();
+  const { scratch } = detail;
+  if (!scratch.pending && scratch.scratched === 0 && scratch.given.length === 0) return null;
+  return (
+    <div className={scratch.pending ? "grid gap-2 rounded-xl border border-amber-500/50 bg-amber-500/10 p-3" : "grid gap-1 rounded-xl border p-3"}>
+      <p className="flex items-center gap-1.5 text-sm font-medium">
+        <Gift className="size-4 text-amber-500" aria-hidden />
+        {scratch.pending ? `Reward unlocked: ${scratch.pending.title}` : `Scratch card ${scratch.cycle}: ${scratch.scratched}/5 circles`}
+      </p>
+      {scratch.pending && (
+        <>
+          <p className="text-muted-foreground text-xs">Unlocked {fmtDate(scratch.pending.unlocked_at)}. Hand it over, then mark it as given to start their next card.</p>
+          {canManage && (
+            <Button
+              size="sm"
+              className="w-full sm:w-fit"
+              disabled={pending}
+              onClick={() =>
+                start(async () => {
+                  const res = await giveScratchRewardAction(slug, detail.customer.id);
+                  if (!res.ok) return void toast.error(res.error);
+                  toast.success(res.message);
+                  onSaved();
+                })
+              }
+            >
+              {pending && <Loader2 className="animate-spin" />}
+              Mark reward as given
+            </Button>
+          )}
+        </>
+      )}
+      {scratch.given.length > 0 && (
+        <p className="text-muted-foreground text-xs">
+          Given before: {scratch.given.map((g) => `${g.title} (${fmtDate(g.given_at)})`).join(", ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Staff view of one customer: details, points, wallet and bills. */
 export function CustomerDetailSheet({
   slug,
@@ -256,6 +299,8 @@ export function CustomerDetailSheet({
               {c.birthday ? ` · Birthday ${fmtDate(c.birthday)}` : ""}
               {c.city ? ` · ${c.city}` : ""}
             </p>
+
+            <ScratchRewardBox slug={slug} detail={detail} canManage={canManage} onSaved={reload} />
 
             <Tabs defaultValue={canManage ? "details" : "points"}>
               <TabsList className="w-full">

@@ -14,6 +14,7 @@ import { formatContact } from "../contact";
 import type { CustomerAccount, WelcomeCredit } from "../types";
 import { CustomerProfileForm } from "./customer-profile-form";
 import { CustomerSignIn } from "./customer-sign-in";
+import { LoyaltyScratchCard } from "./loyalty-scratch-card";
 
 type RestaurantInfo = { slug: string; name: string; currency: string; logoUrl: string | null; welcome: WelcomeCredit | null };
 type ViewState = { kind: "signed_out" } | { kind: "not_member"; signedInAs: string | null } | { kind: "member"; account: CustomerAccount };
@@ -86,9 +87,19 @@ function SignedOut({ restaurant, signedInAs }: { restaurant: RestaurantInfo; sig
   );
 }
 
-function LoyaltyCard({ account, currency, name }: { account: CustomerAccount; currency: string; name: string }) {
+function LoyaltyCard({
+  account,
+  currency,
+  name,
+  pointsOverride,
+}: {
+  account: CustomerAccount;
+  currency: string;
+  name: string;
+  pointsOverride?: number;
+}) {
   const { loyalty, customer } = account;
-  const points = customer.loyalty_points;
+  const points = pointsOverride ?? customer.loyalty_points;
   const worth = points * loyalty.redeem_value_minor;
   const goal = loyalty.min_redeem_points;
   const progress = goal > 0 ? Math.min(1, points / goal) : 1;
@@ -127,6 +138,7 @@ function Member({ restaurant, account }: { restaurant: RestaurantInfo; account: 
   const router = useRouter();
   const [pending, start] = useTransition();
   const [consent, setConsent] = useState(account.customer.marketing_consent);
+  const [loyaltyPoints, setLoyaltyPoints] = useState(account.customer.loyalty_points);
   const { customer, wallet, visits, offers } = account;
   const currency = restaurant.currency;
   const available = wallet.filter((w) => w.status === "available");
@@ -203,7 +215,13 @@ function Member({ restaurant, account }: { restaurant: RestaurantInfo; account: 
         {balance > 0 && <p className="text-muted-foreground text-xs">On your next visit, tell the cashier your phone number or email and they&apos;ll take it off your bill.</p>}
       </Section>
 
-      {account.loyalty.enabled && <LoyaltyCard account={account} currency={currency} name={restaurant.name} />}
+      {account.scratch_card && (
+        <LoyaltyScratchCard key={account.scratch_card.cycle} slug={restaurant.slug} initial={account.scratch_card} onPointsUpdated={setLoyaltyPoints} />
+      )}
+
+      {account.loyalty.enabled && (
+        <LoyaltyCard account={account} currency={currency} name={restaurant.name} pointsOverride={loyaltyPoints} />
+      )}
 
       <Section icon={Gift} title="Offers for you">
         {offers.length === 0 ? (

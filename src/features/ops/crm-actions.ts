@@ -218,6 +218,32 @@ export async function updateWelcomeCreditAction(
   return ok(null, input.enabled ? "Welcome credit saved." : "Welcome credit turned off.");
 }
 
+export async function updateScratchCardAction(
+  slug: string,
+  input: { enabled: boolean; pointsPerRound: number; rewardTitle: string; rewardNote: string },
+): Promise<ActionResult> {
+  const ctx = await requirePermission(slug, "settings.manage");
+  const title = input.rewardTitle.trim();
+  const note = input.rewardNote.trim();
+  if (!Number.isInteger(input.pointsPerRound) || input.pointsPerRound < 1 || input.pointsPerRound > 100_000) {
+    return fail("Points per circle must be a whole number from 1 to 100000.");
+  }
+  if (input.enabled && title.length < 3) return fail("Describe the reward, e.g. \"Free dessert\".");
+  if (title.length > 80) return fail("Keep the reward under 80 characters.");
+  if (note.length > 200) return fail("Keep the reward details under 200 characters.");
+  const supabase = await getSupabaseServerClient();
+  const { error } = await supabase.rpc("update_scratch_card_config", {
+    p_restaurant_id: ctx.restaurant.id,
+    p_enabled: input.enabled,
+    p_points_per_round: input.pointsPerRound,
+    p_reward_title: title,
+    p_reward_note: note,
+  });
+  if (error) return fail(describeOrderError(error) ?? "Could not save the scratch card.");
+  refresh();
+  return ok(null, input.enabled ? "Scratch card saved." : "Scratch card turned off.");
+}
+
 const offerSchema = z.object({
   title: z.string().trim().min(3, "Give the offer a title of at least 3 characters.").max(80),
   body: z.string().trim().min(1, "Describe the offer.").max(600),
