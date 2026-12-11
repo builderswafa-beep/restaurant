@@ -1,20 +1,22 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Award, ChevronDown, Gift, LogOut, Receipt, Ticket, UserRound, Wallet } from "lucide-react";
+import { Award, ChevronDown, Gift, LayoutGrid, LogOut, Receipt, Ticket, UserRound, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { customerSignOutAction, setMarketingConsentAction } from "../actions";
-import { formatPhone } from "../phone";
+import { formatContact } from "../contact";
 import type { CustomerAccount, WelcomeCredit } from "../types";
+import { CustomerProfileForm } from "./customer-profile-form";
 import { CustomerSignIn } from "./customer-sign-in";
 
 type RestaurantInfo = { slug: string; name: string; currency: string; logoUrl: string | null; welcome: WelcomeCredit | null };
-type ViewState = { kind: "signed_out" } | { kind: "not_member"; phone: string | null } | { kind: "member"; account: CustomerAccount };
+type ViewState = { kind: "signed_out" } | { kind: "not_member"; signedInAs: string | null } | { kind: "member"; account: CustomerAccount };
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const fmtDate = (iso: string) => dateFmt.format(new Date(iso));
@@ -56,7 +58,7 @@ function Section({ icon: Icon, title, children, className }: { icon: typeof Wall
   );
 }
 
-function SignedOut({ restaurant, phone }: { restaurant: RestaurantInfo; phone: string | null }) {
+function SignedOut({ restaurant, signedInAs }: { restaurant: RestaurantInfo; signedInAs: string | null }) {
   const router = useRouter();
   const credit = restaurant.welcome ? formatMoney(restaurant.welcome.amount_minor, restaurant.currency) : null;
   return (
@@ -73,9 +75,9 @@ function SignedOut({ restaurant, phone }: { restaurant: RestaurantInfo; phone: s
         <CustomerSignIn
           slug={restaurant.slug}
           restaurantName={restaurant.name}
-          signedInPhone={phone}
+          signedInAs={signedInAs}
           onJoined={(r) => {
-            if (r.creditGranted && r.creditAmountMinor) toast.success(`${formatMoney(r.creditAmountMinor, restaurant.currency)} added to your wallet.`);
+            if (r?.creditGranted && r.creditAmountMinor) toast.success(`${formatMoney(r.creditAmountMinor, restaurant.currency)} added to your wallet.`);
             router.refresh();
           }}
         />
@@ -152,7 +154,7 @@ function Member({ restaurant, account }: { restaurant: RestaurantInfo; account: 
     <main className="mx-auto grid max-w-xl gap-4 px-4 pb-12">
       <Header
         restaurant={restaurant}
-        subtitle={`${customer.full_name ? `${customer.full_name} · ` : ""}${formatPhone(customer.phone)}`}
+        subtitle={`${customer.full_name ? `${customer.full_name} · ` : ""}${formatContact(customer.signed_in_with === "phone" ? customer.phone : customer.email)}`}
         onSignOut={pending ? undefined : signOut}
       />
 
@@ -198,7 +200,7 @@ function Member({ restaurant, account }: { restaurant: RestaurantInfo; account: 
             ))}
           </ul>
         )}
-        {balance > 0 && <p className="text-muted-foreground text-xs">On your next visit, tell the cashier your phone number and they&apos;ll take it off your bill.</p>}
+        {balance > 0 && <p className="text-muted-foreground text-xs">On your next visit, tell the cashier your phone number or email and they&apos;ll take it off your bill.</p>}
       </Section>
 
       {account.loyalty.enabled && <LoyaltyCard account={account} currency={currency} name={restaurant.name} />}
@@ -287,13 +289,21 @@ function Member({ restaurant, account }: { restaurant: RestaurantInfo; account: 
         )}
       </Section>
 
-      <Section icon={UserRound} title="Preferences">
+      <Section icon={UserRound} title="My profile">
+        <CustomerProfileForm slug={restaurant.slug} customer={customer} />
+      </Section>
+
+      <Section icon={Gift} title="Preferences">
         <label className="flex items-center justify-between gap-3 text-sm">
           <span>Offers from {restaurant.name}</span>
           <Switch checked={consent} onCheckedChange={toggleConsent} disabled={pending} />
         </label>
         <p className="text-muted-foreground text-xs">Member since {fmtDate(customer.member_since)}.</p>
       </Section>
+
+      <Link href="/me" className="text-muted-foreground flex items-center justify-center gap-1.5 py-2 text-sm underline-offset-4 hover:underline">
+        <LayoutGrid className="size-4" aria-hidden /> All my restaurants
+      </Link>
     </main>
   );
 }
@@ -301,5 +311,5 @@ function Member({ restaurant, account }: { restaurant: RestaurantInfo; account: 
 /** The customer's own page at one restaurant: wallet, loyalty card, offers and bills. */
 export function CustomerAccountView({ restaurant, state }: { restaurant: RestaurantInfo; state: ViewState }) {
   if (state.kind === "member") return <Member restaurant={restaurant} account={state.account} />;
-  return <SignedOut restaurant={restaurant} phone={state.kind === "not_member" ? state.phone : null} />;
+  return <SignedOut restaurant={restaurant} signedInAs={state.kind === "not_member" ? state.signedInAs : null} />;
 }

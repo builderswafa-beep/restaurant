@@ -2,15 +2,18 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
-import { fail, ok, type ActionResult } from "@/lib/actions";
+import { fail, ok, safeNextPath, type ActionResult } from "@/lib/actions";
+import { publicEnv } from "@/lib/env";
 import { describeOrderError } from "@/lib/order-errors";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { allow, readGuestHash, sha256 } from "@/features/guest/guest-api";
+import { signedInContact } from "./contact";
 import { normalizePhone } from "./phone";
 import type { CustomerRestaurant, WelcomeCredit } from "./types";
 
 const slugSchema = z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$/);
+const emailSchema = z.email().max(254);
 const profileSchema = z.object({
   fullName: z.string().trim().max(120).optional(),
   marketingConsent: z.boolean(),
@@ -22,39 +25,85 @@ export type ClaimResult = {
   creditExpiresAt: string | null;
 };
 
+type Contact = { kind: "phone"; value: string } | { kind: "email"; value: string };
+
+/** A mobile number or an email address, as the guest typed it. */
+function parseContact(input: string): Contact | null {
+  const trimmed = input.trim();
+  if (trimmed.includes("@")) {
+    const email = emailSchema.safeParse(trimmed.toLowerCase());
+    return email.success ? { kind: "email", value: email.data } : null;
+  }
+  const phone = normalizePhone(trimmed);
+  return phone ? { kind: "phone", value: phone } : null;
+}
+
 async function clientKey(): Promise<string> {
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
   return sha256(ip).slice(0, 32);
 }
 
-function authFailure(error: { code?: string; message?: string; status?: number }): ActionResult<never> {
+async function appOrigin(): Promise<string> {
+  const configured = publicEnv().NEXT_PUBLIC_APP_URL;
+  if (process.env.NODE_ENV === "production") return configured;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? "http";
+  return host ? `${proto}://${host}` : configured;
+}
+
+function authFailure(error: { code?: string; message?: string; status?: number }, kind: Contact["kind"]): ActionResult<never> {
   const code = error.code ?? "";
-  if (code === "phone_provider_disabled" || /provider/i.test(error.message ?? "")) {
-    return fail("Phone sign-in isn't switched on yet. Please ask the staff.");
+  if (code === "phone_provider_disabled" || code === "email_provider_disabled" || /provider/i.test(error.message ?? "")) {
+    return fail(
+      kind === "phone"
+        ? "Phone sign-in isn't switched on yet. Try your email instead, or ask the staff."
+        : "Email sign-in isn't switched on yet. Try your mobile number instead, or ask the staff.",
+    );
   }
   if (code === "otp_expired" || code === "invalid_credentials" || /token|otp/i.test(error.message ?? "")) {
     return fail("That code is wrong or has expired. Check it or send a new one.");
   }
+  if (code === "over_email_send_rate_limit") return fail("Too many emails sent. Please wait a little and try again.");
   if (code === "over_sms_send_rate_limit" || code === "over_request_rate_limit" || error.status === 429) {
     return fail("Too many attempts. Please wait a minute and try again.");
   }
   if (code === "sms_send_failed") return fail("We couldn't send the SMS. Check the number and try again.");
+  if (code === "email_address_invalid") return fail("That email address can't receive mail. Check it and try again.");
   console.error("customer auth error", code, error.message);
   return fail("Something went wrong. Please try again.");
 }
 
-/** Step 1: text a one-time code to the guest's phone. */
-export async function sendCustomerOtpAction(phoneInput: string): Promise<ActionResult<{ phone: string }>> {
-  const phone = normalizePhone(phoneInput);
-  if (!phone) return fail("Enter a valid mobile number.");
-  if (!(await allow(`cust-otp:${sha256(phone).slice(0, 32)}`, 3, 600)) || !(await allow(`cust-otp-ip:${await clientKey()}`, 10, 600))) {
+/**
+ * Step 1: send a one-time code by SMS or email. The email also has a sign-in link
+ * that comes back to `nextPath`.
+ */
+export async function sendCustomerOtpAction(
+  contactInput: string,
+  nextPath = "/me",
+): Promise<ActionResult<{ contact: string; kind: Contact["kind"] }>> {
+  const contact = parseContact(contactInput);
+  if (!contact) return fail("Enter a valid mobile number or email address.");
+  if (
+    !(await allow(`cust-otp:${sha256(contact.value).slice(0, 32)}`, 3, 600)) ||
+    !(await allow(`cust-otp-ip:${await clientKey()}`, 10, 600))
+  ) {
     return fail("Too many codes requested. Please wait a few minutes.");
   }
   const supabase = await getSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithOtp({ phone, options: { shouldCreateUser: true } });
-  if (error) return authFailure(error);
-  return ok({ phone }, "Code sent.");
+  const { error } =
+    contact.kind === "phone"
+      ? await supabase.auth.signInWithOtp({ phone: contact.value, options: { shouldCreateUser: true } })
+      : await supabase.auth.signInWithOtp({
+          email: contact.value,
+          options: {
+            shouldCreateUser: true,
+            emailRedirectTo: `${await appOrigin()}/auth/callback?next=${encodeURIComponent(safeNextPath(nextPath, "/me"))}`,
+          },
+        });
+  if (error) return authFailure(error, contact.kind);
+  return ok({ contact: contact.value, kind: contact.kind }, "Code sent.");
 }
 
 async function claim(
@@ -80,28 +129,35 @@ async function claim(
   });
 }
 
-/** Step 2: check the code, sign in, and join this restaurant (linking the visit just paid for). */
+/**
+ * Step 2: check the code and sign in. With a restaurant, also join it (linking the
+ * visit just paid for); without one (the /me page) only sign in.
+ */
 export async function verifyCustomerOtpAction(
-  slugInput: string,
-  phoneInput: string,
+  slugInput: string | null,
+  contactInput: string,
   code: string,
   profileInput: z.input<typeof profileSchema>,
-): Promise<ActionResult<ClaimResult>> {
-  const slug = slugSchema.safeParse(slugInput);
-  const phone = normalizePhone(phoneInput);
+): Promise<ActionResult<ClaimResult | null>> {
+  const slug = slugInput === null ? null : slugSchema.safeParse(slugInput);
+  const contact = parseContact(contactInput);
   const profile = profileSchema.safeParse(profileInput);
-  if (!slug.success || !phone || !profile.success) return fail("Please check your details.");
-  if (!/^[0-9]{4,8}$/.test(code.trim())) return fail("Enter the code from the SMS.");
-  if (!(await allow(`cust-verify:${sha256(phone).slice(0, 32)}`, 6, 600))) {
+  if ((slug && !slug.success) || !contact || !profile.success) return fail("Please check your details.");
+  if (!/^[0-9]{4,10}$/.test(code.trim())) return fail("Enter the code we sent you.");
+  if (!(await allow(`cust-verify:${sha256(contact.value).slice(0, 32)}`, 6, 600))) {
     return fail("Too many attempts. Please wait a few minutes.");
   }
   const supabase = await getSupabaseServerClient();
-  const { error } = await supabase.auth.verifyOtp({ phone, token: code.trim(), type: "sms" });
-  if (error) return authFailure(error);
-  return claim(supabase, slug.data, profile.data);
+  const { error } =
+    contact.kind === "phone"
+      ? await supabase.auth.verifyOtp({ phone: contact.value, token: code.trim(), type: "sms" })
+      : await supabase.auth.verifyOtp({ email: contact.value, token: code.trim(), type: "email" });
+  if (error) return authFailure(error, contact.kind);
+  if (!slug) return ok(null);
+  return claim(supabase, slug.data!, profile.data);
 }
 
-/** For a guest already signed in with their phone: join this restaurant. */
+/** For a customer already signed in on this device: join this restaurant. */
 export async function joinRestaurantAction(
   slugInput: string,
   profileInput: z.input<typeof profileSchema>,
@@ -111,14 +167,14 @@ export async function joinRestaurantAction(
   if (!slug.success || !profile.success) return fail("Please check your details.");
   const supabase = await getSupabaseServerClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims?.sub) return fail("Sign in with your phone number first.");
+  if (!data?.claims?.sub) return fail("Sign in with your mobile number or email first.");
   return claim(supabase, slug.data, profile.data);
 }
 
 export type CustomerStatus = {
   member: boolean;
-  /** The phone this device is signed in with, if any. */
-  phone: string | null;
+  /** The phone or email this device is signed in with, if any. */
+  signedInAs: string | null;
   welcome: WelcomeCredit | null;
   loyaltyEnabled: boolean;
 };
@@ -130,14 +186,56 @@ export async function customerStatusAction(slugInput: string): Promise<CustomerS
   const { data: restaurant } = await getSupabaseAdminClient().rpc("customer_restaurant", { p_restaurant_slug: slug.data });
   if (!restaurant) return null;
   const r = restaurant as unknown as CustomerRestaurant;
-  const status: CustomerStatus = { member: false, phone: null, welcome: r.welcome_credit, loyaltyEnabled: r.loyalty_enabled };
+  const status: CustomerStatus = { member: false, signedInAs: null, welcome: r.welcome_credit, loyaltyEnabled: r.loyalty_enabled };
 
   const supabase = await getSupabaseServerClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims?.sub) return status;
-  const phone = claims.claims.phone ? `+${String(claims.claims.phone).replace(/\D/g, "")}` : null;
   const { data } = await supabase.rpc("customer_account", { p_restaurant_slug: slug.data });
-  return { ...status, phone, member: Boolean((data as { customer: unknown } | null)?.customer) };
+  return {
+    ...status,
+    signedInAs: signedInContact(claims.claims),
+    member: Boolean((data as { customer: unknown } | null)?.customer),
+  };
+}
+
+export type ProfileInput = {
+  fullName: string;
+  birthday: string;
+  city: string;
+  email: string;
+  phone: string;
+  birthdayOffers: boolean;
+};
+
+/** The customer edits their own profile at one restaurant. */
+export async function updateCustomerProfileAction(slugInput: string, input: ProfileInput): Promise<ActionResult> {
+  const slug = slugSchema.safeParse(slugInput);
+  if (!slug.success) return fail("Unknown restaurant.");
+  if (input.fullName.trim().length > 120) return fail("Your name is too long.");
+  if (input.city.trim().length > 80) return fail("The city name is too long.");
+  if (input.birthday && !/^\d{4}-\d{2}-\d{2}$/.test(input.birthday)) return fail("Enter a valid date of birth.");
+  const email = input.email.trim().toLowerCase();
+  if (email && !emailSchema.safeParse(email).success) return fail("Enter a valid email address.");
+  const phone = input.phone.trim() ? normalizePhone(input.phone) : null;
+  if (input.phone.trim() && !phone) return fail("Enter a valid mobile number.");
+
+  const supabase = await getSupabaseServerClient();
+  const { error } = await supabase.rpc("update_customer_profile", {
+    p_restaurant_slug: slug.data,
+    p_full_name: input.fullName.trim(),
+    p_birthday: (input.birthday || null) as string,
+    p_city: input.city.trim(),
+    p_email: email,
+    p_phone: phone ?? "",
+    p_birthday_offers: input.birthdayOffers,
+  });
+  if (error) {
+    if (error.message === "invalid_request") return fail("Please check your details. The date of birth can't be in the future.");
+    if (error.message === "not_found") return fail("Join this restaurant first.");
+    return fail(describeOrderError(error) ?? "Could not save your profile. Please try again.");
+  }
+  return ok(null, "Profile saved.");
 }
 
 export async function setMarketingConsentAction(slugInput: string, consent: boolean): Promise<ActionResult> {

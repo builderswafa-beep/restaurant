@@ -115,7 +115,7 @@ export function GuestAccountInvite({
                 <span>Members-only offers from {restaurantName}.</span>
               </li>
             </ul>
-            <CustomerSignIn slug={slug} restaurantName={restaurantName} signedInPhone={status.phone} onJoined={setJoined} />
+            <CustomerSignIn slug={slug} restaurantName={restaurantName} signedInAs={status.signedInAs} onJoined={setJoined} />
             <button type="button" className="text-muted-foreground text-xs underline-offset-2 hover:underline" onClick={() => onOpenChange(false)}>
               Not now
             </button>

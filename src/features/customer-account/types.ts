@@ -1,4 +1,4 @@
-/** Shapes returned by public.customer_restaurant / public.customer_account (20261211000200). */
+/** Shapes returned by public.customer_restaurant / customer_account / customer_memberships (20261211000200, 000300). */
 
 export type WelcomeCredit = {
   amount_minor: number;
@@ -58,6 +58,11 @@ export type CustomerAccount = {
     id: string;
     full_name: string | null;
     phone: string | null;
+    email: string | null;
+    birthday: string | null;
+    city: string | null;
+    birthday_offers: boolean;
+    signed_in_with: "phone" | "email";
     loyalty_points: number;
     marketing_consent: boolean;
     member_since: string;
@@ -72,4 +77,18 @@ export type CustomerAccount = {
   visits: CustomerVisit[];
   points_history: { kind: string; points: number; note: string | null; created_at: string }[];
   offers: CustomerOffer[];
+};
+
+export type CustomerMembership = {
+  slug: string;
+  name: string;
+  currency: string;
+  brand_primary: string;
+  logo_path: string | null;
+  full_name: string | null;
+  loyalty_points: number;
+  loyalty_enabled: boolean;
+  wallet_minor: number;
+  offers: number;
+  last_seen_at: string;
 };

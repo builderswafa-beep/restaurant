@@ -47,7 +47,10 @@ export default function HomePage() {
           <Logo />
           <nav className="flex items-center gap-2">
             <Button asChild variant="ghost" size="sm">
-              <Link href="/login">Sign in</Link>
+              <Link href="/me">Customer login</Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/login">Staff sign in</Link>
             </Button>
             <Button asChild size="sm">
               <Link href="/signup">Create account</Link>

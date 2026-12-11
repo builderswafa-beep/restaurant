@@ -46,7 +46,7 @@ async function Account({ params }: { params: PageProps<"/r/[slug]/account">["par
           data.kind === "member"
             ? { kind: "member", account: data.account }
             : data.kind === "not_member"
-              ? { kind: "not_member", phone: data.phone }
+              ? { kind: "not_member", signedInAs: data.signedInAs }
               : { kind: "signed_out" }
         }
       />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowLeft, Loader2, Smartphone } from "lucide-react";
+import { ArrowLeft, Loader2, Mail, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -12,26 +12,34 @@ import {
   verifyCustomerOtpAction,
   type ClaimResult,
 } from "../actions";
-import { formatPhone } from "../phone";
+import { formatContact } from "../contact";
+import { cn } from "@/lib/utils";
 
 const brandButton = { background: "var(--brand)", color: "var(--brand-foreground, #fff)" };
 
 /**
- * Phone sign-in for guests: number → SMS code → joined. Signing up and logging in
- * are the same step; the server links the visit just paid for and decides the credit.
+ * Customer sign-in by mobile number (SMS code) or email (emailed code or link).
+ * Signing up and logging in are the same step. With a restaurant the server also
+ * links the visit just paid for and decides the credit; without one (the /me page)
+ * it only signs in.
  */
 export function CustomerSignIn({
   slug,
   restaurantName,
-  signedInPhone = null,
+  signedInAs = null,
+  nextPath,
   onJoined,
 }: {
-  slug: string;
-  restaurantName: string;
-  /** Set when this device is already signed in with a phone (joining needs no new code). */
-  signedInPhone?: string | null;
-  onJoined: (result: ClaimResult) => void;
+  /** null on the /me page: sign in without joining a restaurant. */
+  slug: string | null;
+  restaurantName: string | null;
+  /** Set when this device is already signed in (joining needs no new code). */
+  signedInAs?: string | null;
+  /** Where the email sign-in link should land. */
+  nextPath?: string;
+  onJoined: (result: ClaimResult | null) => void;
 }) {
+  const [method, setMethod] = useState<"phone" | "email">("phone");
   const [pending, start] = useTransition();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phoneInput, setPhoneInput] = useState("");
@@ -47,9 +55,9 @@ export function CustomerSignIn({
   function sendCode() {
     setError(null);
     start(async () => {
-      const res = await sendCustomerOtpAction(phoneInput);
+      const res = await sendCustomerOtpAction(phoneInput, nextPath ?? (slug ? `/r/${slug}/account` : "/me"));
       if (!res.ok) return setError(res.error);
-      setPhone(res.data.phone);
+      setPhone(res.data.contact);
       setCode("");
       setStep("code");
     });
@@ -66,6 +74,7 @@ export function CustomerSignIn({
 
   function join() {
     setError(null);
+    if (!slug) return;
     start(async () => {
       const res = await joinRestaurantAction(slug, profile);
       if (!res.ok) {
@@ -76,7 +85,7 @@ export function CustomerSignIn({
     });
   }
 
-  const extras = (
+  const extras = slug ? (
     <>
       <div className="grid gap-1.5">
         <Label htmlFor="cust-name">Your name (optional)</Label>
@@ -87,9 +96,9 @@ export function CustomerSignIn({
         <span className="text-muted-foreground">Send me offers from {restaurantName}. You can turn this off any time.</span>
       </label>
     </>
-  );
+  ) : null;
 
-  if (signedInPhone && !useOther) {
+  if (slug && signedInAs && !useOther) {
     return (
       <form
         className="grid gap-3"
@@ -99,7 +108,7 @@ export function CustomerSignIn({
         }}
       >
         <p className="text-sm">
-          You&apos;re signed in as <strong>{formatPhone(signedInPhone)}</strong>.
+          You&apos;re signed in as <strong>{formatContact(signedInAs)}</strong>.
         </p>
         {extras}
         {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
@@ -108,7 +117,7 @@ export function CustomerSignIn({
           Join {restaurantName}
         </Button>
         <button type="button" className="text-muted-foreground text-xs underline underline-offset-2" onClick={() => setUseOther(true)}>
-          Use a different number
+          Use a different number or email
         </button>
       </form>
     );
@@ -128,14 +137,17 @@ export function CustomerSignIn({
           onClick={() => setStep("phone")}
           className="text-muted-foreground flex w-fit items-center gap-1 text-xs underline-offset-2 hover:underline"
         >
-          <ArrowLeft className="size-3.5" /> Change number
+          <ArrowLeft className="size-3.5" /> {phone.includes("@") ? "Change email" : "Change number"}
         </button>
         <div className="grid gap-1.5">
-          <Label htmlFor="cust-code">Code sent to {formatPhone(phone)}</Label>
+          <Label htmlFor="cust-code">Code sent to {formatContact(phone)}</Label>
+          {phone.includes("@") && (
+            <p className="text-muted-foreground text-xs">Check your inbox (and spam). You can also just tap the link in the email.</p>
+          )}
           <Input
             id="cust-code"
             value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
             inputMode="numeric"
             autoComplete="one-time-code"
             autoFocus
@@ -146,7 +158,7 @@ export function CustomerSignIn({
         {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
         <Button type="submit" size="lg" className="h-12 rounded-2xl font-semibold" style={brandButton} disabled={pending || code.length < 4}>
           {pending && <Loader2 className="animate-spin" />}
-          Verify and continue
+          {slug ? "Verify and continue" : "Verify and sign in"}
         </Button>
         <button type="button" className="text-muted-foreground text-xs underline underline-offset-2" disabled={pending} onClick={sendCode}>
           Send a new code
@@ -163,24 +175,53 @@ export function CustomerSignIn({
         sendCode();
       }}
     >
+      <div role="tablist" aria-label="Sign in with" className="bg-muted grid grid-cols-2 gap-1 rounded-xl p-1 text-sm">
+        {(["phone", "email"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="tab"
+            aria-selected={method === m}
+            onClick={() => {
+              setMethod(m);
+              setPhoneInput("");
+              setError(null);
+            }}
+            className={cn(
+              "flex h-9 items-center justify-center gap-1.5 rounded-lg font-medium transition-colors",
+              method === m ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {m === "phone" ? <Smartphone className="size-4" aria-hidden /> : <Mail className="size-4" aria-hidden />}
+            {m === "phone" ? "Mobile" : "Email"}
+          </button>
+        ))}
+      </div>
       <div className="grid gap-1.5">
-        <Label htmlFor="cust-phone">Mobile number</Label>
+        <Label htmlFor="cust-contact">{method === "phone" ? "Mobile number" : "Email address"}</Label>
         <div className="relative">
-          <Smartphone className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
+          {method === "phone" ? (
+            <Smartphone className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
+          ) : (
+            <Mail className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
+          )}
           <Input
-            id="cust-phone"
+            id="cust-contact"
             value={phoneInput}
             onChange={(e) => setPhoneInput(e.target.value)}
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="98765 43210"
+            inputMode={method === "phone" ? "tel" : "email"}
+            type={method === "phone" ? "tel" : "email"}
+            autoComplete={method === "phone" ? "tel" : "email"}
+            placeholder={method === "phone" ? "98765 43210" : "you@example.com"}
             className="h-12 rounded-xl pl-9 text-base"
           />
         </div>
-        <p className="text-muted-foreground text-xs">We&apos;ll text you a code. New here? This creates your account.</p>
+        <p className="text-muted-foreground text-xs">
+          {method === "phone" ? "We'll text you a code." : "We'll email you a code."} New here? This creates your account.
+        </p>
       </div>
       {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-      <Button type="submit" size="lg" className="h-12 rounded-2xl font-semibold" style={brandButton} disabled={pending || phoneInput.trim().length < 8}>
+      <Button type="submit" size="lg" className="h-12 rounded-2xl font-semibold" style={brandButton} disabled={pending || phoneInput.trim().length < (method === "phone" ? 8 : 5)}>
         {pending && <Loader2 className="animate-spin" />}
         Send code
       </Button>

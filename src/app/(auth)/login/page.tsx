@@ -33,6 +33,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           Create an account
         </Link>
       </p>
+      <p className="text-muted-foreground -mt-4 text-sm">
+        Dining with us?{" "}
+        <Link href="/me" className="text-foreground font-medium underline-offset-4 hover:underline">
+          Customer login
+        </Link>
+      </p>
     </div>
   );
 }

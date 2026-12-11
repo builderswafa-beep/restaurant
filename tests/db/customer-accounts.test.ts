@@ -92,8 +92,8 @@ afterAll(async () => {
 describe("signing up", () => {
   it("needs a signed-in user with a verified phone", async () => {
     await expect(asUser(db, null, (tx) => tx.query("select public.claim_customer_account('wallet-co')"))).rejects.toThrow();
-    const emailOnly = await createUser(db, "staff@wallet.test");
-    await expect(claim(emailOnly)).rejects.toThrow("phone_required");
+    const noContact = (await one<{ id: string }>(db, "insert into auth.users (email) values ('unconfirmed@wallet.test') returning id")).id;
+    await expect(claim(noContact)).rejects.toThrow("phone_required");
     const unverified = (await one<{ id: string }>(db, "insert into auth.users (phone) values ('919000000001') returning id")).id;
     await expect(claim(unverified)).rejects.toThrow("phone_required");
     await expect(
@@ -343,5 +343,92 @@ describe("offers", () => {
     await expect(
       asUser(db, owner, (tx) => tx.query("select public.send_customer_offer($1, 'Old deal', 'Gone', $2)", [restaurant, paused])),
     ).rejects.toThrow("coupon_invalid");
+  });
+});
+
+/** Migration 20261211000300: email sign-in, profile editing and the all-restaurants home. */
+describe("email sign-in", () => {
+  const emailUser = async (email: string, confirmed = true) =>
+    (await one<{ id: string }>(db, "insert into auth.users (email, email_confirmed_at) values ($1, $2) returning id", [email, confirmed ? new Date().toISOString() : null])).id;
+
+  it("works with a verified email, never with a staff username login", async () => {
+    await expect(claim(await emailUser("unverified@guest.test", false))).rejects.toThrow("phone_required");
+    await expect(claim(await emailUser("waiter.ab12@wallet-co.staff.dineos.invalid"))).rejects.toThrow("phone_required");
+
+    const user = await emailUser("Priya@Guest.test");
+    const r = await claim(user, null, "Priya");
+    expect(await one<Row>(db, "select email, phone, user_id from public.customers where id = $1", [r.customer_id])).toEqual({
+      email: "priya@guest.test",
+      phone: null,
+      user_id: user,
+    });
+    await paidBill(null, r.customer_id as string);
+    expect(await claim(user)).toMatchObject({ credit_granted: true });
+    expect(await creditOf(r.customer_id as string)).toMatchObject({ claimed_email: "priya@guest.test", claimed_phone: null });
+  });
+
+  it("joins the record staff made with the same email, and the credit stays once per email", async () => {
+    const existing = await asService(db, async (tx) =>
+      (await one<{ id: string }>(tx, "insert into public.customers (restaurant_id, full_name, email) values ($1, 'Kiran', 'kiran@guest.test') returning id", [restaurant])).id,
+    );
+    await paidBill(null, existing);
+    const user = await emailUser("kiran@guest.test");
+    expect(await claim(user)).toMatchObject({ customer_id: existing, credit_granted: true });
+
+    await asUser(db, owner, (tx) => tx.query("delete from public.customers where id = $1", [existing]), { commit: true });
+    const again = await claim(user);
+    await paidBill(null, again.customer_id as string);
+    expect(await claim(user)).toMatchObject({ credit_granted: false });
+  });
+});
+
+describe("profile", () => {
+  const save = (user: string, p: { name?: string | null; birthday?: string | null; city?: string | null; email?: string | null; phone?: string | null; bday?: boolean | null }) =>
+    asUser(
+      db,
+      user,
+      (tx) =>
+        tx.query("select public.update_customer_profile('wallet-co', $1, $2::date, $3, $4, $5, $6)", [
+          p.name ?? null, p.birthday ?? null, p.city ?? null, p.email ?? null, p.phone ?? null, p.bday ?? null,
+        ]),
+      { commit: true },
+    );
+
+  it("lets customers edit their own name, birthday, city and the contact they didn't sign in with", async () => {
+    const user = await phoneUser("919899999991");
+    const r = await claim(user, null, "Old Name");
+    await save(user, { name: " Neha Sharma ", birthday: "1994-08-15", city: "Pune", email: "Neha@Mail.test", phone: "+10000000000", bday: true });
+    expect(await one<Row>(db, "select full_name, to_char(birthday, 'YYYY-MM-DD') as birthday, city, email, phone, birthday_offers_consent from public.customers where id = $1", [r.customer_id])).toEqual({
+      full_name: "Neha Sharma",
+      birthday: "1994-08-15",
+      city: "Pune",
+      email: "neha@mail.test",
+      phone: "+919899999991", // signed in with this number: not editable here
+      birthday_offers_consent: true,
+    });
+    const a = await account(user);
+    expect(a.customer).toMatchObject({ city: "Pune", birthday: "1994-08-15", signed_in_with: "phone" });
+  });
+
+  it("refuses bad values, someone else's email, and strangers", async () => {
+    const user = await phoneUser("919899999992");
+    await claim(user);
+    await expect(save(user, { birthday: "2999-01-01" })).rejects.toThrow("invalid_request");
+    await expect(save(user, { email: "not-an-email" })).rejects.toThrow("invalid_request");
+    await expect(save(user, { email: "neha@mail.test" })).rejects.toThrow("email_taken");
+    await expect(save(await phoneUser("919899999993"), { name: "Nobody" })).rejects.toThrow("not_found");
+  });
+});
+
+describe("all-restaurants home", () => {
+  it("lists only the signed-in customer's restaurants with wallet, points and offers", async () => {
+    const g = await newTableGuest("M1");
+    await paidBill(g.session_id, null, 20000);
+    const user = await phoneUser("919899999994");
+    await claim(user, g.hash);
+    const list = await asUser(db, user, async (tx) => (await one<{ m: Row[] }>(tx, "select public.customer_memberships() as m")).m);
+    expect(list).toEqual([expect.objectContaining({ slug: "wallet-co", wallet_minor: 10000, loyalty_points: 200 })]);
+    const none = await asUser(db, await phoneUser("919899999995"), async (tx) => (await one<{ m: Row[] }>(tx, "select public.customer_memberships() as m")).m);
+    expect(none).toEqual([]);
   });
 });

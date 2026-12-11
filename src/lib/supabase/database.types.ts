@@ -443,7 +443,7 @@ export type Database = {
           restaurant_id: string;
           customer_id: string | null;
           kind: string;
-          claimed_phone: string;
+          claimed_phone: string | null;
           amount_minor: number;
           min_bill_minor: number;
           expires_at: string | null;
@@ -454,13 +454,14 @@ export type Database = {
           redeemed_amount_minor: number | null;
           redeemed_at: string | null;
           created_at: string;
+          claimed_email: string | null;
         };
         Insert: {
           id?: string;
           restaurant_id: string;
           customer_id?: string | null;
           kind?: string;
-          claimed_phone: string;
+          claimed_phone?: string | null;
           amount_minor: number;
           min_bill_minor?: number;
           expires_at?: string | null;
@@ -471,13 +472,14 @@ export type Database = {
           redeemed_amount_minor?: number | null;
           redeemed_at?: string | null;
           created_at?: string;
+          claimed_email?: string | null;
         };
         Update: {
           id?: string;
           restaurant_id?: string;
           customer_id?: string | null;
           kind?: string;
-          claimed_phone?: string;
+          claimed_phone?: string | null;
           amount_minor?: number;
           min_bill_minor?: number;
           expires_at?: string | null;
@@ -488,6 +490,7 @@ export type Database = {
           redeemed_amount_minor?: number | null;
           redeemed_at?: string | null;
           created_at?: string;
+          claimed_email?: string | null;
         };
         Relationships: [];
       };
@@ -550,6 +553,7 @@ export type Database = {
           last_seen_at: string;
           created_at: string;
           updated_at: string;
+          city: string | null;
         };
         Insert: {
           id?: string;
@@ -570,6 +574,7 @@ export type Database = {
           last_seen_at?: string;
           created_at?: string;
           updated_at?: string;
+          city?: string | null;
         };
         Update: {
           id?: string;
@@ -590,6 +595,7 @@ export type Database = {
           last_seen_at?: string;
           created_at?: string;
           updated_at?: string;
+          city?: string | null;
         };
         Relationships: [];
       };
@@ -3611,6 +3617,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      customer_memberships: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       customer_restaurant: {
         Args: {
           p_restaurant_slug: string;
@@ -3824,6 +3834,18 @@ export type Database = {
           p_comment?: string;
         };
         Returns: Json;
+      };
+      update_customer_profile: {
+        Args: {
+          p_restaurant_slug: string;
+          p_full_name: string;
+          p_birthday: unknown;
+          p_city: string;
+          p_email: string;
+          p_phone: string;
+          p_birthday_offers: boolean;
+        };
+        Returns: unknown;
       };
       update_loyalty_config: {
         Args: {
