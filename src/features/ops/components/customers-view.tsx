@@ -63,6 +63,7 @@ export function CustomersView({
                 <p className="text-xs text-muted-foreground">{[c.phone, c.email].filter(Boolean).join(" · ")}</p>
               </div>
               <div className="flex items-center gap-2">
+                {c.user_id ? <Badge>Member</Badge> : null}
                 <Badge variant="secondary">{c.tier}</Badge>
                 <Badge variant="outline">{c.loyalty_points} pts</Badge>
               </div>

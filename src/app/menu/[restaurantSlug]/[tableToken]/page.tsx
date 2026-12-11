@@ -93,6 +93,7 @@ async function GuestMenu({
           allowBillRequest={table.allowBillRequest}
           info={{
             restaurantName: table.restaurant.name,
+            restaurantSlug: table.restaurant.slug,
             logoUrl: table.restaurant.logoUrl,
             branchName: table.branch.name,
             tableLabel: table.table.label,

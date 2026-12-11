@@ -70,7 +70,17 @@ function GoogleReviewButton({ url }: { url: string }) {
  * Google-first ask, used when the restaurant has set its Google review link:
  * guests go straight to Google's review form (Google doesn't allow embedding it).
  */
-function GoogleReviewCard({ url, restaurantName, onClose }: { url: string; restaurantName: string; onClose: () => void }) {
+function GoogleReviewCard({
+  url,
+  restaurantName,
+  onClose,
+  onOpened,
+}: {
+  url: string;
+  restaurantName: string;
+  onClose: () => void;
+  onOpened: () => void;
+}) {
   const [opened, setOpened] = useState(false);
   return (
     <section
@@ -106,7 +116,11 @@ function GoogleReviewCard({ url, restaurantName, onClose }: { url: string; resta
         className="h-12 w-full rounded-2xl font-semibold"
         style={{ background: "var(--brand)", color: "var(--brand-foreground)" }}
       >
-        <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => setOpened(true)}>
+        <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => {
+            setOpened(true);
+            onOpened();
+          }}
+        >
           Write a Google review
           <ExternalLink className="size-4" />
         </a>
@@ -120,7 +134,16 @@ function GoogleReviewCard({ url, restaurantName, onClose }: { url: string; resta
  * sent straight to Google; otherwise they rate food and service for the
  * restaurant here. `checkKey` changes when payment may have happened.
  */
-export function GuestReview({ checkKey, restaurantName }: { checkKey: string; restaurantName: string }) {
+export function GuestReview({
+  checkKey,
+  restaurantName,
+  onFinished,
+}: {
+  checkKey: string;
+  restaurantName: string;
+  /** The guest is done with the review card (closed it, went to Google, or sent a review). */
+  onFinished?: () => void;
+}) {
   const [state, setState] = useState<FeedbackState | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [food, setFood] = useState(0);
@@ -143,7 +166,11 @@ export function GuestReview({ checkKey, restaurantName }: { checkKey: string; re
 
   if (!state?.eligible || dismissed) return null;
   const googleUrl = state.google_review_url || null;
-  if (googleUrl) return <GoogleReviewCard url={googleUrl} restaurantName={restaurantName} onClose={() => setDismissed(true)} />;
+  const close = () => {
+    setDismissed(true);
+    onFinished?.();
+  };
+  if (googleUrl) return <GoogleReviewCard url={googleUrl} restaurantName={restaurantName} onClose={close} onOpened={() => onFinished?.()} />;
   if (state.submitted) return null;
 
   const submit = async () => {
@@ -161,6 +188,7 @@ export function GuestReview({ checkKey, restaurantName }: { checkKey: string; re
         return;
       }
       setState({ eligible: true, submitted: true, google_review_url: data.google_review_url ?? googleUrl });
+      onFinished?.();
     } catch {
       toast.error("No connection. Please try again.");
     } finally {
@@ -175,7 +203,7 @@ export function GuestReview({ checkKey, restaurantName }: { checkKey: string; re
     >
       <button
         type="button"
-        onClick={() => setDismissed(true)}
+        onClick={close}
         aria-label="Close"
         className="text-muted-foreground hover:bg-muted absolute top-3 right-3 flex size-9 items-center justify-center rounded-full"
       >

@@ -31,6 +31,8 @@ import { offerText } from "./offer-strip";
 
 export type GuestInfo = {
   restaurantName: string;
+  /** For the sign-up invite and the customer account link. */
+  restaurantSlug?: string;
   logoUrl?: string | null;
   branchName: string;
   tableLabel: string;

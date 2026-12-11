@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Award, Search, UserRound, X } from "lucide-react";
+import { Award, Search, UserRound, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +15,7 @@ import {
   type CustomerMatch,
 } from "../actions";
 import type { InvoiceRow } from "../data";
+import { applyWalletCreditAction, walletCreditsAction, type WalletCreditForBill } from "../wallet-actions";
 
 /**
  * The bill's customer: link one (so the bill earns points when paid) and spend their
@@ -39,9 +40,22 @@ export function InvoiceCustomerPanel({
   const [query, setQuery] = useState("");
   const [matches, setMatches] = useState<CustomerMatch[] | null>(null);
   const [pointsInput, setPointsInput] = useState("");
+  const [credits, setCredits] = useState<{ customerId: string; list: WalletCreditForBill[] } | null>(null);
+
+  // A linked customer's welcome credit, for draft bills only.
+  const walletCustomerId = invoice.status === "draft" ? invoice.customer_id : null;
+  useEffect(() => {
+    if (!walletCustomerId) return;
+    let cancelled = false;
+    walletCreditsAction(slug, walletCustomerId).then((res) => {
+      if (!cancelled && res.ok) setCredits({ customerId: walletCustomerId, list: res.data });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, walletCustomerId, invoice.discount_minor]);
 
   const editable = can.manageBilling && ["draft", "issued", "partially_paid"].includes(invoice.status);
-  if (!loyalty.enabled && !invoice.customer_id) return null;
   if (!invoice.customer_id && !(editable && can.viewCustomers)) return null;
 
   const pointsDiscount = invoice.discounts.find((d) => d.loyalty_points !== null) ?? null;
@@ -57,6 +71,9 @@ export function InvoiceCustomerPanel({
     pointsDiscount === null &&
     maxPoints > 0 &&
     maxPoints >= loyalty.min_redeem_points;
+  const walletDiscount = invoice.discounts.find((d) => d.wallet_credit_id !== null) ?? null;
+  const walletCredits = walletCustomerId && credits?.customerId === walletCustomerId ? credits.list : [];
+  const canUseWallet = invoice.status === "draft" && (can.discount || can.manageBilling) && walletDiscount === null;
   const pointsNum = Number(pointsInput);
   const pointsValid = Number.isInteger(pointsNum) && pointsNum > 0;
   const showSearch = editable && can.viewCustomers && (searching || !invoice.customer_id);
@@ -83,6 +100,17 @@ export function InvoiceCustomerPanel({
       setSearching(false);
       setMatches(null);
       setQuery("");
+    });
+  }
+
+  function applyCredit(credit: WalletCreditForBill) {
+    start(async () => {
+      const res = await applyWalletCreditAction(slug, invoice.id, credit.id);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(res.message);
     });
   }
 
@@ -115,7 +143,7 @@ export function InvoiceCustomerPanel({
               <p className="font-medium">Customer linked</p>
             )}
           </div>
-          {editable && pointsDiscount === null ? (
+          {editable && pointsDiscount === null && walletDiscount === null ? (
             <div className="flex gap-1">
               {can.viewCustomers ? (
                 <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={pending} onClick={() => setSearching((v) => !v)}>
@@ -225,6 +253,47 @@ export function InvoiceCustomerPanel({
         <p className="text-xs text-muted-foreground">
           At least {loyalty.min_redeem_points} points are needed to redeem.
         </p>
+      ) : null}
+
+      {walletDiscount ? (
+        <p className="flex items-center gap-1.5 border-t pt-2 text-xs text-muted-foreground">
+          <Wallet className="size-3.5" aria-hidden />
+          Welcome credit of {formatMoney(walletDiscount.amount_minor, currency)} is on this bill.
+        </p>
+      ) : canUseWallet && walletCredits.length > 0 ? (
+        <ul className="space-y-1.5 border-t pt-2">
+          {walletCredits.map((c) => {
+            const sameVisit =
+              c.earned_invoice_id === invoice.id ||
+              (c.earned_session_id !== null && c.earned_session_id === invoice.table_session_id);
+            const belowMin = invoice.subtotal_minor < c.min_bill_minor;
+            const usable = Math.min(c.amount_minor, remainingMinor);
+            return (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="flex items-center gap-1.5">
+                  <Wallet className="size-3.5 text-muted-foreground" aria-hidden />
+                  <span>
+                    <span className="font-medium">Welcome credit {formatMoney(c.amount_minor, currency)}</span>
+                    <span className="ml-1.5 text-muted-foreground">
+                      {sameVisit
+                        ? "usable from the next visit"
+                        : belowMin
+                          ? `needs a bill of ${formatMoney(c.min_bill_minor, currency)}+`
+                          : c.expires_at
+                            ? `use by ${new Date(c.expires_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
+                            : "no expiry"}
+                    </span>
+                  </span>
+                </span>
+                {!sameVisit && !belowMin && usable > 0 ? (
+                  <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={pending} onClick={() => applyCredit(c)}>
+                    Use {formatMoney(usable, currency)}
+                  </Button>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
       ) : null}
 
       {loyalty.enabled && invoice.customer_id && ["draft", "issued", "partially_paid"].includes(invoice.status) ? (

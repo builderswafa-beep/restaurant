@@ -380,6 +380,156 @@ export type Database = {
         };
         Relationships: [];
       };
+      customer_offer_recipients: {
+        Row: {
+          offer_id: string;
+          restaurant_id: string;
+          customer_id: string;
+          created_at: string;
+        };
+        Insert: {
+          offer_id: string;
+          restaurant_id: string;
+          customer_id: string;
+          created_at?: string;
+        };
+        Update: {
+          offer_id?: string;
+          restaurant_id?: string;
+          customer_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      customer_offers: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          title: string;
+          body: string;
+          coupon_id: string | null;
+          valid_until: string | null;
+          recipients_count: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          title: string;
+          body: string;
+          coupon_id?: string | null;
+          valid_until?: string | null;
+          recipients_count?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          title?: string;
+          body?: string;
+          coupon_id?: string | null;
+          valid_until?: string | null;
+          recipients_count?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      customer_wallet_credits: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          customer_id: string | null;
+          kind: string;
+          claimed_phone: string;
+          amount_minor: number;
+          min_bill_minor: number;
+          expires_at: string | null;
+          earned_invoice_id: string | null;
+          earned_session_id: string | null;
+          redeemed_invoice_id: string | null;
+          redeemed_discount_id: string | null;
+          redeemed_amount_minor: number | null;
+          redeemed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          customer_id?: string | null;
+          kind?: string;
+          claimed_phone: string;
+          amount_minor: number;
+          min_bill_minor?: number;
+          expires_at?: string | null;
+          earned_invoice_id?: string | null;
+          earned_session_id?: string | null;
+          redeemed_invoice_id?: string | null;
+          redeemed_discount_id?: string | null;
+          redeemed_amount_minor?: number | null;
+          redeemed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          customer_id?: string | null;
+          kind?: string;
+          claimed_phone?: string;
+          amount_minor?: number;
+          min_bill_minor?: number;
+          expires_at?: string | null;
+          earned_invoice_id?: string | null;
+          earned_session_id?: string | null;
+          redeemed_invoice_id?: string | null;
+          redeemed_discount_id?: string | null;
+          redeemed_amount_minor?: number | null;
+          redeemed_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      customer_wallet_events: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          credit_id: string;
+          customer_id: string | null;
+          kind: string;
+          amount_minor: number;
+          invoice_id: string | null;
+          note: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          credit_id: string;
+          customer_id?: string | null;
+          kind: string;
+          amount_minor: number;
+          invoice_id?: string | null;
+          note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          credit_id?: string;
+          customer_id?: string | null;
+          kind?: string;
+          amount_minor?: number;
+          invoice_id?: string | null;
+          note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       customers: {
         Row: {
           id: string;
@@ -551,6 +701,54 @@ export type Database = {
         };
         Relationships: [];
       };
+      floor_plan_elements: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          branch_id: string;
+          kind: string;
+          label: string | null;
+          x: number;
+          y: number;
+          width: number;
+          height: number;
+          rotation: number;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          branch_id: string;
+          kind: string;
+          label?: string | null;
+          x: number;
+          y: number;
+          width: number;
+          height: number;
+          rotation?: number;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          branch_id?: string;
+          kind?: string;
+          label?: string | null;
+          x?: number;
+          y?: number;
+          width?: number;
+          height?: number;
+          rotation?: number;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       food_3d_assets: {
         Row: {
           id: string;
@@ -615,54 +813,6 @@ export type Database = {
           is_dev_asset?: boolean;
           license_note?: string | null;
           uploaded_by?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      floor_plan_elements: {
-        Row: {
-          id: string;
-          restaurant_id: string;
-          branch_id: string;
-          kind: string;
-          label: string | null;
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-          rotation: number;
-          sort_order: number;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          restaurant_id: string;
-          branch_id: string;
-          kind: string;
-          label?: string | null;
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-          rotation?: number;
-          sort_order?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          restaurant_id?: string;
-          branch_id?: string;
-          kind?: string;
-          label?: string | null;
-          x?: number;
-          y?: number;
-          width?: number;
-          height?: number;
-          rotation?: number;
-          sort_order?: number;
           created_at?: string;
           updated_at?: string;
         };
@@ -855,6 +1005,7 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           loyalty_points: number | null;
+          wallet_credit_id: string | null;
         };
         Insert: {
           id?: string;
@@ -871,6 +1022,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           loyalty_points?: number | null;
+          wallet_credit_id?: string | null;
         };
         Update: {
           id?: string;
@@ -887,6 +1039,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           loyalty_points?: number | null;
+          wallet_credit_id?: string | null;
         };
         Relationships: [];
       };
@@ -1765,10 +1918,6 @@ export type Database = {
           notes: string | null;
           priority: number;
           estimated_ready_at: string | null;
-          guest_pay_timing: string | null;
-          guest_pay_method: Database["public"]["Enums"]["payment_method"] | null;
-          guest_pay_status: string | null;
-          guest_pay_reported_at: string | null;
           placed_by: string | null;
           placed_at: string;
           accepted_at: string | null;
@@ -1780,6 +1929,10 @@ export type Database = {
           rejection_reason: string | null;
           created_at: string;
           updated_at: string;
+          guest_pay_timing: string | null;
+          guest_pay_method: Database["public"]["Enums"]["payment_method"] | null;
+          guest_pay_status: string | null;
+          guest_pay_reported_at: string | null;
         };
         Insert: {
           id?: string;
@@ -1805,10 +1958,6 @@ export type Database = {
           notes?: string | null;
           priority?: number;
           estimated_ready_at?: string | null;
-          guest_pay_timing?: string | null;
-          guest_pay_method?: Database["public"]["Enums"]["payment_method"] | null;
-          guest_pay_status?: string | null;
-          guest_pay_reported_at?: string | null;
           placed_by?: string | null;
           placed_at?: string;
           accepted_at?: string | null;
@@ -1820,6 +1969,10 @@ export type Database = {
           rejection_reason?: string | null;
           created_at?: string;
           updated_at?: string;
+          guest_pay_timing?: string | null;
+          guest_pay_method?: Database["public"]["Enums"]["payment_method"] | null;
+          guest_pay_status?: string | null;
+          guest_pay_reported_at?: string | null;
         };
         Update: {
           id?: string;
@@ -1845,10 +1998,6 @@ export type Database = {
           notes?: string | null;
           priority?: number;
           estimated_ready_at?: string | null;
-          guest_pay_timing?: string | null;
-          guest_pay_method?: Database["public"]["Enums"]["payment_method"] | null;
-          guest_pay_status?: string | null;
-          guest_pay_reported_at?: string | null;
           placed_by?: string | null;
           placed_at?: string;
           accepted_at?: string | null;
@@ -1860,6 +2009,10 @@ export type Database = {
           rejection_reason?: string | null;
           created_at?: string;
           updated_at?: string;
+          guest_pay_timing?: string | null;
+          guest_pay_method?: Database["public"]["Enums"]["payment_method"] | null;
+          guest_pay_status?: string | null;
+          guest_pay_reported_at?: string | null;
         };
         Relationships: [];
       };
@@ -2350,8 +2503,6 @@ export type Database = {
           invoice_prefix: string;
           receipt_header: string | null;
           receipt_footer: string | null;
-          google_review_url: string | null;
-          upi_vpa: string | null;
           enabled_languages: string[];
           menu_layout: Json;
           loyalty_config: Json;
@@ -2359,6 +2510,9 @@ export type Database = {
           reservation_slot_minutes: number;
           notification_sound: string;
           updated_at: string;
+          google_review_url: string | null;
+          upi_vpa: string | null;
+          welcome_credit_config: Json;
         };
         Insert: {
           restaurant_id: string;
@@ -2378,8 +2532,6 @@ export type Database = {
           invoice_prefix?: string;
           receipt_header?: string | null;
           receipt_footer?: string | null;
-          google_review_url?: string | null;
-          upi_vpa?: string | null;
           enabled_languages?: string[];
           menu_layout?: Json;
           loyalty_config?: Json;
@@ -2387,6 +2539,9 @@ export type Database = {
           reservation_slot_minutes?: number;
           notification_sound?: string;
           updated_at?: string;
+          google_review_url?: string | null;
+          upi_vpa?: string | null;
+          welcome_credit_config?: Json;
         };
         Update: {
           restaurant_id?: string;
@@ -2406,8 +2561,6 @@ export type Database = {
           invoice_prefix?: string;
           receipt_header?: string | null;
           receipt_footer?: string | null;
-          google_review_url?: string | null;
-          upi_vpa?: string | null;
           enabled_languages?: string[];
           menu_layout?: Json;
           loyalty_config?: Json;
@@ -2415,6 +2568,9 @@ export type Database = {
           reservation_slot_minutes?: number;
           notification_sound?: string;
           updated_at?: string;
+          google_review_url?: string | null;
+          upi_vpa?: string | null;
+          welcome_credit_config?: Json;
         };
         Relationships: [];
       };
@@ -2479,11 +2635,11 @@ export type Database = {
           sort_order: number;
           pos_x: number | null;
           pos_y: number | null;
-          shape: string;
-          rotation: number;
           status_changed_at: string;
           created_at: string;
           updated_at: string;
+          shape: string;
+          rotation: number;
         };
         Insert: {
           id?: string;
@@ -2500,11 +2656,11 @@ export type Database = {
           sort_order?: number;
           pos_x?: number | null;
           pos_y?: number | null;
-          shape?: string;
-          rotation?: number;
           status_changed_at?: string;
           created_at?: string;
           updated_at?: string;
+          shape?: string;
+          rotation?: number;
         };
         Update: {
           id?: string;
@@ -2521,11 +2677,11 @@ export type Database = {
           sort_order?: number;
           pos_x?: number | null;
           pos_y?: number | null;
-          shape?: string;
-          rotation?: number;
           status_changed_at?: string;
           created_at?: string;
           updated_at?: string;
+          shape?: string;
+          rotation?: number;
         };
         Relationships: [];
       };
@@ -2706,7 +2862,6 @@ export type Database = {
           restaurant_id: string;
           user_id: string | null;
           invited_email: string | null;
-          login_username: string | null;
           role_id: string;
           branch_id: string | null;
           status: Database["public"]["Enums"]["membership_status"];
@@ -2718,13 +2873,13 @@ export type Database = {
           deactivated_at: string | null;
           created_at: string;
           updated_at: string;
+          login_username: string | null;
         };
         Insert: {
           id?: string;
           restaurant_id: string;
           user_id?: string | null;
           invited_email?: string | null;
-          login_username?: string | null;
           role_id: string;
           branch_id?: string | null;
           status?: Database["public"]["Enums"]["membership_status"];
@@ -2736,13 +2891,13 @@ export type Database = {
           deactivated_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          login_username?: string | null;
         };
         Update: {
           id?: string;
           restaurant_id?: string;
           user_id?: string | null;
           invited_email?: string | null;
-          login_username?: string | null;
           role_id?: string;
           branch_id?: string | null;
           status?: Database["public"]["Enums"]["membership_status"];
@@ -2754,6 +2909,7 @@ export type Database = {
           deactivated_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          login_username?: string | null;
         };
         Relationships: [];
       };
@@ -3293,6 +3449,15 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      add_to_invoice: {
+        Args: {
+          p_invoice_id: string;
+          p_items: Json;
+          p_charges: Json;
+          p_idempotency_key: string;
+        };
+        Returns: string;
+      };
       adjust_loyalty_points: {
         Args: {
           p_customer_id: string;
@@ -3329,6 +3494,13 @@ export type Database = {
         };
         Returns: Json;
       };
+      apply_wallet_credit: {
+        Args: {
+          p_invoice_id: string;
+          p_credit_id: string;
+        };
+        Returns: string;
+      };
       approve_invoice_discount: {
         Args: {
           p_discount_id: string;
@@ -3339,6 +3511,15 @@ export type Database = {
         Args: {
           p_restaurant_id: string;
           p_additional_bytes?: number;
+        };
+        Returns: Json;
+      };
+      claim_customer_account: {
+        Args: {
+          p_restaurant_slug: string;
+          p_guest_token_hash?: string;
+          p_full_name?: string;
+          p_marketing_consent?: boolean;
         };
         Returns: Json;
       };
@@ -3370,15 +3551,6 @@ export type Database = {
           p_provider: Database["public"]["Enums"]["payment_provider"];
           p_amount_minor: number;
           p_provider_order_id: string;
-          p_idempotency_key: string;
-        };
-        Returns: string;
-      };
-      add_to_invoice: {
-        Args: {
-          p_invoice_id: string;
-          p_items: Json;
-          p_charges: Json;
           p_idempotency_key: string;
         };
         Returns: string;
@@ -3433,25 +3605,29 @@ export type Database = {
         };
         Returns: string;
       };
-      save_floor_plan: {
+      customer_account: {
         Args: {
-          p_branch: string;
-          p_tables: Json;
-          p_elements: Json;
+          p_restaurant_slug: string;
         };
-        Returns: undefined;
+        Returns: Json;
       };
-      guest_report_payment: {
+      customer_restaurant: {
         Args: {
-          p_guest_token_hash: string;
-          p_order: string;
-          p_paid: boolean;
+          p_restaurant_slug: string;
         };
         Returns: Json;
       };
       guest_feedback_state: {
         Args: {
           p_guest_token_hash: string;
+        };
+        Returns: Json;
+      };
+      guest_report_payment: {
+        Args: {
+          p_guest_token_hash: string;
+          p_order: string;
+          p_paid: boolean;
         };
         Returns: Json;
       };
@@ -3579,6 +3755,31 @@ export type Database = {
         };
         Returns: unknown;
       };
+      save_floor_plan: {
+        Args: {
+          p_branch: string;
+          p_tables: Json;
+          p_elements: Json;
+        };
+        Returns: unknown;
+      };
+      send_customer_offer: {
+        Args: {
+          p_restaurant_id: string;
+          p_title: string;
+          p_body: string;
+          p_coupon_id?: string;
+          p_valid_until?: unknown;
+        };
+        Returns: Json;
+      };
+      set_customer_marketing_consent: {
+        Args: {
+          p_restaurant_slug: string;
+          p_consent: boolean;
+        };
+        Returns: unknown;
+      };
       set_guest_status: {
         Args: {
           p_guest: string;
@@ -3615,6 +3816,15 @@ export type Database = {
         };
         Returns: string[];
       };
+      submit_guest_feedback: {
+        Args: {
+          p_guest_token_hash: string;
+          p_food_rating: number;
+          p_service_rating?: number;
+          p_comment?: string;
+        };
+        Returns: Json;
+      };
       update_loyalty_config: {
         Args: {
           p_restaurant_id: string;
@@ -3625,19 +3835,20 @@ export type Database = {
         };
         Returns: unknown;
       };
-      submit_guest_feedback: {
-        Args: {
-          p_guest_token_hash: string;
-          p_food_rating: number;
-          p_service_rating?: number;
-          p_comment?: string;
-        };
-        Returns: Json;
-      };
       update_service_request: {
         Args: {
           p_request: string;
           p_status: Database["public"]["Enums"]["service_request_status"];
+        };
+        Returns: unknown;
+      };
+      update_welcome_credit_config: {
+        Args: {
+          p_restaurant_id: string;
+          p_enabled: boolean;
+          p_amount_minor: number;
+          p_min_bill_minor: number;
+          p_expiry_days: number;
         };
         Returns: unknown;
       };

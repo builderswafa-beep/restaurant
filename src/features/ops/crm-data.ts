@@ -1,5 +1,6 @@
 import "server-only";
 import { parseLoyaltyConfig } from "./loyalty-config";
+import { parseWelcomeCreditConfig } from "@/features/customer-account/welcome-config";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export type ReservationRow = {
@@ -27,6 +28,18 @@ export type CustomerRow = {
   marketing_consent: boolean;
   notes: string | null;
   last_seen_at: string;
+  /** Set when the customer signed up with their phone (has a customer account). */
+  user_id: string | null;
+};
+
+export type SentOfferRow = {
+  id: string;
+  title: string;
+  body: string;
+  coupon_code: string | null;
+  valid_until: string | null;
+  recipients_count: number;
+  created_at: string;
 };
 
 export type LoyaltyTxRow = {
@@ -96,7 +109,7 @@ export async function loadCustomersData(restaurantId: string) {
   const supabase = await getSupabaseServerClient();
   const { data } = await supabase
     .from("customers")
-    .select("id, full_name, phone, email, loyalty_points, tier, marketing_consent, notes, last_seen_at")
+    .select("id, full_name, phone, email, loyalty_points, tier, marketing_consent, notes, last_seen_at, user_id")
     .eq("restaurant_id", restaurantId)
     .order("last_seen_at", { ascending: false })
     .limit(200);
@@ -108,7 +121,7 @@ export async function loadLoyaltyData(restaurantId: string) {
   const [{ data: customers }, { data: transactions }, { data: settings }] = await Promise.all([
     supabase
       .from("customers")
-      .select("id, full_name, phone, email, loyalty_points, tier, marketing_consent, notes, last_seen_at")
+      .select("id, full_name, phone, email, loyalty_points, tier, marketing_consent, notes, last_seen_at, user_id")
       .eq("restaurant_id", restaurantId)
       .order("loyalty_points", { ascending: false })
       .limit(100),
@@ -120,7 +133,7 @@ export async function loadLoyaltyData(restaurantId: string) {
       .limit(80),
     supabase
       .from("restaurant_settings")
-      .select("loyalty_config")
+      .select("loyalty_config, welcome_credit_config")
       .eq("restaurant_id", restaurantId)
       .maybeSingle(),
   ]);
@@ -142,6 +155,46 @@ export async function loadLoyaltyData(restaurantId: string) {
     customers: (customers ?? []) as CustomerRow[],
     transactions: mappedTx,
     config: parseLoyaltyConfig(settings?.loyalty_config),
+    welcome: parseWelcomeCreditConfig(settings?.welcome_credit_config),
+  };
+}
+
+/** Offers sent to registered customers, and the coupons an offer can carry. */
+export async function loadOffersData(restaurantId: string) {
+  const supabase = await getSupabaseServerClient();
+  const [{ data: offers }, { data: coupons }, { count: members }] = await Promise.all([
+    supabase
+      .from("customer_offers")
+      .select("id, title, body, coupon_id, valid_until, recipients_count, created_at")
+      .eq("restaurant_id", restaurantId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("coupons")
+      .select("id, code, ends_at")
+      .eq("restaurant_id", restaurantId)
+      .eq("is_active", true)
+      .order("code"),
+    supabase
+      .from("customers")
+      .select("id", { count: "exact", head: true })
+      .eq("restaurant_id", restaurantId)
+      .not("user_id", "is", null),
+  ]);
+  const now = Date.now();
+  const codes = new Map((coupons ?? []).map((c) => [c.id, c.code]));
+  return {
+    members: members ?? 0,
+    offers: (offers ?? []).map((o) => ({
+      id: o.id,
+      title: o.title,
+      body: o.body,
+      coupon_code: o.coupon_id ? (codes.get(o.coupon_id) ?? null) : null,
+      valid_until: o.valid_until,
+      recipients_count: o.recipients_count,
+      created_at: o.created_at,
+    })) as SentOfferRow[],
+    coupons: (coupons ?? []).filter((c) => !c.ends_at || new Date(c.ends_at).getTime() > now).map((c) => ({ id: c.id, code: c.code })),
   };
 }
 

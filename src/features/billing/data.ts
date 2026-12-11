@@ -38,6 +38,8 @@ export type InvoiceDiscountRow = {
   approved_at: string | null;
   /** Set when the discount was paid for with loyalty points. */
   loyalty_points: number | null;
+  /** Set when the discount is the customer's wallet (welcome) credit. */
+  wallet_credit_id: string | null;
 };
 
 export type InvoiceCustomer = {
@@ -195,7 +197,7 @@ const INVOICE_SELECT = `
         paid_minor, refunded_minor, tax_breakdown, prices_include_tax, issued_at, void_reason, notes, created_at,
         customer_id, customers(id, full_name, phone, email, loyalty_points),
         invoice_items(id, order_item_id, description, quantity, unit_price_minor, discount_minor, tax_rate_bps, tax_minor, total_minor, is_complimentary),
-        invoice_discounts(id, discount_type, value, amount_minor, reason, requires_approval, approved_at, loyalty_points),
+        invoice_discounts(id, discount_type, value, amount_minor, reason, requires_approval, approved_at, loyalty_points, wallet_credit_id),
         payments(id, invoice_id, method, provider, status, amount_minor, tip_minor, reference, succeeded_at, created_at, refunds(id, amount_minor, status, reason, created_at))
       `;
 

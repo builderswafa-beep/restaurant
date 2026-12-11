@@ -67,6 +67,7 @@ import {
   type CelebrationFood,
 } from "./order-celebration";
 import { GuestReview } from "./guest-review";
+import { GuestAccountInvite } from "@/features/customer-account/components/guest-account-invite";
 import { PayNowSheet, type PayNowOrder } from "./pay-now-sheet";
 import { GuestPayStrip } from "./guest-pay-strip";
 import { GuestBillCard, type GuestBill, type GuestUpi } from "./guest-upi-pay";
@@ -372,6 +373,18 @@ export function GuestOrdering({
   offers: GuestOffer[];
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: "joining" });
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const inviteKey = `dineos-account-invite:${tableToken}`;
+  const showInvite = useCallback(() => {
+    if (!info.restaurantSlug) return;
+    try {
+      if (sessionStorage.getItem(inviteKey)) return;
+      sessionStorage.setItem(inviteKey, "1");
+    } catch {
+      /* private mode: show it anyway */
+    }
+    setInviteOpen(true);
+  }, [info.restaurantSlug, inviteKey]);
   const [state, setState] = useState<GuestState | null>(null);
   const [cart, updateCart] = useCart(tableToken);
   const [cartOpen, setCartOpen] = useState(false);
@@ -736,6 +749,16 @@ export function GuestOrdering({
         <GuestReview
           checkKey={`${phase.kind}-${state?.bill_paid ? 1 : 0}`}
           restaurantName={info.restaurantName}
+          onFinished={showInvite}
+        />
+      )}
+      {info.restaurantSlug && (
+        <GuestAccountInvite
+          open={inviteOpen}
+          onOpenChange={setInviteOpen}
+          slug={info.restaurantSlug}
+          restaurantName={info.restaurantName}
+          currency={currency}
         />
       )}
       {ready && state.bill && state.bill.due_minor > 0 && (

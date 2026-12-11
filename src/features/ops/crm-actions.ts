@@ -189,3 +189,62 @@ export async function updateLoyaltyConfigAction(
   refresh();
   return ok(null, input.enabled ? "Loyalty program saved." : "Loyalty program turned off.");
 }
+
+export async function updateWelcomeCreditAction(
+  slug: string,
+  input: { enabled: boolean; amountMinor: number; minBillMinor: number; expiryDays: number | null },
+): Promise<ActionResult> {
+  const ctx = await requirePermission(slug, "settings.manage");
+  if (!Number.isInteger(input.amountMinor) || input.amountMinor < 100 || input.amountMinor > 10_000_000) {
+    return fail("Enter a credit amount of at least 1.");
+  }
+  if (!Number.isInteger(input.minBillMinor) || input.minBillMinor < 0 || input.minBillMinor > 100_000_000) {
+    return fail("Enter a minimum bill of 0 or more.");
+  }
+  if (input.expiryDays !== null && (!Number.isInteger(input.expiryDays) || input.expiryDays < 1 || input.expiryDays > 3650)) {
+    return fail("Expiry must be between 1 and 3650 days, or never.");
+  }
+  const supabase = await getSupabaseServerClient();
+  const { error } = await supabase.rpc("update_welcome_credit_config", {
+    p_restaurant_id: ctx.restaurant.id,
+    p_enabled: input.enabled,
+    p_amount_minor: input.amountMinor,
+    p_min_bill_minor: input.minBillMinor,
+    // null = never expires (the generated type marks every argument non-null).
+    p_expiry_days: input.expiryDays as number,
+  });
+  if (error) return fail(describeOrderError(error) ?? "Could not save the welcome credit.");
+  refresh();
+  return ok(null, input.enabled ? "Welcome credit saved." : "Welcome credit turned off.");
+}
+
+const offerSchema = z.object({
+  title: z.string().trim().min(3, "Give the offer a title of at least 3 characters.").max(80),
+  body: z.string().trim().min(1, "Describe the offer.").max(600),
+  couponId: z.uuid().nullable(),
+  validUntil: z.iso.datetime({ offset: true }).nullable(),
+});
+
+/** Sends an offer to every registered customer's account page. */
+export async function sendCustomerOfferAction(
+  slug: string,
+  input: z.input<typeof offerSchema>,
+): Promise<ActionResult<{ recipients: number }>> {
+  const ctx = await requirePermission(slug, "customers.manage");
+  const parsed = offerSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Please check the offer.");
+  const v = parsed.data;
+  if (v.validUntil && new Date(v.validUntil).getTime() <= Date.now()) return fail("The end date must be in the future.");
+  const supabase = await getSupabaseServerClient();
+  const { data, error } = await supabase.rpc("send_customer_offer", {
+    p_restaurant_id: ctx.restaurant.id,
+    p_title: v.title,
+    p_body: v.body,
+    p_coupon_id: v.couponId ?? undefined,
+    p_valid_until: v.validUntil ?? undefined,
+  });
+  if (error || !data) return fail(describeOrderError(error) ?? "Could not send the offer.");
+  const recipients = (data as { recipients: number }).recipients;
+  refresh();
+  return ok({ recipients }, recipients === 1 ? "Offer sent to 1 member." : `Offer sent to ${recipients} members.`);
+}

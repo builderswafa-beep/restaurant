@@ -49,6 +49,15 @@ export const ORDER_ERROR_TEXT: Record<string, string> = {
   loyalty_already_applied: "Points have already been redeemed on this bill. Remove that discount to change it.",
   loyalty_exceeds_bill: "Those points are worth more than what is left on the bill.",
   loyalty_applied: "Points were redeemed on this bill. Remove that discount before changing the customer.",
+  wallet_credit_invalid: "That credit doesn't belong to this bill's customer.",
+  wallet_credit_used: "That credit has already been used.",
+  wallet_credit_expired: "That credit has expired.",
+  wallet_credit_same_visit: "The welcome credit can be used from the customer's next visit, not on the visit it was earned.",
+  wallet_already_applied: "A wallet credit is already on this bill.",
+  wallet_min_bill: "The bill is below the minimum for this credit.",
+  wallet_exceeds_bill: "Nothing is left on the bill to take the credit off.",
+  wallet_applied: "A wallet credit is on this bill. Remove that discount before changing the customer.",
+  phone_required: "Sign in with your phone number first.",
 };
 
 export function describeOrderError(error: { message?: string; details?: string | null } | null | undefined): string | null {
