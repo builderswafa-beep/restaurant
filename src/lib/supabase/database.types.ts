@@ -3374,6 +3374,15 @@ export type Database = {
         };
         Returns: string;
       };
+      add_to_invoice: {
+        Args: {
+          p_invoice_id: string;
+          p_items: Json;
+          p_charges: Json;
+          p_idempotency_key: string;
+        };
+        Returns: string;
+      };
       create_order_invoice: {
         Args: {
           p_order_id: string;

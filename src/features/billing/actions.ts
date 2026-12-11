@@ -102,6 +102,61 @@ export async function createTakeawayPosBillAction(
   return ok({ orderId, invoiceId }, "Takeaway order and bill created.");
 }
 
+const addToBillSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        menu_item_id: z.uuid(),
+        variant_id: z.uuid().nullable().optional(),
+        addon_ids: z.array(z.uuid()).max(30).optional(),
+        quantity: z.number().int().min(1).max(99),
+        instructions: z.string().max(300).optional(),
+      }),
+    )
+    .max(50),
+  charges: z
+    .array(
+      z.object({
+        description: z.string().trim().min(1, "Describe the extra charge.").max(120),
+        amount_minor: z.number().int().min(1, "Enter an amount above zero.").max(100_000_000),
+      }),
+    )
+    .max(10),
+  idempotencyKey: z.string().min(8).max(100),
+});
+
+/**
+ * Adds counter orders and/or a typed extra charge to a bill. A draft bill gets
+ * them directly; an issued bill keeps its number and the additions go on a new
+ * draft bill for the same table or customer (returned id).
+ */
+export async function addToInvoiceAction(
+  slug: string,
+  invoiceId: string,
+  input: z.input<typeof addToBillSchema>,
+): Promise<ActionResult<{ invoiceId: string; newBill: boolean }>> {
+  await getStaffContext(slug);
+  if (!id.safeParse(invoiceId).success) return fail("Unknown bill.");
+  const parsed = addToBillSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the items and amount.");
+  const { items, charges, idempotencyKey } = parsed.data;
+  if (items.length === 0 && charges.length === 0) return fail("Add an item or an extra charge.");
+  const supabase = await getSupabaseServerClient();
+  const { data, error } = await supabase.rpc("add_to_invoice", {
+    p_invoice_id: invoiceId,
+    p_items: items,
+    p_charges: charges,
+    p_idempotency_key: idempotencyKey,
+  });
+  if (error || !data) return rpcFailure(error ?? {}, "Could not add to the bill.");
+  refresh();
+  const newBill = data !== invoiceId;
+  return ok(
+    { invoiceId: data, newBill },
+    newBill ? "Added on a new bill, because the first bill was already issued." : "Added to the bill.",
+  );
+}
+
 export async function applyDiscountAction(
   slug: string,
   invoiceId: string,

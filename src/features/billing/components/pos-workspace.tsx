@@ -59,6 +59,7 @@ import {
 } from "../actions";
 import type { ActiveSessionBilling, InvoiceRow, PosWorkspaceData } from "../data";
 import { InvoiceCustomerPanel } from "./invoice-customer-panel";
+import { AddToBillDialog } from "./add-to-bill-dialog";
 import { tableShort, tableTitle } from "@/lib/table-label";
 
 const INVOICE_STATUS_BADGE: Record<InvoiceRow["status"], { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
@@ -132,6 +133,7 @@ export function PosWorkspace({
   const [voidDialog, setVoidDialog] = useState(false);
   const [voidReason, setVoidReason] = useState("");
   const [receiptOpen, setReceiptOpen] = useState(false);
+  const [addToBillOpen, setAddToBillOpen] = useState(false);
 
   // Payment inputs
   const [payMethod, setPayMethod] = useState<"cash" | "card" | "upi" | "other">("cash");
@@ -748,6 +750,20 @@ export function PosWorkspace({
                       {/* Draft / Issue / Split / Void controls */}
                       {can.manageBilling ? (
                         <div className="flex flex-wrap gap-2 border-t pt-3">
+                          {activeInvoice.status === "draft" ||
+                          activeInvoice.status === "issued" ||
+                          activeInvoice.status === "partially_paid" ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="rounded-full"
+                              disabled={pending}
+                              onClick={() => setAddToBillOpen(true)}
+                            >
+                              <Plus className="mr-1.5 size-3.5" />
+                              Add to bill
+                            </Button>
+                          ) : null}
                           {activeInvoice.status === "draft" ? (
                             <>
                               <Button
@@ -1180,6 +1196,25 @@ export function PosWorkspace({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {activeInvoice && can.manageBilling ? (
+        <AddToBillDialog
+          key={activeInvoice.id}
+          slug={slug}
+          currency={currency}
+          menu={menu}
+          pricesIncludeTax={data.settings.pricesIncludeTax}
+          invoice={activeInvoice}
+          canAddItems={can.manageOrders}
+          open={addToBillOpen}
+          onOpenChange={setAddToBillOpen}
+          onAdded={(invoiceId) => {
+            if (!activeInvoice.table_session_id) setSelectedStandaloneId(invoiceId);
+            setSelectedInvoiceId(invoiceId);
+            setPayAmountInput("");
+          }}
+        />
+      ) : null}
 
       {/* Split Dialog */}
       <Dialog open={splitDialog} onOpenChange={setSplitDialog}>
