@@ -11,6 +11,7 @@ import { formatContact } from "../contact";
 import type { CustomerMembership } from "../types";
 import { CustomerPasswordForm } from "./customer-password-form";
 import { InstallAppPrompt } from "./install-app-prompt";
+import { SeasonSnowfall } from "./season-snowfall";
 import { CustomerSignIn } from "./customer-sign-in";
 
 export type HomeMembership = CustomerMembership & { logoUrl: string | null };
@@ -18,6 +19,7 @@ export type HomeMembership = CustomerMembership & { logoUrl: string | null };
 function Shell({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
     <main className="mx-auto grid max-w-xl gap-4 px-4 pt-6 pb-12">
+      <SeasonSnowfall />
       <header className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-muted-foreground text-xs tracking-widest uppercase">DineOS</p>

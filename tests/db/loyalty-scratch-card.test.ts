@@ -19,12 +19,12 @@ async function phoneUser(phone: string): Promise<string> {
   return (await one<{ id: string }>(db, "insert into auth.users (phone, phone_confirmed_at) values ($1, now()) returning id", [phone])).id;
 }
 
-async function addInvoice(customerId: string, status: "draft" | "issued" | "paid", total = 50000): Promise<string> {
+async function addInvoice(customerId: string, status: "draft" | "issued" | "paid", total = 50000, issuedAt: string | null = null): Promise<string> {
   return asService(db, async (tx) =>
     (await one<{ id: string }>(
       tx,
-      "insert into public.invoices (restaurant_id, branch_id, customer_id, invoice_number, status, currency, total_minor, paid_minor) values ($1, $2, $3, $4, $5, 'INR', $6, $7) returning id",
-      [restaurant, branch, customerId, status === "draft" ? null : `SC-${newKey()}`, status, total, status === "paid" ? total : 0],
+      "insert into public.invoices (restaurant_id, branch_id, customer_id, invoice_number, status, currency, total_minor, paid_minor, issued_at, created_at) values ($1, $2, $3, $4, $5, 'INR', $6, $7, $8, coalesce($8, now())) returning id",
+      [restaurant, branch, customerId, status === "draft" ? null : `SC-${newKey()}`, status, total, status === "paid" ? total : 0, issuedAt],
     )).id,
   );
 }
@@ -72,7 +72,7 @@ const setLoyalty = (enabled: boolean) =>
 describe("loyalty scratch card", () => {
   it("stays hidden until the owner turns it on, and only while loyalty is on", async () => {
     const { user, customerId } = await claim("919822220001", "Meera");
-    await addInvoice(customerId, "paid", 35000);
+    await addInvoice(customerId, "paid", 35000, "2026-01-01T00:00:00Z"); // before the card existed
     expect(await card(user)).toBeNull();
     await expect(scratch(user, 1)).rejects.toThrow("scratch_card_off");
 
@@ -85,7 +85,14 @@ describe("loyalty scratch card", () => {
 
     await setLoyalty(true);
     await configure(true, 50, "Free dessert", "Any dessert from the menu");
-    expect(await card(user)).toMatchObject({ cycle: 1, paid_dinings: 1, scratched_rounds: [], points_per_pill: 50, reward_title: "Free dessert", reward_unlocked: false });
+    // Bills from before the card was switched on don't count.
+    expect(await card(user)).toMatchObject({ cycle: 1, paid_dinings: 0, scratched_rounds: [], points_per_pill: 50, reward_title: "Free dessert", reward_unlocked: false });
+    await addInvoice(customerId, "paid", 35000);
+    expect(await card(user)).toMatchObject({ paid_dinings: 1 });
+    // Switching it off and on again keeps the original start.
+    await configure(false, 50, "Free dessert");
+    await configure(true, 50, "Free dessert", "Any dessert from the menu");
+    expect(await card(user)).toMatchObject({ paid_dinings: 1 });
 
     await setLoyalty(false);
     expect(await card(user)).toBeNull();
@@ -125,5 +132,23 @@ describe("loyalty scratch card", () => {
     expect(await card(user)).toMatchObject({ cycle: 2, paid_dinings: 1, scratched_rounds: [], reward_unlocked: false, rewards_given: 1 });
     expect(await scratch(user, 1)).toMatchObject({ newly_scratched: true, cycle: 2 });
     await expect(asUser(db, owner, (tx) => tx.query("select public.give_scratch_reward($1)", [customerId]))).rejects.toThrow("reward_not_ready");
+  });
+
+  it("takes back a circle and its points when a counted bill is fully refunded", async () => {
+    const { user, customerId } = await claim("919822220004", "Dev");
+    const bills: string[] = [];
+    for (let i = 0; i < 5; i++) bills.push(await addInvoice(customerId, "paid", 20000));
+    for (let round = 1; round <= 5; round++) await scratch(user, round);
+    expect(await card(user)).toMatchObject({ scratched_rounds: [1, 2, 3, 4, 5], reward_unlocked: true });
+    const points = async () => (await one<{ p: number }>(db, "select loyalty_points as p from public.customers where id = $1", [customerId])).p;
+    const before = await points();
+
+    await asService(db, (tx) => tx.query("update public.invoices set status = 'refunded', refunded_minor = total_minor where id = $1", [bills[0]]));
+    expect(await card(user)).toMatchObject({ paid_dinings: 4, scratched_rounds: [1, 2, 3, 4], reward_unlocked: false });
+    expect(await points()).toBe(before - 50);
+
+    // A new paid bill unlocks circle 5 again, and scratching it pays again.
+    await addInvoice(customerId, "paid", 20000);
+    expect(await scratch(user, 5)).toMatchObject({ newly_scratched: true, points_awarded: 50, reward_unlocked: true });
   });
 });

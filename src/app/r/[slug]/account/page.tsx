@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CustomerAccountView } from "@/features/customer-account/components/customer-account-view";
+import { SeasonSnowfall } from "@/features/customer-account/components/season-snowfall";
 import { loadAccountPage } from "@/features/customer-account/data";
 import { ConfigurationError } from "@/lib/env";
 import { restaurantLogoUrl } from "@/lib/storage";
@@ -44,6 +45,7 @@ async function Account({ params }: { params: PageProps<"/r/[slug]/account">["par
       <link rel="manifest" href={`/r/${r.slug}/manifest.webmanifest`} />
       <link rel="apple-touch-icon" href={`/r/${r.slug}/app-icon?size=180`} />
       <meta name="apple-mobile-web-app-title" content={r.name} />
+      <SeasonSnowfall />
       <CustomerAccountView
         restaurant={{ slug: r.slug, name: r.name, currency: r.currency, logoUrl: restaurantLogoUrl(r.logo_path), welcome: r.welcome_credit }}
         state={
