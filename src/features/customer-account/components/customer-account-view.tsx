@@ -65,7 +65,7 @@ function SignedOut({ restaurant, signedInAs }: { restaurant: RestaurantInfo; sig
   const router = useRouter();
   const credit = restaurant.welcome ? formatMoney(restaurant.welcome.amount_minor, restaurant.currency) : null;
   return (
-    <main className="mx-auto grid max-w-md gap-4 pb-10">
+    <main className="mx-auto grid max-w-md grid-cols-[minmax(0,1fr)] gap-4 pb-10">
       <Header restaurant={restaurant} subtitle="Your account" />
       <section className="bg-card shadow-elev-1 mx-4 grid gap-4 rounded-3xl border p-5">
         <div>
@@ -165,7 +165,7 @@ function Member({ restaurant, account }: { restaurant: RestaurantInfo; account: 
   }
 
   return (
-    <main className="mx-auto grid max-w-xl gap-4 px-4 pb-12">
+    <main className="mx-auto grid max-w-xl grid-cols-[minmax(0,1fr)] gap-4 px-4 pb-12">
       <Header
         restaurant={restaurant}
         subtitle={`${customer.full_name ? `${customer.full_name} · ` : ""}${formatContact(customer.signed_in_with === "phone" ? customer.phone : customer.email)}`}

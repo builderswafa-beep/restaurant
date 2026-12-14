@@ -18,7 +18,7 @@ export type HomeMembership = CustomerMembership & { logoUrl: string | null };
 
 function Shell({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <main className="mx-auto grid max-w-xl gap-4 px-4 pt-6 pb-12">
+    <main className="mx-auto grid max-w-xl grid-cols-[minmax(0,1fr)] gap-4 px-4 pt-6 pb-12">
       <SeasonSnowfall />
       <header className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
