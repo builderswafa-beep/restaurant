@@ -1,11 +1,13 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { fail, ok, type ActionResult } from "@/lib/actions";
 import { getStaffContext } from "@/lib/auth/session";
 import { describeOrderError } from "@/lib/order-errors";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { pushPendingStatusesQuietly } from "@/features/delivery/sync";
 
 const id = z.uuid();
 
@@ -16,22 +18,25 @@ function rpcFailure(error: { message?: string; details?: string | null }, fallba
 }
 
 export async function orderAction(slug: string, orderId: string, action: "accept" | "reject" | "cancel" | "serve", reason?: string): Promise<ActionResult> {
-  await getStaffContext(slug);
+  const ctx = await getStaffContext(slug);
   if (!id.safeParse(orderId).success || !["accept", "reject", "cancel", "serve"].includes(action)) return fail("Unknown order.");
   const supabase = await getSupabaseServerClient();
   const { error } = await supabase.rpc("set_order_status", { p_order: orderId, p_action: action, p_reason: reason?.trim() || undefined });
   if (error) return rpcFailure(error, "Could not update the order.");
+  // Swiggy/Zomato orders: send the queued status to UrbanPiper after responding.
+  after(() => pushPendingStatusesQuietly(ctx.restaurant.id));
   refresh();
   const done = { accept: "Order accepted.", reject: "Order rejected.", cancel: "Order cancelled.", serve: "Marked as served." };
   return ok(null, done[action]);
 }
 
 export async function ticketAction(slug: string, ticketId: string, status: "accepted" | "preparing" | "ready"): Promise<ActionResult> {
-  await getStaffContext(slug);
+  const ctx = await getStaffContext(slug);
   if (!id.safeParse(ticketId).success || !["accepted", "preparing", "ready"].includes(status)) return fail("Unknown ticket.");
   const supabase = await getSupabaseServerClient();
   const { error } = await supabase.rpc("set_ticket_status", { p_ticket: ticketId, p_status: status });
   if (error) return rpcFailure(error, "Could not update the ticket.");
+  after(() => pushPendingStatusesQuietly(ctx.restaurant.id));
   refresh();
   return ok(null);
 }

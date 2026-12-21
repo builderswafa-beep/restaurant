@@ -12,6 +12,7 @@ import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/lib/actions";
 import { orderAction } from "../actions";
+import { CHANNEL_LABEL, ChannelBadge, externalStateNote, isDeliveryChannel } from "@/features/delivery/components/channel-badge";
 import type { LiveOrder } from "../data";
 import { LiveIndicator } from "./live-indicator";
 import { minutesSince, useLiveRefresh, useNow } from "../use-live-refresh";
@@ -103,10 +104,12 @@ export function OrderCard({
       <header className="flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold">
-            #{order.number} · {order.tableLabel ? tableTitle(order.tableLabel) : "Takeaway"}
+            #{order.number} · {order.tableLabel ? tableTitle(order.tableLabel) : isDeliveryChannel(order.source) ? "Delivery" : "Takeaway"}
           </p>
+          {isDeliveryChannel(order.source) && <ChannelBadge channel={order.source} orderId={order.delivery?.channelOrderId} className="mt-1" />}
           <p className="text-muted-foreground text-xs">
-            {order.source === "qr" ? "QR" : order.source === "waiter" ? "Waiter" : "POS"} · {age === null ? "" : age === 0 ? "just now" : `${age} min ago`}
+            {order.source === "qr" ? "QR" : order.source === "waiter" ? "Waiter" : isDeliveryChannel(order.source) ? CHANNEL_LABEL[order.source] : "POS"} ·{" "}
+            {age === null ? "" : age === 0 ? "just now" : `${age} min ago`}
             {late && <span className="text-destructive font-medium"> · delayed</span>}
           </p>
         </div>
@@ -130,6 +133,16 @@ export function OrderCard({
         </ul>
       )}
       <GuestPaymentBadge payment={order.guestPayment} />
+      {order.delivery && (
+        <p className="text-muted-foreground text-xs">
+          {order.delivery.customerName && <>For {order.delivery.customerName} · </>}
+          {order.delivery.platformTotalMinor !== null && <>Platform total {formatMoney(order.delivery.platformTotalMinor, currency)}</>}
+          {order.delivery.paymentOption && <> · {order.delivery.paymentOption}</>}
+        </p>
+      )}
+      {externalStateNote(order.delivery?.externalState) && (
+        <p className="rounded bg-amber-50 p-2 text-xs text-amber-950">{externalStateNote(order.delivery?.externalState)}</p>
+      )}
       {order.notes && <p className="rounded bg-amber-50 p-2 text-xs text-amber-950">Note: {order.notes}</p>}
       {order.rejectionReason && <p className="text-muted-foreground text-xs">Reason: {order.rejectionReason}</p>}
       <footer className="flex flex-wrap items-center gap-2">

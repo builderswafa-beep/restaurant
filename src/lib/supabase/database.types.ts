@@ -707,6 +707,267 @@ export type Database = {
         };
         Relationships: [];
       };
+      delivery_integrations: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          branch_id: string;
+          provider: string;
+          biz_id: string;
+          location_ref_id: string;
+          api_base_url: string;
+          api_username: string | null;
+          api_key_set: boolean;
+          webhook_secret_set_at: string | null;
+          order_webhook_id: string | null;
+          status_webhook_id: string | null;
+          enabled: boolean;
+          auto_accept: boolean;
+          last_order_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          branch_id: string;
+          provider?: string;
+          biz_id: string;
+          location_ref_id: string;
+          api_base_url?: string;
+          api_username?: string | null;
+          api_key_set?: boolean;
+          webhook_secret_set_at?: string | null;
+          order_webhook_id?: string | null;
+          status_webhook_id?: string | null;
+          enabled?: boolean;
+          auto_accept?: boolean;
+          last_order_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          branch_id?: string;
+          provider?: string;
+          biz_id?: string;
+          location_ref_id?: string;
+          api_base_url?: string;
+          api_username?: string | null;
+          api_key_set?: boolean;
+          webhook_secret_set_at?: string | null;
+          order_webhook_id?: string | null;
+          status_webhook_id?: string | null;
+          enabled?: boolean;
+          auto_accept?: boolean;
+          last_order_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      delivery_item_links: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          provider: string;
+          kind: string;
+          external_ref: string;
+          external_title: string | null;
+          menu_item_id: string | null;
+          variant_id: string | null;
+          addon_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          provider?: string;
+          kind: string;
+          external_ref: string;
+          external_title?: string | null;
+          menu_item_id?: string | null;
+          variant_id?: string | null;
+          addon_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          provider?: string;
+          kind?: string;
+          external_ref?: string;
+          external_title?: string | null;
+          menu_item_id?: string | null;
+          variant_id?: string | null;
+          addon_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      delivery_orders: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          branch_id: string;
+          integration_id: string;
+          order_id: string;
+          channel: Database["public"]["Enums"]["order_source"];
+          external_order_id: string;
+          channel_order_id: string | null;
+          external_state: string;
+          platform_subtotal_minor: number | null;
+          platform_discount_minor: number | null;
+          platform_charges_minor: number | null;
+          platform_taxes_minor: number | null;
+          platform_total_minor: number | null;
+          platform_payable_minor: number | null;
+          payment_option: string | null;
+          customer_name: string | null;
+          unmapped_options: Json;
+          payload: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          branch_id: string;
+          integration_id: string;
+          order_id: string;
+          channel: Database["public"]["Enums"]["order_source"];
+          external_order_id: string;
+          channel_order_id?: string | null;
+          external_state?: string;
+          platform_subtotal_minor?: number | null;
+          platform_discount_minor?: number | null;
+          platform_charges_minor?: number | null;
+          platform_taxes_minor?: number | null;
+          platform_total_minor?: number | null;
+          platform_payable_minor?: number | null;
+          payment_option?: string | null;
+          customer_name?: string | null;
+          unmapped_options?: Json;
+          payload: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          branch_id?: string;
+          integration_id?: string;
+          order_id?: string;
+          channel?: Database["public"]["Enums"]["order_source"];
+          external_order_id?: string;
+          channel_order_id?: string | null;
+          external_state?: string;
+          platform_subtotal_minor?: number | null;
+          platform_discount_minor?: number | null;
+          platform_charges_minor?: number | null;
+          platform_taxes_minor?: number | null;
+          platform_total_minor?: number | null;
+          platform_payable_minor?: number | null;
+          payment_option?: string | null;
+          customer_name?: string | null;
+          unmapped_options?: Json;
+          payload?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      delivery_status_outbox: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          branch_id: string;
+          delivery_order_id: string;
+          new_status: string;
+          reason_code: string | null;
+          message: string | null;
+          extra: Json;
+          state: string;
+          attempts: number;
+          last_error: string | null;
+          created_at: string;
+          sent_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          branch_id: string;
+          delivery_order_id: string;
+          new_status: string;
+          reason_code?: string | null;
+          message?: string | null;
+          extra?: Json;
+          state?: string;
+          attempts?: number;
+          last_error?: string | null;
+          created_at?: string;
+          sent_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          branch_id?: string;
+          delivery_order_id?: string;
+          new_status?: string;
+          reason_code?: string | null;
+          message?: string | null;
+          extra?: Json;
+          state?: string;
+          attempts?: number;
+          last_error?: string | null;
+          created_at?: string;
+          sent_at?: string | null;
+        };
+        Relationships: [];
+      };
+      delivery_webhook_events: {
+        Row: {
+          id: string;
+          restaurant_id: string;
+          integration_id: string;
+          event_type: string;
+          external_order_id: string | null;
+          status: string;
+          error: string | null;
+          payload: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          restaurant_id: string;
+          integration_id: string;
+          event_type: string;
+          external_order_id?: string | null;
+          status: string;
+          error?: string | null;
+          payload: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          restaurant_id?: string;
+          integration_id?: string;
+          event_type?: string;
+          external_order_id?: string | null;
+          status?: string;
+          error?: string | null;
+          payload?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       floor_plan_elements: {
         Row: {
           id: string;
@@ -1132,6 +1393,7 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          source: Database["public"]["Enums"]["order_source"] | null;
         };
         Insert: {
           id?: string;
@@ -1164,6 +1426,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          source?: Database["public"]["Enums"]["order_source"] | null;
         };
         Update: {
           id?: string;
@@ -1196,6 +1459,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          source?: Database["public"]["Enums"]["order_source"] | null;
         };
         Relationships: [];
       };
@@ -3627,6 +3891,57 @@ export type Database = {
         };
         Returns: string;
       };
+      save_delivery_integration: {
+        Args: {
+          p_restaurant: string;
+          p_branch: string;
+          p_biz_id: string;
+          p_location_ref_id: string;
+          p_api_base_url: string;
+          p_api_username: string;
+          p_api_key?: string;
+          p_enabled: boolean;
+          p_auto_accept: boolean;
+        };
+        Returns: string;
+      };
+      set_delivery_webhook: {
+        Args: {
+          p_restaurant: string;
+          p_secret_hash: string;
+          p_order_webhook_id?: string;
+          p_status_webhook_id?: string;
+        };
+        Returns: undefined;
+      };
+      delivery_integration_credentials: {
+        Args: { p_restaurant: string };
+        Returns: Json;
+      };
+      resolve_delivery_webhook: {
+        Args: { p_biz_id: string; p_secret_hash: string };
+        Returns: string | null;
+      };
+      log_delivery_webhook_event: {
+        Args: {
+          p_integration: string;
+          p_event_type: string;
+          p_external_order_id?: string;
+          p_status: string;
+          p_error?: string;
+          p_payload: Json;
+          p_event_id?: string;
+        };
+        Returns: string | null;
+      };
+      ingest_urbanpiper_order: {
+        Args: { p_integration: string; p_payload: Json };
+        Returns: Json;
+      };
+      apply_urbanpiper_status: {
+        Args: { p_integration: string; p_payload: Json };
+        Returns: Json;
+      };
       create_order_invoice: {
         Args: {
           p_order_id: string;
@@ -3984,7 +4299,7 @@ export type Database = {
       loyalty_kind: "earn" | "redeem" | "adjust" | "expire";
       membership_status: "invited" | "active" | "deactivated";
       order_item_status: "pending" | "accepted" | "preparing" | "ready" | "served" | "rejected" | "cancelled";
-      order_source: "qr" | "waiter" | "pos";
+      order_source: "qr" | "waiter" | "pos" | "swiggy" | "zomato";
       order_status: "placed" | "accepted" | "preparing" | "partially_ready" | "ready" | "served" | "completed" | "rejected" | "cancelled";
       order_type: "dine_in" | "takeaway";
       payment_method: "cash" | "card" | "upi" | "online" | "other";

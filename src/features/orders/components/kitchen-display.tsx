@@ -13,6 +13,7 @@ import type { KitchenTicket } from "../data";
 import { minutesSince, useLiveRefresh, useNow } from "../use-live-refresh";
 import { LiveIndicator } from "./live-indicator";
 import { tableTitle } from "@/lib/table-label";
+import { ChannelBadge, isDeliveryChannel } from "@/features/delivery/components/channel-badge";
 
 type Station = { id: string; name: string; color: string | null };
 const ALL = "all";
@@ -117,8 +118,11 @@ function TicketCard({
           <div>
             <p className="font-display tabular text-3xl leading-none font-bold tracking-tight">#{ticket.order.number}</p>
             <p className="text-muted-foreground mt-1.5 text-sm font-medium">
-              {ticket.order.tableLabel ? tableTitle(ticket.order.tableLabel) : "Takeaway"}
+              {ticket.order.tableLabel ? tableTitle(ticket.order.tableLabel) : isDeliveryChannel(ticket.order.source) ? "Delivery" : "Takeaway"}
             </p>
+            {isDeliveryChannel(ticket.order.source) && (
+              <ChannelBadge channel={ticket.order.source} orderId={ticket.order.delivery?.channelOrderId} className="mt-1.5 text-xs" />
+            )}
           </div>
           {station && (
             <span

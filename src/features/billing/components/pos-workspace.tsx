@@ -61,6 +61,7 @@ import type { ActiveSessionBilling, InvoiceRow, PosWorkspaceData } from "../data
 import { InvoiceCustomerPanel } from "./invoice-customer-panel";
 import { AddToBillDialog } from "./add-to-bill-dialog";
 import { tableShort, tableTitle } from "@/lib/table-label";
+import { ChannelBadge, isDeliveryChannel } from "@/features/delivery/components/channel-badge";
 
 const INVOICE_STATUS_BADGE: Record<InvoiceRow["status"], { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   draft: { label: "Draft", variant: "secondary" },
@@ -379,8 +380,11 @@ export function PosWorkspace({
                         selectedStandaloneId === inv.id && "ring-primary ring-2",
                       )}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">{inv.invoice_number ?? "Draft Takeaway"}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                          {inv.invoice_number ?? (isDeliveryChannel(inv.source) ? "Draft Delivery" : "Draft Takeaway")}
+                          {isDeliveryChannel(inv.source) && <ChannelBadge channel={inv.source} />}
+                        </span>
                         <Badge variant={INVOICE_STATUS_BADGE[inv.status].variant}>
                           {INVOICE_STATUS_BADGE[inv.status].label}
                         </Badge>
@@ -593,8 +597,9 @@ export function PosWorkspace({
                   <Card className="glass rounded-3xl">
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
                       <div>
-                        <CardTitle className="font-display text-lg">
+                        <CardTitle className="font-display flex flex-wrap items-center gap-2 text-lg">
                           {activeInvoice.invoice_number ?? "Draft Bill"}
+                          {isDeliveryChannel(activeInvoice.source) && <ChannelBadge channel={activeInvoice.source} />}
                         </CardTitle>
                         <p className="text-xs text-muted-foreground">
                           {activeInvoice.bill_to_name ? `Bill to: ${activeInvoice.bill_to_name}` : "Walk-in / Table guest"}

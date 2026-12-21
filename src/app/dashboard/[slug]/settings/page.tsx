@@ -5,6 +5,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RestaurantOperationsForm, RestaurantProfileForm } from "@/features/settings/components/settings-forms";
 import { LogoUploader } from "@/features/settings/components/logo-uploader";
 import { TaxRulesManager } from "@/features/settings/components/tax-rules-manager";
+import { DeliverySettings } from "@/features/delivery/components/delivery-settings";
+import { loadDeliverySettings } from "@/features/delivery/data";
 import { restaurantLogoUrl } from "@/lib/storage";
 import { requirePermission } from "@/lib/auth/session";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -24,10 +26,11 @@ export default async function SettingsPage({ params }: PageProps<"/dashboard/[sl
   const ctx = await requirePermission(slug, "settings.manage");
   const { restaurant } = ctx;
   const supabase = await getSupabaseServerClient();
-  const [{ data: settings }, { data: taxRules }, { data: taxedItems }] = await Promise.all([
+  const [{ data: settings }, { data: taxRules }, { data: taxedItems }, delivery] = await Promise.all([
     supabase.from("restaurant_settings").select("*").eq("restaurant_id", restaurant.id).maybeSingle(),
     supabase.from("tax_rules").select("*").eq("restaurant_id", restaurant.id).order("name"),
     supabase.from("menu_items").select("tax_rule_id").eq("restaurant_id", restaurant.id).not("tax_rule_id", "is", null),
+    loadDeliverySettings(restaurant.id),
   ]);
   const parseComponents = (value: unknown) =>
     Array.isArray(value)
@@ -48,6 +51,7 @@ export default async function SettingsPage({ params }: PageProps<"/dashboard/[sl
           <TabsTrigger value="profile">Profile and branding</TabsTrigger>
           <TabsTrigger value="operations">Operations</TabsTrigger>
           <TabsTrigger value="taxes">Taxes</TabsTrigger>
+          <TabsTrigger value="delivery">Delivery apps</TabsTrigger>
         </TabsList>
         <TabsContent value="profile">
           {currency !== restaurant.currency && (
@@ -126,6 +130,9 @@ export default async function SettingsPage({ params }: PageProps<"/dashboard/[sl
               itemCount: (taxedItems ?? []).filter((i) => i.tax_rule_id === r.id).length,
             }))}
           />
+        </TabsContent>
+        <TabsContent value="delivery">
+          <DeliverySettings slug={restaurant.slug} data={delivery} />
         </TabsContent>
       </Tabs>
     </>

@@ -93,6 +93,8 @@ export type InvoiceRow = {
   notes: string | null;
   created_at: string;
   customer_id: string | null;
+  /** Order channel for bills created from Swiggy / Zomato orders, else null. */
+  source: "qr" | "waiter" | "pos" | "swiggy" | "zomato" | null;
   /** Null when no customer is linked, or the viewer may not see customers. */
   customer: InvoiceCustomer | null;
   items: InvoiceItemRow[];
@@ -169,6 +171,7 @@ function mapInvoice(raw: RawInvoice): InvoiceRow {
     notes: raw.notes,
     created_at: raw.created_at,
     customer_id: raw.customer_id,
+    source: raw.source ?? null,
     customer: raw.customers ?? null,
     items: (raw.invoice_items ?? []).map((it) => ({
       ...it,
@@ -195,7 +198,7 @@ const INVOICE_SELECT = `
         id, table_session_id, invoice_number, status, split_group_id, bill_to_name, bill_to_tax_id,
         currency, subtotal_minor, discount_minor, service_charge_minor, tax_minor, total_minor,
         paid_minor, refunded_minor, tax_breakdown, prices_include_tax, issued_at, void_reason, notes, created_at,
-        customer_id, customers(id, full_name, phone, email, loyalty_points),
+        customer_id, source, customers(id, full_name, phone, email, loyalty_points),
         invoice_items(id, order_item_id, description, quantity, unit_price_minor, discount_minor, tax_rate_bps, tax_minor, total_minor, is_complimentary),
         invoice_discounts(id, discount_type, value, amount_minor, reason, requires_approval, approved_at, loyalty_points, wallet_credit_id),
         payments(id, invoice_id, method, provider, status, amount_minor, tip_minor, reference, succeeded_at, created_at, refunds(id, amount_minor, status, reason, created_at))

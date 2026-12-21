@@ -31,7 +31,16 @@ export type LiveOrder = {
   rejectionReason: string | null;
   /** What the guest said at order time (QR orders only); staff still collect the payment. */
   guestPayment: { timing: "now" | "later"; method: string; status?: "pending" | "claimed" | null } | null;
+  /** Swiggy / Zomato orders (via UrbanPiper): platform ids and its own totals. */
+  delivery: DeliveryInfo | null;
   items: LiveOrderItem[];
+};
+export type DeliveryInfo = {
+  channelOrderId: string | null;
+  externalState: string;
+  platformTotalMinor: number | null;
+  paymentOption: string | null;
+  customerName: string | null;
 };
 
 export const ACTIVE_ORDER_STATUSES: OrderStatus[] = ["placed", "accepted", "preparing", "partially_ready", "ready"];
@@ -71,14 +80,22 @@ async function hydrate(list: OrderRow[]): Promise<LiveOrder[]> {
 
   const orderIds = list.map((o) => o.id);
   const tableIds = [...new Set(list.flatMap((o) => (o.table_id ? [o.table_id] : [])))];
-  const [items, tables] = await Promise.all([
+  const deliveryIds = list.filter((o) => o.source === "swiggy" || o.source === "zomato").map((o) => o.id);
+  const [items, tables, deliveries] = await Promise.all([
     supabase
       .from("order_items")
       .select("id, order_id, name_snapshot, variant_name_snapshot, quantity, status, station_id, special_instructions, line_total_minor")
       .in("order_id", orderIds)
       .order("created_at"),
     tableIds.length ? supabase.from("restaurant_tables").select("id, label").in("id", tableIds) : { data: [] },
+    deliveryIds.length
+      ? supabase
+          .from("delivery_orders")
+          .select("order_id, channel_order_id, external_state, platform_total_minor, payment_option, customer_name")
+          .in("order_id", deliveryIds)
+      : { data: [] },
   ]);
+  const deliveryByOrder = new Map((deliveries.data ?? []).map((d) => [d.order_id, d]));
   const itemIds = (items.data ?? []).map((i) => i.id);
   const { data: customizations } = itemIds.length
     ? await supabase.from("order_item_customizations").select("order_item_id, name_snapshot").in("order_item_id", itemIds)
@@ -102,6 +119,18 @@ async function hydrate(list: OrderRow[]): Promise<LiveOrder[]> {
       o.guest_pay_timing && o.guest_pay_method
         ? { timing: o.guest_pay_timing === "now" ? "now" : "later", method: o.guest_pay_method, status: payStatus(o.guest_pay_status) }
         : null,
+    delivery: (() => {
+      const d = deliveryByOrder.get(o.id);
+      return d
+        ? {
+            channelOrderId: d.channel_order_id,
+            externalState: d.external_state,
+            platformTotalMinor: d.platform_total_minor === null ? null : Number(d.platform_total_minor),
+            paymentOption: d.payment_option,
+            customerName: d.customer_name,
+          }
+        : null;
+    })(),
     items: (items.data ?? [])
       .filter((i) => i.order_id === o.id)
       .map((i) => ({
@@ -124,7 +153,7 @@ export type KitchenTicket = {
   stationId: string | null;
   createdAt: string;
   readyAt: string | null;
-  order: Pick<LiveOrder, "id" | "number" | "status" | "tableLabel" | "notes" | "placedAt" | "source">;
+  order: Pick<LiveOrder, "id" | "number" | "status" | "tableLabel" | "notes" | "placedAt" | "source" | "delivery">;
   items: LiveOrderItem[];
 };
 
@@ -153,7 +182,7 @@ export async function loadKitchenTickets(restaurantId: string, branchId: string)
         stationId: t.station_id,
         createdAt: t.created_at,
         readyAt: t.ready_at,
-        order: { id: order.id, number: order.number, status: order.status, tableLabel: order.tableLabel, notes: order.notes, placedAt: order.placedAt, source: order.source },
+        order: { id: order.id, number: order.number, status: order.status, tableLabel: order.tableLabel, notes: order.notes, placedAt: order.placedAt, source: order.source, delivery: order.delivery },
         items: order.items.filter((i) => i.stationId === t.station_id && i.status !== "cancelled" && i.status !== "rejected"),
       },
     ];
