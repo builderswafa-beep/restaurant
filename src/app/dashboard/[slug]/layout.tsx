@@ -1,4 +1,6 @@
 import { ConfigRequired } from "@/components/config-required";
+import { isAssistantConfigured } from "@/features/assistant/agent";
+import { AssistantPanel } from "@/features/assistant/components/assistant-panel";
 import { getActiveBranch } from "@/features/dashboard/branch";
 import { DashboardShell } from "@/features/dashboard/components/dashboard-shell";
 import { NAV_ITEMS } from "@/features/dashboard/nav";
@@ -66,6 +68,7 @@ export default async function RestaurantDashboardLayout({ children, params }: La
       unreadCount={Math.max(0, (total ?? 0) - (read ?? 0))}
     >
       {children}
+      <AssistantPanel slug={ctx.restaurant.slug} enabled={isAssistantConfigured()} />
     </DashboardShell>
   );
 }

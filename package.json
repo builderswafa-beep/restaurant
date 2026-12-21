@@ -17,6 +17,7 @@
         "check": "npm run lint && npm run typecheck && npm run test"
     },
     "dependencies": {
+        "@anthropic-ai/sdk": "^1.23.0",
         "@google/model-viewer": "^4.4.0",
         "@hookform/resolvers": "^7.0.12",
         "@supabase/ssr": "^0.12.7",
