@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!isAssistantConfigured()) {
-    return json({ error: "The AI assistant is not set up yet. Ask the owner to add an OpenRouter or Anthropic API key on the server." }, 503);
+    return json({ error: "The AI assistant is not set up yet. Ask the owner to add a Gemini, OpenRouter or Anthropic API key on the server." }, 503);
   }
 
   // RLS-scoped: a user who is not staff of this restaurant gets a 404 here.

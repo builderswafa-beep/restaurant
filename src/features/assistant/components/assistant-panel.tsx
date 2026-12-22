@@ -141,7 +141,7 @@ export function AssistantPanel({ slug, enabled }: { slug: string; enabled: boole
           <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
             {!enabled && (
               <p className="bg-muted text-muted-foreground rounded-xl p-3">
-                The AI assistant is not set up yet. The owner needs to add an OpenRouter key (OPENROUTER_API_KEY) or an Anthropic key (ANTHROPIC_API_KEY) to the server settings.
+                The AI assistant is not set up yet. The owner needs to add a Gemini key (GEMINI_API_KEY), an OpenRouter key (OPENROUTER_API_KEY) or an Anthropic key (ANTHROPIC_API_KEY) to the server settings.
               </p>
             )}
             {enabled && turns.length === 0 && (

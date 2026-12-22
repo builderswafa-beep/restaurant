@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { DEFAULT_GEMINI_MODEL, runGeminiAssistant } from "./gemini";
 import { DEFAULT_OPENROUTER_MODEL, runOpenRouterAssistant } from "./openrouter";
 import { AssistantError, contextBlock, INSTRUCTIONS, MAX_TOOL_ROUNDS, type AssistantReply, type ChatTurn } from "./prompt";
 import { ASSISTANT_TOOLS, runAssistantTool, toolInputSchema, type ToolContext } from "./tools";
@@ -8,13 +9,17 @@ export { AssistantError, type ChatTurn };
 
 export const ANTHROPIC_MODEL = "claude-opus-5-5";
 
-type Provider = { kind: "openrouter"; apiKey: string; model: string } | { kind: "anthropic"; apiKey: string };
+type Provider =
+  | { kind: "gemini"; apiKey: string; model: string }
+  | { kind: "openrouter"; apiKey: string; model: string } | { kind: "anthropic"; apiKey: string };
 
 /**
- * Which AI provider the server is set up for. OPENROUTER_API_KEY wins when set,
- * otherwise ANTHROPIC_API_KEY. Keys are read here only and never reach the browser.
+ * Which AI provider the server is set up for: GEMINI_API_KEY first, then
+ * OPENROUTER_API_KEY, then ANTHROPIC_API_KEY. Keys are read here only and never reach the browser.
  */
 function provider(): Provider | null {
+  const gemini = process.env.GEMINI_API_KEY?.trim();
+  if (gemini) return { kind: "gemini", apiKey: gemini, model: process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL };
   const openrouter = process.env.OPENROUTER_API_KEY?.trim();
   if (openrouter) return { kind: "openrouter", apiKey: openrouter, model: process.env.OPENROUTER_MODEL?.trim() || DEFAULT_OPENROUTER_MODEL };
   const anthropic = process.env.ANTHROPIC_API_KEY?.trim();
@@ -34,6 +39,9 @@ export function isAssistantConfigured(): boolean {
 export async function runAssistant(tc: ToolContext, roleNames: string[], history: ChatTurn[]): Promise<AssistantReply> {
   const p = provider();
   if (!p) throw new AssistantError("The AI assistant is not set up yet. Ask the owner to add an AI API key on the server.", 503);
+  if (p.kind === "gemini") {
+    return runGeminiAssistant({ apiKey: p.apiKey, model: p.model }, tc, `${INSTRUCTIONS}\n\n${contextBlock(tc, roleNames)}`, history);
+  }
   if (p.kind === "openrouter") {
     return runOpenRouterAssistant(
       { apiKey: p.apiKey, model: p.model, appUrl: process.env.NEXT_PUBLIC_APP_URL },
