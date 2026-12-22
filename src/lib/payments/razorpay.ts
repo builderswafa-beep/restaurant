@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import type { NewPaymentLink, PaymentEvent, PaymentLink } from "./link";
 
 export function isRazorpayConfigured(): boolean {
   return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
@@ -19,42 +20,79 @@ export function verifyRazorpayWebhookSignature(rawBody: string, signature: strin
   return timingSafeEqual(a, b);
 }
 
-export type RazorpayOrderResult = {
-  id: string;
-  amount: number;
-  currency: string;
-  keyId: string;
-};
+type Json = Record<string, unknown>;
+const text = (v: unknown) => (typeof v === "string" && v ? v : null);
+const whole = (v: unknown) => (typeof v === "number" ? v : null);
 
-export async function createRazorpayOrder(input: {
-  amountMinor: number;
-  currency: string;
-  receipt: string;
-  notes?: Record<string, string>;
-}): Promise<RazorpayOrderResult> {
+async function call(method: "GET" | "POST", path: string, body?: unknown): Promise<Json> {
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
-  if (!keyId || !keySecret) {
-    throw new Error("Razorpay is not configured");
-  }
-  const auth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
-  const res = await fetch("https://api.razorpay.com/v1/orders", {
-    method: "POST",
+  if (!keyId || !keySecret) throw new Error("Razorpay is not configured");
+  const res = await fetch(`https://api.razorpay.com/v1/payment_links${path}`, {
+    method,
     headers: {
-      Authorization: `Basic ${auth}`,
+      Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`Razorpay ${method} failed (${res.status}): ${(await res.text().catch(() => "")).slice(0, 200)}`);
+  return (await res.json()) as Json;
+}
+
+function toLink(data: Json): PaymentLink {
+  const id = text(data.id);
+  if (!id) throw new Error("Razorpay returned no payment link");
+  return { id, url: text(data.short_url), state: data.status === "created" ? "open" : data.status === "paid" ? "paid" : "closed" };
+}
+
+/** Creates a payment page the customer opens on their own phone. */
+export async function createRazorpayLink(input: NewPaymentLink): Promise<PaymentLink> {
+  return toLink(
+    await call("POST", "", {
       amount: input.amountMinor,
       currency: input.currency.toUpperCase(),
-      receipt: input.receipt.slice(0, 40),
-      notes: input.notes ?? {},
+      accept_partial: false,
+      description: input.description,
+      reference_id: input.reference,
+      expire_by: Math.floor(input.expiresAt.getTime() / 1000),
+      reminder_enable: false,
+      callback_url: input.returnUrl,
+      callback_method: "get",
+      notes: input.metadata,
     }),
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Razorpay order creation failed (${res.status}): ${text.slice(0, 200)}`);
+  );
+}
+
+export async function getRazorpayLink(id: string): Promise<PaymentLink> {
+  return toLink(await call("GET", `/${encodeURIComponent(id)}`));
+}
+
+export async function cancelRazorpayLink(id: string): Promise<void> {
+  await call("POST", `/${encodeURIComponent(id)}/cancel`);
+}
+
+/** Reads a (signature-checked) Razorpay event. Null = an event we don't act on. */
+export function readRazorpayEvent(event: Json): PaymentEvent | null {
+  const payload = (event.payload ?? {}) as Record<string, { entity?: Json } | undefined>;
+  const payment = payload.payment?.entity ?? {};
+  const link = payload.payment_link?.entity ?? {};
+  switch (event.event) {
+    case "payment_link.paid":
+      return { status: "succeeded", orderId: text(link.id), paymentId: text(payment.id), amountMinor: whole(link.amount_paid) ?? whole(link.amount) };
+    case "payment_link.expired":
+    case "payment_link.cancelled":
+      return { status: "cancelled", orderId: text(link.id), paymentId: null, amountMinor: null };
+    case "payment.captured":
+    case "order.paid":
+      return { status: "succeeded", orderId: text(payment.order_id), paymentId: text(payment.id), amountMinor: whole(payment.amount) };
+    case "payment.failed":
+      return {
+        status: "failed", orderId: text(payment.order_id), paymentId: text(payment.id), amountMinor: whole(payment.amount),
+        failureReason: text(payment.error_description) ?? undefined,
+      };
+    default:
+      return null;
   }
-  const data = (await res.json()) as { id: string; amount: number; currency: string };
-  return { id: data.id, amount: data.amount, currency: data.currency, keyId };
 }

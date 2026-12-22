@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { EmptyState, PageHeader } from "@/components/dashboard/page-header";
 import { getActiveBranch } from "@/features/dashboard/branch";
-import { loadReportsExportData } from "@/features/ops/analytics-data";
+import { loadReportCounts } from "@/features/ops/analytics-data";
 import { ReportsView } from "@/features/ops/components/reports-view";
 import { requirePermission } from "@/lib/auth/session";
 
@@ -13,16 +13,11 @@ export default async function ReportsPage({ params }: PageProps<"/dashboard/[slu
   const branch = await getActiveBranch(ctx);
   if (!branch) return <EmptyState title="No branch available" description="Create or activate a branch to export reports." />;
 
-  const data = await loadReportsExportData(branch.id, 30);
+  const counts = await loadReportCounts(branch.id, branch.timezone ?? ctx.restaurant.timezone, 30);
   return (
     <>
       <PageHeader title="Reports" description={`${branch.name}. Download CSV exports for accounting and stock audits.`} />
-      <ReportsView
-        slug={ctx.restaurant.slug}
-        invoices={data.invoices as Record<string, unknown>[]}
-        payments={data.payments as Record<string, unknown>[]}
-        movements={data.movements as Record<string, unknown>[]}
-      />
+      <ReportsView slug={ctx.restaurant.slug} counts={counts} />
     </>
   );
 }

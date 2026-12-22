@@ -274,7 +274,7 @@ describe("kitchen and service transitions", () => {
     const inv = await asUser(db, owner, async (tx) => (await one<{ id: string }>(tx, "select public.create_session_invoice($1) as id", [session])).id, { commit: true });
     await asUser(db, owner, (tx) => tx.query("select public.issue_invoice($1)", [inv]), { commit: true });
     const tot = (await one<{ total_minor: string }>(db, "select total_minor from public.invoices where id = $1", [inv])).total_minor;
-    await asUser(db, owner, (tx) => tx.query("select public.record_manual_payment($1, 'cash', $2)", [inv, tot]), { commit: true });
+    await asUser(db, owner, (tx) => tx.query("select public.record_manual_payment($1, 'card', $2)", [inv, tot]), { commit: true });
     await asUser(db, waiter, (tx) => tx.query("select public.close_table_session($1)", [session]), { commit: true });
     expect(await tableStatus()).toBe("available");
     await expectError(placeGuest(hash, [{ menu_item_id: ids.paneer, quantity: 1 }]), "guest_invalid");

@@ -325,6 +325,14 @@ export function PaymentsLedger({
                 onChange={(e) => setRefundReason(e.target.value)}
               />
             </div>
+            {refundTarget?.payment.method === "cash" && (
+              <p className="text-muted-foreground text-xs">This comes out of the cash register that is open now.</p>
+            )}
+            {refundTarget && refundTarget.payment.provider !== "manual" && (
+              <p className="text-muted-foreground text-xs">
+                This only records the refund. Send the money back from your {refundTarget.payment.provider === "razorpay" ? "Razorpay" : "Stripe"} dashboard.
+              </p>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRefundTarget(null)}>

@@ -7,7 +7,7 @@ import { Bell } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { authorizeRealtime, getSupabaseBrowserClient, uniqueTopic } from "@/lib/supabase/client";
 import { isUrgent, notificationHref } from "../shared";
 
 type Row = {
@@ -49,8 +49,10 @@ export function NotificationBell({
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
+    let stopped = false;
+    let wasDown = false;
     const channel = supabase
-      .channel(`notifications:${restaurantId}:${userId}`)
+      .channel(uniqueTopic(`notifications:${restaurantId}:${userId}`))
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "notifications", filter: `restaurant_id=eq.${restaurantId}` },
@@ -73,9 +75,22 @@ export function NotificationBell({
           // Screens such as Orders and Waiters refresh themselves; refresh the rest.
           router.refresh();
         },
-      )
-      .subscribe();
+      );
+    void authorizeRealtime()
+      .catch(() => {}) // the channel reports the failure and keeps retrying
+      .then(() => {
+        if (stopped) return;
+        channel.subscribe((status) => {
+          if (status === "SUBSCRIBED") {
+            if (wasDown) router.refresh(); // pick up anything that arrived while disconnected
+            wasDown = false;
+          } else if (!stopped) {
+            wasDown = true;
+          }
+        });
+      });
     return () => {
+      stopped = true;
       void supabase.removeChannel(channel);
     };
   }, [restaurantId, userId, activeBranchId, slug, router]);

@@ -39,3 +39,10 @@ export function localDayRange(timeZone: string, at: Date = new Date()): { date: 
   const end = startOfDayUtc(timeZone, dateInTimeZone(timeZone, next));
   return { date, start, end };
 }
+
+/** The last `days` calendar days in the zone, today included: first date and the instant it starts. */
+export function lastDaysRange(timeZone: string, days: number, at: Date = new Date()): { from: string; start: Date } {
+  const today = dateInTimeZone(timeZone, at);
+  const from = new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+  return { from, start: startOfDayUtc(timeZone, from) };
+}

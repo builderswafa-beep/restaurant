@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/env";
-import { isRazorpayWebhookConfigured, verifyRazorpayWebhookSignature } from "@/lib/payments/razorpay";
+import { isRazorpayWebhookConfigured, readRazorpayEvent, verifyRazorpayWebhookSignature } from "@/lib/payments/razorpay";
 import type { Json } from "@/lib/supabase/database.types";
 
 export async function POST(req: Request) {
@@ -26,29 +26,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid_json" }, { status: 400 });
   }
 
-  const eventType = typeof payload.event === "string" ? payload.event : "unknown";
-  const eventIdHeader = req.headers.get("x-razorpay-event-id");
-  const payEntity = ((payload.payload as Record<string, unknown> | undefined)?.payment as Record<string, unknown> | undefined)?.entity as
-    | Record<string, unknown>
-    | undefined;
-
-  const providerPaymentId = typeof payEntity?.id === "string" ? payEntity.id : null;
-  const providerOrderId = typeof payEntity?.order_id === "string" ? payEntity.order_id : null;
-  const amountMinor = typeof payEntity?.amount === "number" ? payEntity.amount : null;
-  const eventId = eventIdHeader || `${eventType}:${providerPaymentId ?? providerOrderId ?? Date.now()}`;
-
-  const status =
-    eventType === "payment.captured" || eventType === "order.paid"
-      ? "succeeded"
-      : eventType === "payment.failed"
-        ? "failed"
-        : null;
-
-
-  if (!status) {
+  const event = readRazorpayEvent(payload);
+  if (!event) {
     return NextResponse.json({ ok: true, ignored: true });
   }
+  const eventType = String(payload.event);
+  const eventId =
+    req.headers.get("x-razorpay-event-id") || `${eventType}:${event.paymentId ?? event.orderId ?? Date.now()}`;
 
+  // A missing id must reach the database as null: an empty string would match, or
+  // clash with, another payment that has none. (The generated types omit null.)
+  const orNull = (v: string | null) => v as string;
   const admin = getSupabaseAdminClient();
   const { data, error } = await admin.rpc("apply_verified_webhook_payment", {
     p_provider: "razorpay",
@@ -56,11 +44,11 @@ export async function POST(req: Request) {
     p_event_type: eventType,
     p_payload: payload as Json,
     p_signature_valid: true,
-    p_provider_order_id: providerOrderId ?? "",
-    p_provider_payment_id: providerPaymentId ?? "",
-    p_amount_minor: amountMinor ?? 0,
-    p_status: status,
-    p_failure_reason: typeof payEntity?.error_description === "string" ? payEntity.error_description : undefined,
+    p_provider_order_id: orNull(event.orderId),
+    p_provider_payment_id: orNull(event.paymentId),
+    p_amount_minor: event.amountMinor ?? 0,
+    p_status: event.status,
+    p_failure_reason: event.failureReason,
   });
 
   if (error) {

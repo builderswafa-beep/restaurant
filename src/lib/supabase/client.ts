@@ -14,3 +14,15 @@ export function getSupabaseBrowserClient() {
   }
   return client;
 }
+
+/**
+ * Hands the signed-in user's token to Realtime. Await this before subscribing:
+ * a channel that joins first is checked as a visitor and the database refuses it.
+ */
+export async function authorizeRealtime() {
+  await getSupabaseBrowserClient().realtime.setAuth();
+}
+
+let channelSeq = 0;
+/** A topic no other channel uses. Reusing one returns the old channel while it is still closing. */
+export const uniqueTopic = (name: string) => `${name}:${++channelSeq}`;

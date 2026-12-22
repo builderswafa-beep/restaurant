@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { authorizeRealtime, getSupabaseBrowserClient, uniqueTopic } from "@/lib/supabase/client";
 
 export type LiveStatus = "connecting" | "live" | "reconnecting";
 
@@ -25,12 +25,14 @@ export function useLiveRefresh(branchId: string | null, tables: readonly string[
       timer.current = window.setTimeout(() => router.refresh(), 250);
     };
     const supabase = getSupabaseBrowserClient();
-    let channel = supabase.channel(`staff:${branchId}:${tableKey}`);
+    let channel = supabase.channel(uniqueTopic(`staff:${branchId}:${tableKey}`));
     for (const table of tableKey.split(",")) {
       channel = channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `branch_id=eq.${branchId}` }, schedule);
     }
+    let stopped = false;
     let wasDown = false;
-    channel.subscribe((s) => {
+    const onStatus = (s: string) => {
+      if (stopped) return;
       if (s === "SUBSCRIBED") {
         setStatus("live");
         if (wasDown) schedule(); // reconcile events missed while disconnected
@@ -39,12 +41,18 @@ export function useLiveRefresh(branchId: string | null, tables: readonly string[
         wasDown = true;
         setStatus("reconnecting");
       }
-    });
+    };
+    void authorizeRealtime()
+      .catch(() => {}) // the channel reports the failure and keeps retrying
+      .then(() => {
+        if (!stopped) channel.subscribe(onStatus);
+      });
     const onWake = () => document.visibilityState === "visible" && schedule();
     window.addEventListener("online", schedule);
     document.addEventListener("visibilitychange", onWake);
     const poll = window.setInterval(schedule, pollMs);
     return () => {
+      stopped = true;
       void supabase.removeChannel(channel);
       window.removeEventListener("online", schedule);
       document.removeEventListener("visibilitychange", onWake);

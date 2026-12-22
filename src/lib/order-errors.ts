@@ -35,6 +35,7 @@ export const ORDER_ERROR_TEXT: Record<string, string> = {
   unapproved_discount: "A discount on this bill needs manager approval before issuing.",
   overpayment: "Payment amount exceeds the remaining balance due.",
   cash_register_closed: "The selected cash register is no longer open.",
+  cash_register_required: "Open the cash register first, so this cash is counted in the drawer.",
   register_already_open: "A cash register with this name is already open for the branch.",
   coupon_invalid: "This coupon code is not valid or is inactive.",
   coupon_expired: "This coupon code has expired or is not active yet.",

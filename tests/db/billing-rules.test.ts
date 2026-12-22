@@ -607,6 +607,35 @@ describe("refunds and cash reconciliation", () => {
     expect(closed.expected_cash_minor).toBe(20000); // float 20000 + 20000 cash in - 20000 refunded
     expect(closed.variance_minor).toBe(0);
   });
+
+  it("needs an open register for cash, and counts a later refund in the drawer it left", async () => {
+    const inv = await issuedInvoice(2);
+    const payCash = "public.record_manual_payment($1, 'cash', 20000, 0, null, null, 'pay-day-one')";
+    await expectError(call(cashier, payCash, [inv]), "cash_register_required");
+    expect((await invoice(inv)).status).toBe("issued");
+
+    const day1 = await call<string>(cashier, "public.open_cash_register($1, 'Day 1', 1000)", [branch]);
+    const pay = await call<string>(cashier, payCash, [inv]);
+    type Closed = { expected_cash_minor: number; variance_minor: number };
+    const first = await call<Closed>(cashier, "public.close_cash_register($1, 21000)", [day1]);
+    expect(first).toMatchObject({ expected_cash_minor: 21000, variance_minor: 0 });
+
+    await expectError(
+      call(owner, "public.record_refund($1, 3000, 'Next day complaint')", [pay]),
+      "cash_register_required",
+    );
+    const day2 = await call<string>(cashier, "public.open_cash_register($1, 'Day 2', 5000)", [branch]);
+    await call(owner, "public.record_refund($1, 3000, 'Next day complaint')", [pay]);
+    const second = await call<Closed>(cashier, "public.close_cash_register($1, 2000)", [day2]);
+    expect(second).toMatchObject({ expected_cash_minor: 2000, variance_minor: 0 });
+  });
+
+  it("still refunds card payments with no register open", async () => {
+    const inv = await issuedInvoice();
+    const pay = await call<string>(cashier, "public.record_manual_payment($1, 'card', 10000, 0, null, null, 'pay-card-noreg')", [inv]);
+    await call(owner, "public.record_refund($1, 10000, 'Card refund')", [pay]);
+    expect((await invoice(inv)).status).toBe("refunded");
+  });
 });
 
 describe("split bills", () => {

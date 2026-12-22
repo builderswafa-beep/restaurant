@@ -81,7 +81,7 @@ describe("get_sales_summary", () => {
       order("o6", { branch_id: OTHER, total_minor: 77700 }),
     ],
     payments: [
-      { id: "p1", branch_id: BRANCH, method: "upi", status: "succeeded", amount_minor: 25050, tip_minor: 1000, succeeded_at: "2026-12-21T07:00:00Z" },
+      { id: "p1", branch_id: BRANCH, method: "upi", status: "succeeded", amount_minor: 25050, tip_minor: 1000, succeeded_at: "2026-12-21T07:00:00Z", refunds: [{ amount_minor: 1000, status: "succeeded" }, { amount_minor: 500, status: "failed" }] },
       { id: "p2", branch_id: BRANCH, method: "cash", status: "succeeded", amount_minor: 10000, tip_minor: 0, succeeded_at: "2026-12-20T19:00:00Z" },
       // 23:30 IST on the 20th: belongs to yesterday.
       { id: "p3", branch_id: BRANCH, method: "cash", status: "succeeded", amount_minor: 5000, tip_minor: 0, succeeded_at: "2026-12-20T18:00:00Z" },
@@ -110,6 +110,7 @@ describe("get_sales_summary", () => {
       { source: "Zomato", orders: 1, total: "₹150.00" },
     ]);
     expect(json.payments_collected.total).toBe("₹350.50");
+    expect(json.payments_collected.revenue_on_overview).toBe("₹340.50");
     expect(json.payments_collected.tips).toBe("₹10.00");
     expect(json.payments_collected.refunds_issued).toBe("₹20.00");
     expect(json.payments_collected.net_after_refunds).toBe("₹330.50");

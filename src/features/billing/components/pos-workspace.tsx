@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { GuestPaymentBadge } from "@/features/orders/components/guest-payment-badge";
+import { OnlinePayment, useOpenOnlinePayment } from "./online-payment";
 import { UpiQr } from "./upi-qr";
 import { toast } from "sonner";
 import {
@@ -182,33 +183,10 @@ export function PosWorkspace({
   const dueOnBillsMinor = openBills.reduce((sum, i) => sum + Math.max(0, i.total_minor - i.paid_minor), 0);
   const unbilledMinor = data.sessions.reduce((sum, s) => sum + s.unbilledTotalMinor, 0);
 
-  async function initiateOnlinePayment(provider: "razorpay" | "stripe") {
-    if (!activeInvoice || balanceMinor <= 0) return;
-    const amountMinor = payAmountInput.trim()
-      ? (parseMoneyToMinor(payAmountInput, currency) ?? balanceMinor)
-      : balanceMinor;
-    const res = await fetch("/api/pos/payments", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        slug,
-        invoiceId: activeInvoice.id,
-        provider,
-        amountMinor,
-        idempotencyKey: crypto.randomUUID(),
-      }),
-    });
-    const json = (await res.json()) as { error?: string; order?: { id: string }; intent?: { id: string } };
-    if (!res.ok) {
-      toast.error(json.error ?? "Could not start online payment.");
-      return;
-    }
-    toast.success(
-      provider === "razorpay"
-        ? `Razorpay order ${json.order?.id} created. Waiting for webhook confirmation.`
-        : `Stripe PaymentIntent ${json.intent?.id} created. Waiting for webhook confirmation.`,
-    );
-  }
+  const openOnlinePayment = useOpenOnlinePayment(activeInvoice);
+  const typedAmount = payAmountInput.trim() ? parseMoneyToMinor(payAmountInput, currency) : balanceMinor;
+  const onlineAmountMinor = typedAmount && typedAmount > 0 && typedAmount <= balanceMinor ? typedAmount : null;
+  const needsRegister = payMethod === "cash" && !data.openRegister;
 
   return (
     <div className="space-y-4">
@@ -914,8 +892,12 @@ export function PosWorkspace({
                           <Button
                             className="h-12 w-full rounded-full text-base text-white shadow-sm"
                             style={{ backgroundImage: HERO_GRADIENT }}
-                            disabled={pending}
+                            disabled={pending || (needsRegister && !can.manageCash)}
                             onClick={() => {
+                              if (needsRegister) {
+                                setOpenRegDialog(true);
+                                return;
+                              }
                               const amt = payAmountInput.trim()
                                 ? parseMoneyToMinor(payAmountInput, currency)
                                 : balanceMinor;
@@ -948,37 +930,22 @@ export function PosWorkspace({
                             }}
                           >
                             {pending ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
-                            Record {payMethod.toUpperCase()} Payment
+                            {needsRegister ? "Open register to take cash" : `Record ${payMethod.toUpperCase()} Payment`}
                           </Button>
+                          {needsRegister && !can.manageCash && (
+                            <p className="text-muted-foreground text-center text-xs">Ask a manager to open the cash register first.</p>
+                          )}
 
                           {(onlineProviders.razorpay || onlineProviders.stripe) && (
-                            <div className="space-y-2 border-t pt-3">
-                              <p className="text-xs font-medium text-muted-foreground">Online Payment Link</p>
-                              <div className="flex gap-2">
-                                {onlineProviders.razorpay ? (
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="flex-1"
-                                    onClick={() => void initiateOnlinePayment("razorpay")}
-                                  >
-                                    Razorpay
-                                  </Button>
-                                ) : null}
-                                {onlineProviders.stripe ? (
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    className="flex-1"
-                                    onClick={() => void initiateOnlinePayment("stripe")}
-                                  >
-                                    Stripe
-                                  </Button>
-                                ) : null}
-                              </div>
-                            </div>
+                            <OnlinePayment
+                              key={activeInvoice.id}
+                              slug={slug}
+                              invoice={activeInvoice}
+                              currency={currency}
+                              providers={onlineProviders}
+                              open={openOnlinePayment}
+                              amountMinor={onlineAmountMinor}
+                            />
                           )}
                         </>
                       )}

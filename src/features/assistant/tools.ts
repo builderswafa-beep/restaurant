@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Permission } from "@/lib/auth/permissions";
 import type { Database } from "@/lib/supabase/database.types";
 import { formatMoney } from "@/lib/money";
+import { netOf } from "@/lib/payments/net";
 import { addDays, formatLocalTime, rangeInstants, resolveRange, type DateRange } from "./dates";
 
 /**
@@ -154,7 +155,7 @@ async function salesSummary(tc: ToolContext, input: z.infer<typeof salesInput>) 
       (f, t) =>
         tc.supabase
           .from("payments")
-          .select("id, method, status, amount_minor, tip_minor")
+          .select("id, method, status, amount_minor, tip_minor, refunds(amount_minor, status)")
           .eq("branch_id", tc.branch.id)
           .in("status", ["succeeded", "partially_refunded", "refunded"])
           .gte("succeeded_at", from)
@@ -182,8 +183,9 @@ async function salesSummary(tc: ToolContext, input: z.infer<typeof salesInput>) 
     const refunded = refunds.reduce((s, x) => s + Number(x.amount_minor), 0);
     result.payments_collected = {
       explanation:
-        "Money actually received in the period (successful payments by time of payment), the same figure as Revenue on the Overview page. Refunds issued in the period are listed separately.",
+        "Money actually received in the period (successful payments by time of payment), before refunds. revenue_on_overview is the Revenue figure on the Overview page: these payments less anything refunded on them. refunds_issued counts refunds made in the period, including for earlier sales.",
       total: money(collected),
+      revenue_on_overview: money(payments.reduce((s, p) => s + netOf(p), 0)),
       payments: payments.length,
       tips: money(tips),
       refunds_issued: money(refunded),

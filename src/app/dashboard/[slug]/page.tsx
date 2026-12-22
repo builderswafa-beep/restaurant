@@ -13,7 +13,9 @@ import { redirect } from "next/navigation";
 import { allowedStations, stationHref } from "@/features/stations/stations";
 import { getStaffContext, requirePermission } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/money";
+import { netOf, RECEIVED_STATUSES } from "@/lib/payments/net";
 import { MENU_MEDIA_BUCKET, publicStorageUrl } from "@/lib/storage";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { localDayRange } from "@/lib/time";
 
@@ -85,30 +87,39 @@ export default async function OverviewPage({ params }: PageProps<"/dashboard/[sl
   const canBilling = ctx.can("billing.view", branch.id);
   const canTables = ctx.can("tables.view", branch.id);
 
+  // Money received in a period, less anything refunded on those payments since.
+  const receivedBetween = async (from: Date, until: Date) =>
+    (
+      await fetchAllRows(
+        (first, last) =>
+          supabase
+            .from("payments")
+            .select("amount_minor, succeeded_at, refunds(amount_minor, status)")
+            .eq("branch_id", branch.id)
+            .in("status", [...RECEIVED_STATUSES])
+            .gte("succeeded_at", from.toISOString())
+            .lt("succeeded_at", until.toISOString())
+            .order("id")
+            .range(first, last),
+        "payments",
+      )
+    ).map((p) => ({ succeeded_at: p.succeeded_at, netMinor: netOf(p) }));
+
   // All figures come from live rows under RLS; sections a user may not see return no rows.
   const [orders, payments, paymentsYesterday, tables, feedback, lines] = await Promise.all([
-    supabase
-      .from("orders")
-      .select("id, order_number, table_id, status, total_minor, placed_at, accepted_at, ready_at")
-      .eq("branch_id", branch.id)
-      .eq("business_date", today.date)
-      .limit(5000),
-    supabase
-      .from("payments")
-      .select("amount_minor, succeeded_at")
-      .eq("branch_id", branch.id)
-      .eq("status", "succeeded")
-      .gte("succeeded_at", today.start.toISOString())
-      .lt("succeeded_at", today.end.toISOString())
-      .limit(5000),
-    supabase
-      .from("payments")
-      .select("amount_minor")
-      .eq("branch_id", branch.id)
-      .eq("status", "succeeded")
-      .gte("succeeded_at", yesterday.start.toISOString())
-      .lt("succeeded_at", yesterdayCutoff.toISOString())
-      .limit(5000),
+    fetchAllRows(
+      (from, to) =>
+        supabase
+          .from("orders")
+          .select("id, order_number, table_id, status, total_minor, placed_at, accepted_at, ready_at")
+          .eq("branch_id", branch.id)
+          .eq("business_date", today.date)
+          .order("id")
+          .range(from, to),
+      "orders",
+    ),
+    receivedBetween(today.start, today.end),
+    receivedBetween(yesterday.start, yesterdayCutoff),
     supabase
       .from("restaurant_tables")
       .select("id, label, status, is_enabled, sort_order")
@@ -117,22 +128,27 @@ export default async function OverviewPage({ params }: PageProps<"/dashboard/[sl
       .order("label"),
     supabase.from("feedback").select("rating").eq("branch_id", branch.id).order("created_at", { ascending: false }).limit(50),
     canOrders
-      ? supabase
-          .from("order_items")
-          .select("order_id, menu_item_id, name_snapshot, quantity, line_total_minor, status")
-          .eq("branch_id", branch.id)
-          .gte("created_at", today.start.toISOString())
-          .lt("created_at", today.end.toISOString())
-          .limit(5000)
-      : Promise.resolve({ data: [] as { order_id: string; menu_item_id: string | null; name_snapshot: string; quantity: number; line_total_minor: number; status: string }[] }),
+      ? fetchAllRows(
+          (from, to) =>
+            supabase
+              .from("order_items")
+              .select("order_id, menu_item_id, name_snapshot, quantity, line_total_minor, status")
+              .eq("branch_id", branch.id)
+              .gte("created_at", today.start.toISOString())
+              .lt("created_at", today.end.toISOString())
+              .order("id")
+              .range(from, to),
+          "order items",
+        )
+      : [],
   ]);
 
   const money = (v: number) => formatMoney(v, restaurant.currency);
-  const orderRows = orders.data ?? [];
+  const orderRows = orders;
   const billable = orderRows.filter((o) => o.status !== "cancelled" && o.status !== "rejected");
-  const paymentRows = payments.data ?? [];
-  const revenue = paymentRows.reduce((sum, p) => sum + p.amount_minor, 0);
-  const revenueYesterday = (paymentsYesterday.data ?? []).reduce((sum, p) => sum + p.amount_minor, 0);
+  const paymentRows = payments;
+  const revenue = paymentRows.reduce((sum, p) => sum + p.netMinor, 0);
+  const revenueYesterday = paymentsYesterday.reduce((sum, p) => sum + p.netMinor, 0);
   const pct = (a: number, b: number) => (b > 0 ? ((a - b) / b) * 100 : null);
   const aov = billable.length ? Math.round(billable.reduce((s, o) => s + o.total_minor, 0) / billable.length) : 0;
   const active = orderRows.filter((o) => (ACTIVE_ORDER_STATUSES as readonly string[]).includes(o.status)).length;
@@ -153,7 +169,7 @@ export default async function OverviewPage({ params }: PageProps<"/dashboard/[sl
 
   // Revenue per hour: from the first hour with activity (at least 8 hours shown) up to now.
   const byHour = new Array<number>(24).fill(0);
-  for (const p of paymentRows) if (p.succeeded_at) byHour[hourOf(new Date(p.succeeded_at))] += p.amount_minor;
+  for (const p of paymentRows) if (p.succeeded_at) byHour[hourOf(new Date(p.succeeded_at))] += p.netMinor;
   const activeHours = [
     ...paymentRows.filter((p) => p.succeeded_at).map((p) => hourOf(new Date(p.succeeded_at!))),
     ...orderRows.map((o) => hourOf(new Date(o.placed_at))),
@@ -165,7 +181,7 @@ export default async function OverviewPage({ params }: PageProps<"/dashboard/[sl
   const spark = [0, ...hours.map((h) => (running += byHour[h]))];
 
   // Today's best sellers and the latest orders, from real order lines.
-  const lineRows = (lines.data ?? []).filter((l) => l.status !== "cancelled" && l.status !== "rejected");
+  const lineRows = lines.filter((l) => l.status !== "cancelled" && l.status !== "rejected");
   let topDishes: TopDish[] = [];
   let recent: RecentOrderRow[] = [];
   if (canOrders) {

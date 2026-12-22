@@ -5,8 +5,7 @@ import { loadBranchMenu } from "@/features/guest/menu-data";
 import { loadPosWorkspace } from "@/features/billing/data";
 import { PosWorkspace } from "@/features/billing/components/pos-workspace";
 import { requirePermission } from "@/lib/auth/session";
-import { isRazorpayConfigured } from "@/lib/payments/razorpay";
-import { isStripeConfigured } from "@/lib/payments/stripe";
+import { isOnlineProviderReady } from "@/lib/payments/online";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "POS and Billing" };
@@ -59,8 +58,8 @@ export default async function PosPage({
         data={data}
         menu={menu}
         onlineProviders={{
-          razorpay: isRazorpayConfigured(),
-          stripe: isStripeConfigured(),
+          razorpay: isOnlineProviderReady("razorpay"),
+          stripe: isOnlineProviderReady("stripe"),
         }}
         initialSessionId={initialSessionId}
         can={{

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { fail, ok, type ActionResult } from "@/lib/actions";
 import { getStaffContext } from "@/lib/auth/session";
 import { describeOrderError } from "@/lib/order-errors";
+import { PAYMENT_LINK_MINUTES } from "@/lib/payments/link";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 const id = z.uuid();
@@ -244,6 +245,16 @@ export async function recordManualPaymentAction(
     return fail("Enter a valid payment amount.");
   }
   const supabase = await getSupabaseServerClient();
+  // While the customer can still pay online, taking the money here too could charge them twice.
+  const { data: waiting } = await supabase
+    .from("payments")
+    .select("id")
+    .eq("invoice_id", input.invoiceId)
+    .eq("method", "online")
+    .eq("status", "pending")
+    .gte("created_at", new Date(Date.now() - PAYMENT_LINK_MINUTES * 60_000).toISOString())
+    .limit(1);
+  if (waiting?.length) return fail("An online payment is still open for this bill. Cancel it first, then record this payment.");
   const { error } = await supabase.rpc("record_manual_payment", {
     p_invoice_id: input.invoiceId,
     p_method: input.method,

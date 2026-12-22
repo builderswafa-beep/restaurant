@@ -13,7 +13,7 @@ export default async function AnalyticsPage({ params }: PageProps<"/dashboard/[s
   const branch = await getActiveBranch(ctx);
   if (!branch) return <EmptyState title="No branch available" description="Create or activate a branch to view analytics." />;
 
-  const data = await loadAnalyticsData(branch.id, 30);
+  const data = await loadAnalyticsData(branch.id, branch.timezone ?? ctx.restaurant.timezone, 30);
   return (
     <>
       <PageHeader title="Analytics" description={`${branch.name}. Live sales, top dishes, and payment trends (last 30 days).`} />

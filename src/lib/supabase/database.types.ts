@@ -2716,6 +2716,7 @@ export type Database = {
           reason: string;
           idempotency_key: string;
           provider_refund_id: string | null;
+          cash_session_id: string | null;
           approved_by: string | null;
           created_by: string | null;
           created_at: string;
@@ -2730,6 +2731,7 @@ export type Database = {
           reason: string;
           idempotency_key: string;
           provider_refund_id?: string | null;
+          cash_session_id?: string | null;
           approved_by?: string | null;
           created_by?: string | null;
           created_at?: string;
@@ -2744,12 +2746,21 @@ export type Database = {
           reason?: string;
           idempotency_key?: string;
           provider_refund_id?: string | null;
+          cash_session_id?: string | null;
           approved_by?: string | null;
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "refunds_payment_id_restaurant_id_fkey";
+            columns: ["payment_id", "restaurant_id"];
+            isOneToOne: false;
+            referencedRelation: "payments";
+            referencedColumns: ["id", "restaurant_id"];
+          },
+        ];
       };
       reservations: {
         Row: {

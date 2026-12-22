@@ -145,6 +145,11 @@ export function AnalyticsView({ currency, data }: { currency: string; data: Anal
                 }))}
               />
             )}
+            {data.refundedMinor > 0 && (
+              <p className="text-muted-foreground mt-4 text-center text-xs">
+                After {formatMoney(data.refundedMinor, currency)} in refunds
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>
