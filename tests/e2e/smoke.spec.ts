@@ -9,7 +9,7 @@ test.describe("Public & Auth smoke", () => {
     });
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("From the first scan at the table");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("from one place.");
     await expect(page.getByRole("link", { name: "Set up your restaurant" })).toBeVisible();
 
     await page.goto("/login");

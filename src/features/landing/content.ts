@@ -90,6 +90,9 @@ export const TOUR: TourStop[] = [
   },
 ];
 
+/** The changing line of the headline: "Run every … from one place." The roll in landing.css is timed for six. */
+export const HEADLINE = ["order", "table", "kitchen ticket", "bill", "delivery", "branch"];
+
 /** The complete feature list, set as a restaurant menu. */
 export const CARD: { course: string; items: [name: string, detail: string][] }[] = [
   {

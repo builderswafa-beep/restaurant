@@ -1,9 +1,10 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { FloatingButtons } from "@/features/landing/components/floating-buttons";
 import { RestaurantStage } from "@/features/landing/components/restaurant-stage";
-import { CARD, TOUR } from "@/features/landing/content";
+import { CARD, HEADLINE, TOUR } from "@/features/landing/content";
 import { cn } from "@/lib/utils";
 import "@/features/landing/landing.css";
 
@@ -30,9 +31,20 @@ export default function HomePage() {
 
       <main>
         <section data-stop className="mx-auto flex min-h-svh w-full max-w-[120rem] items-start px-5 pt-24 sm:px-10 lg:items-center lg:pt-16">
-          <div className="max-w-xl">
-            <h1 className="font-display text-4xl leading-[1.08] font-bold text-balance sm:text-5xl lg:max-w-[33vw] lg:text-[clamp(2.25rem,3.6vw,4.25rem)]">
-              From the first scan at the table to the last receipt of the night.
+          <div className="hero-copy max-w-xl">
+            <h1 className="font-display text-4xl leading-[1.12] font-bold sm:text-[2.75rem] lg:text-[clamp(2.25rem,2.9vw,3.5rem)]">
+              <span className="sr-only">Run every {HEADLINE.slice(0, -1).join(", ")} and {HEADLINE.at(-1)} from one place.</span>
+              <span aria-hidden="true">
+                Run every
+                <span className="roll text-primary" style={{ "--words": HEADLINE.length } as CSSProperties}>
+                  {HEADLINE.map((word, i) => (
+                    <span key={word} style={{ "--i": i } as CSSProperties}>
+                      {word}
+                    </span>
+                  ))}
+                </span>
+                from one place.
+              </span>
             </h1>
             <p className="text-foreground/75 mt-5 max-w-md text-base leading-relaxed sm:text-lg lg:max-w-[28vw]">
               Dinezoq runs the whole restaurant: ordering, kitchen, service, billing and stock. Scroll to follow one order
@@ -103,7 +115,7 @@ export default function HomePage() {
         </section>
 
         <section data-stop className="mx-auto flex min-h-svh w-full max-w-[120rem] flex-col items-start px-5 pt-24 sm:px-10 lg:justify-center lg:pt-0">
-          <h2 className="font-display max-w-xl text-4xl leading-[1.08] font-bold text-balance sm:text-5xl lg:max-w-[34vw] lg:text-[clamp(2.25rem,3.6vw,4.25rem)]">Open tomorrow on Dinezoq.</h2>
+          <h2 className="font-display max-w-xl text-4xl leading-[1.08] font-bold text-balance sm:text-[2.75rem] lg:max-w-[34vw] lg:text-[clamp(2.25rem,2.9vw,3.5rem)]">Open tomorrow on Dinezoq.</h2>
           <p className="text-foreground/80 mt-4 max-w-md text-base leading-relaxed sm:text-lg lg:max-w-[27vw]">
             Create your account, add your menu and print the codes for your tables.
           </p>

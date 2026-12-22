@@ -1,29 +1,32 @@
 /* Landing page: the restaurant behind it, its paper dockets and the folding menu. */
 .landing {
-  background: #f3f2ec;
+  /* White dotted paper. The scene draws the same dots: see paper() in stage.ts. */
+  --dots: radial-gradient(circle at center, #cbc9c3 1px, #0000 1.75px) 0 0 / 24px 24px;
+  background: #fff;
 }
 .dark .landing,
 .landing.dark {
   background: #12141a;
 }
 .landing-still {
-  background: url("/images/landing/hero-day.webp") -3.76vw 50% / 107.5vw auto no-repeat;
+  --photo: url("/images/landing/hero-day.webp");
+  background: var(--photo) -3.76vw 50% / 107.5vw auto no-repeat, var(--dots);
 }
 .dark .landing-still {
-  background-image: url("/images/landing/hero-night.webp");
+  --photo: url("/images/landing/hero-night.webp");
 }
 @media (min-aspect-ratio: 16 / 9) {
   .landing-still {
-    background-position: calc(100% + 6.7vh) 50%;
-    background-size: auto 107.5vh;
+    background: var(--photo) calc(100% + 6.7vh) 50% / auto 107.5vh no-repeat, var(--dots);
   }
 }
 @media (max-aspect-ratio: 9 / 10) {
   .landing-still {
-    background: url("/images/landing/hero-day-tall.webp") 50% 17.6lvh / auto 89.3lvh no-repeat;
+    --photo: url("/images/landing/hero-day-tall.webp");
+    background: var(--photo) 50% 17.6lvh / auto 89.3lvh no-repeat, var(--dots);
   }
   .dark .landing-still {
-    background-image: url("/images/landing/hero-night-tall.webp");
+    --photo: url("/images/landing/hero-night-tall.webp");
   }
 }
 .landing-still,
@@ -41,6 +44,70 @@
 .landing-canvas[data-ready="true"] {
   opacity: 1;
   transition: opacity 0.4s ease-out;
+}
+
+/* Clears the dots from behind the headline and its paragraph. */
+.hero-copy {
+  position: relative;
+}
+.hero-copy::before {
+  content: "";
+  position: absolute;
+  /* Stops above the buttons, which wrap to two rows on small phones. */
+  inset: -2rem -3rem 8rem;
+  z-index: -1;
+  background: #fff;
+  filter: blur(1.25rem);
+}
+.dark .hero-copy::before {
+  content: none;
+}
+
+/* The changing line of the headline: one word rolls up as the next arrives. */
+.landing {
+  --word-time: 2.4s;
+}
+.dark .landing {
+  --dots: linear-gradient(#0000, #0000);
+}
+.roll {
+  display: grid;
+  overflow: clip;
+  /* Room for the tails of letters like y, without moving the other lines. */
+  padding-bottom: 0.2em;
+  margin-bottom: -0.2em;
+}
+.roll > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  animation: roll calc(var(--word-time) * var(--words)) cubic-bezier(0.22, 1, 0.36, 1) infinite backwards;
+  /* The first word is already in place when the page opens. */
+  animation-delay: calc(var(--word-time) * var(--i) - 0.6s);
+}
+/* Percentages are for 6 words: each one holds the line for a sixth of the loop. */
+@keyframes roll {
+  0% {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+  3.5%,
+  16.67% {
+    transform: none;
+    opacity: 1;
+  }
+  20.2%,
+  100% {
+    transform: translateY(-110%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .roll > span {
+    animation: none;
+  }
+  .roll > span:not(:first-child) {
+    display: none;
+  }
 }
 
 /* Kitchen docket: warm paper by day and night, torn along the bottom edge. */

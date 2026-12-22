@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { LOGO_BROWN, LOGO_CREAM, LOGO_D } from "@/components/brand/logo-paths";
+import { LOGO_BROWN, LOGO_CREAM, LOGO_D, LOGO_D_SIZE } from "@/components/brand/logo-paths";
 
 const SIZES = new Set([180, 192, 512]);
 
@@ -29,13 +29,13 @@ export function appIconResponse(letter: string, background: string, sizeParam: s
   );
 }
 
-/** The Dinezoq home-screen icon: the "D" of the logo on its cream background (PNG). */
+/** The Dinezoq home-screen icon: the "D" and chef's hat of the logo on its cream background (PNG). */
 export function dinezoqIconResponse(sizeParam: string | null): Response {
   const size = SIZES.has(Number(sizeParam)) ? Number(sizeParam) : 192;
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: LOGO_CREAM }}>
-        <svg width={size * 0.52} height={size * 0.55} viewBox="0 0 330 348">
+        <svg width={size * 0.44} height={size * 0.66} viewBox={`0 0 ${LOGO_D_SIZE.width} ${LOGO_D_SIZE.height}`}>
           <path d={LOGO_D} fill={LOGO_BROWN} fillRule="evenodd" />
         </svg>
       </div>

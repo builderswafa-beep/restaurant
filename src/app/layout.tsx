@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Poppins, Roboto } from "next/font/google";
+import { LogoIntro } from "@/components/loader/logo-intro";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={`${roboto.variable} ${poppins.variable} h-full antialiased`}>
       <body className="min-h-full">
+        <LogoIntro />
         <Providers>{children}</Providers>
       </body>
     </html>

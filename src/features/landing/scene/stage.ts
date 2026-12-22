@@ -44,6 +44,7 @@ uniform sampler2D aPhoto, aDepth, bPhoto, bDepth;
 uniform vec4 aFit, bFit;   // offset.xy, scale.xy from screen to photo
 uniform vec2 aDim, bDim;   // darkening, tall fade
 uniform vec2 pan;          // camera shift
+uniform vec2 size;         // screen, in CSS pixels
 uniform float t, aZoom, bZoom;
 const vec3 INK = vec3(.071, .078, .09);
 
@@ -69,8 +70,14 @@ vec2 trace(sampler2D depth, vec2 uv, vec2 centre, float zoom, float unit) {
   }
   return at(d, uv, centre, zoom, unit);
 }
+// White dotted paper, seen wherever a photo is cut out. Same as .landing-still.
+vec3 paper() {
+  float r = length(mod(v * size, 24.) - 12.);
+  return mix(vec3(.796, .788, .765), vec3(1.), smoothstep(1., 1.75, r));
+}
 vec3 shade(sampler2D photo, vec2 s, vec2 dim) {
-  vec3 c = texture2D(photo, s).rgb;
+  vec4 p = texture2D(photo, s);
+  vec3 c = p.rgb + paper() * (1. - p.a);
   c = mix(c, INK, dim.x);
   return mix(c, INK, dim.y * smoothstep(${(TALL_BAND - 0.26).toFixed(2)}, ${TALL_BAND.toFixed(2)}, v.y));
 }
@@ -133,7 +140,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: Options): Stage {
   const at = (name: string) => gl.getUniformLocation(program, name);
   const u = {
     aFit: at("aFit"), bFit: at("bFit"), aDim: at("aDim"), bDim: at("bDim"),
-    pan: at("pan"), t: at("t"), aZoom: at("aZoom"), bZoom: at("bZoom"),
+    pan: at("pan"), size: at("size"), t: at("t"), aZoom: at("aZoom"), bZoom: at("bZoom"),
   };
   ["aPhoto", "aDepth", "bPhoto", "bDepth"].forEach((name, i) => gl.uniform1i(at(name), i));
 
@@ -171,7 +178,8 @@ export function createStage(canvas: HTMLCanvasElement, opts: Options): Stage {
     const tex = gl!.createTexture();
     gl!.activeTexture(gl!.TEXTURE4);
     gl!.bindTexture(gl!.TEXTURE_2D, tex);
-    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGB, gl!.RGB, gl!.UNSIGNED_BYTE, img);
+    gl!.pixelStorei(gl!.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, gl!.RGBA, gl!.UNSIGNED_BYTE, img);
     for (const [k, v] of [[gl!.TEXTURE_MIN_FILTER, gl!.LINEAR], [gl!.TEXTURE_MAG_FILTER, gl!.LINEAR], [gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE], [gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE]])
       gl!.texParameteri(gl!.TEXTURE_2D, k, v);
     return tex;
@@ -286,6 +294,7 @@ export function createStage(canvas: HTMLCanvasElement, opts: Options): Stage {
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(u.size, width, height);
     wake();
   };
   const onPointer = (e: PointerEvent) => {

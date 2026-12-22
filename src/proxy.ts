@@ -80,6 +80,6 @@ export const config = {
   matcher: [
     // Skip static assets, image optimisation, public files and the guest menu API
     // (QR diners are not Supabase users).
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|api/public/|api/webhooks/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|glb|gltf|usdz)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|api/public/|api/webhooks/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|mp4|glb|gltf|usdz)$).*)",
   ],
 };

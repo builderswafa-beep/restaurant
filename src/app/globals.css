@@ -327,6 +327,33 @@
   animation: plan-bob 2.2s ease-in-out infinite;
 }
 
+/* Logo reveal when the site opens (components/loader/logo-intro). */
+.logo-intro {
+  display: none;
+}
+[data-intro] .logo-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  /* The video's own background, so its edges never show. */
+  background: #fcf8f2;
+}
+[data-intro="leave"] .logo-intro {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease-out;
+}
+.logo-intro video {
+  width: min(100%, 60rem);
+  height: auto;
+  max-height: 100%;
+  mask:
+    linear-gradient(90deg, #0000, #000 6% 94%, #0000) intersect,
+    linear-gradient(#0000, #000 2% 94%, #0000);
+}
+
 /* Chef's hand loader (components/loader). */
 .chef-finger {
   transition: transform 180ms cubic-bezier(0.3, 0, 0.2, 1);
