@@ -62,7 +62,7 @@ export function RoleMatrix({
           <TableBody>
             {modules.map((module) => [
               <TableRow key={`m-${module}`} className="bg-muted/40 hover:bg-muted/40">
-                <TableCell colSpan={optimisticRoles.length + 1} className="text-muted-foreground py-1.5 text-[11px] font-semibold tracking-wide uppercase">
+                <TableCell colSpan={optimisticRoles.length + 1} className="text-muted-foreground py-1.5 text-xs font-semibold tracking-wide uppercase">
                   {module}
                 </TableCell>
               </TableRow>,
@@ -72,7 +72,7 @@ export function RoleMatrix({
                   <TableRow key={p.key}>
                     <TableCell className="bg-background sticky left-0 z-10">
                       <span className="block text-sm">{p.description}</span>
-                      <span className="text-muted-foreground font-mono text-[11px]">{p.key}</span>
+                      <span className="text-muted-foreground font-mono text-xs">{p.key}</span>
                     </TableCell>
                     {optimisticRoles.map((r) => {
                       const granted = r.isOwner || r.permissions.includes(p.key);

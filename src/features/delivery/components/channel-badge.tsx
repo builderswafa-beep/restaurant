@@ -18,7 +18,7 @@ const STYLE: Record<DeliveryChannel, string> = {
 export function ChannelBadge({ channel, orderId, className }: { channel: DeliveryChannel; orderId?: string | null; className?: string }) {
   return (
     <span
-      className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] leading-none font-semibold whitespace-nowrap", STYLE[channel], className)}
+      className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs leading-none font-semibold whitespace-nowrap", STYLE[channel], className)}
       title={orderId ? `${CHANNEL_LABEL[channel]} order ${orderId}` : `${CHANNEL_LABEL[channel]} order`}
     >
       <Bike className="size-3" aria-hidden />

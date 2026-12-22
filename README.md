@@ -1,4 +1,4 @@
-# DineOS
+# Dinezoq
 
 Multi-tenant restaurant operating system: QR ordering at the table, kitchen display, waiter and cashier workspaces, billing, inventory, reservations, loyalty and analytics — one Supabase database, one Next.js app.
 

@@ -824,7 +824,7 @@ export function GuestOrdering({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold"
+                  className="relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold"
                   aria-label="Ask for service"
                 >
                   <BellRing className="text-muted-foreground size-5" />
@@ -1106,7 +1106,7 @@ export function GuestOrdering({
                             </span>
                           )}
                         </span>
-                        <span className="bg-muted text-muted-foreground h-fit shrink-0 rounded-full px-2 py-0.5 text-[11px]">
+                        <span className="bg-muted text-muted-foreground h-fit shrink-0 rounded-full px-2 py-0.5 text-xs">
                           {ORDER_STATUS[
                             i.status === "pending" ? "placed" : i.status
                           ] ?? i.status}

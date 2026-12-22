@@ -46,7 +46,7 @@ export function GuestPayStrip({
         >
           <AlertCircle className="size-3.5" />
           <span className="tabular-nums">{formatMoney(pendingMinor, currency)} pending</span>
-          <span className="rounded-full px-2 py-0.5 text-[11px]" style={{ background: "var(--brand)", color: "var(--brand-foreground)" }}>
+          <span className="rounded-full px-2 py-0.5 text-xs" style={{ background: "var(--brand)", color: "var(--brand-foreground)" }}>
             Pay
           </span>
         </button>

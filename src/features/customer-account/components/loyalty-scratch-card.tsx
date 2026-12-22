@@ -331,7 +331,7 @@ export function LoyaltyScratchCard({
               background: "radial-gradient(circle at 50% 30%, #3b2a08 0%, #120c02 65%, #050301 100%)",
             }}
           >
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-black/50 px-3 py-1 text-[11px] font-semibold tracking-wide text-amber-200 uppercase">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-black/50 px-3 py-1 text-xs font-semibold tracking-wide text-amber-200 uppercase">
               <Sparkles className="size-3.5 text-amber-400" aria-hidden />
               {rewardUnlocked ? "Reward unlocked" : "Your reward"}
             </span>

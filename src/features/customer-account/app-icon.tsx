@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { LOGO_BROWN, LOGO_CREAM, LOGO_D } from "@/components/brand/logo-paths";
 
 const SIZES = new Set([180, 192, 512]);
 
@@ -22,6 +23,21 @@ export function appIconResponse(letter: string, background: string, sizeParam: s
         }}
       >
         {letter.slice(0, 1).toUpperCase() || "D"}
+      </div>
+    ),
+    { width: size, height: size, headers: { "Cache-Control": "public, max-age=86400" } },
+  );
+}
+
+/** The Dinezoq home-screen icon: the "D" of the logo on its cream background (PNG). */
+export function dinezoqIconResponse(sizeParam: string | null): Response {
+  const size = SIZES.has(Number(sizeParam)) ? Number(sizeParam) : 192;
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: LOGO_CREAM }}>
+        <svg width={size * 0.52} height={size * 0.55} viewBox="0 0 330 348">
+          <path d={LOGO_D} fill={LOGO_BROWN} fillRule="evenodd" />
+        </svg>
       </div>
     ),
     { width: size, height: size, headers: { "Cache-Control": "public, max-age=86400" } },

@@ -2,7 +2,7 @@ import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Chef's hand hanging from a sleeve, drawn for DineOS. Pure SVG + CSS, so it
+ * Chef's hand hanging from a sleeve, drawn for Dinezoq. Pure SVG + CSS, so it
  * also works in server-rendered fallbacks. `fist` curls the fingers.
  */
 export function ChefHand({ fist = false, className }: { fist?: boolean; className?: string }) {

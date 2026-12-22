@@ -1,122 +1,132 @@
 import Link from "next/link";
-import { ArrowRight, ChefHat, ClipboardList, QrCode, Receipt, ShieldCheck, Warehouse } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { AuroraBackground } from "@/components/ui/aurora-background";
 import { Button } from "@/components/ui/button";
-import { SpotlightCard } from "@/components/ui/spotlight-card";
-
-const MODULES = [
-  {
-    icon: QrCode,
-    title: "QR ordering at the table",
-    body: "Guests scan, browse the live menu with 3D dish previews, and order. Prices and tax are always calculated on the server.",
-  },
-  {
-    icon: ChefHat,
-    title: "Kitchen display",
-    body: "Tickets routed by station, with live timers and delay alerts so nothing waits on the pass.",
-  },
-  {
-    icon: ClipboardList,
-    title: "Waiter and service requests",
-    body: "Table status, call-waiter requests, table PINs, and order approvals in one mobile-first workspace.",
-  },
-  {
-    icon: Receipt,
-    title: "Billing and POS",
-    body: "Invoices, even split checks, discounts with approvals, loyalty points, and cash register shifts.",
-  },
-  {
-    icon: Warehouse,
-    title: "Inventory and purchasing",
-    body: "Recipes deduct stock automatically. Suppliers, purchase orders, batch expiry, and branch transfers.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Roles and branches",
-    body: "Fine-grained staff permissions, branch-level access, and an immutable audit log.",
-  },
-];
+import { FloatingButtons } from "@/features/landing/components/floating-buttons";
+import { RestaurantStage } from "@/features/landing/components/restaurant-stage";
+import { CARD, TOUR } from "@/features/landing/content";
+import { cn } from "@/lib/utils";
+import "@/features/landing/landing.css";
 
 export default function HomePage() {
   return (
-    <div className="relative flex min-h-dvh flex-col">
-      <AuroraBackground />
-      <header className="glass-strong sticky top-0 z-20 border-x-0 border-t-0">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-3.5">
+    <RestaurantStage>
+      <header className="absolute inset-x-0 top-0 z-20">
+        <div className="mx-auto flex w-full max-w-[120rem] items-center justify-between px-5 py-4 sm:px-10 sm:py-6">
           <Logo />
-          <nav className="flex items-center gap-2">
+          <nav className="flex items-center gap-1 sm:gap-2">
             <Button asChild variant="ghost" size="sm">
               <Link href="/me">Customer login</Link>
             </Button>
             <Button asChild variant="ghost" size="sm">
               <Link href="/login">Staff sign in</Link>
             </Button>
-            <Button asChild size="sm">
+            {/* On phones the "Set up your restaurant" button just below goes to the same page. */}
+            <Button asChild size="sm" className="hidden sm:inline-flex">
               <Link href="/signup">Create account</Link>
             </Button>
           </nav>
         </div>
       </header>
 
-      <main className="flex-1">
-        <section className="mx-auto max-w-6xl px-6 pt-16 pb-20 sm:pt-24 sm:pb-24">
-          <div className="border-primary/20 bg-primary/8 text-primary inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium">
-            Restaurant operating system
-          </div>
-          <h1 className="font-display mt-5 max-w-3xl text-4xl leading-[1.08] font-bold tracking-tight sm:text-5xl lg:text-6xl">
-            From the first scan at the table to the last receipt of the night.
-          </h1>
-          <p className="text-muted-foreground mt-6 max-w-2xl text-lg leading-relaxed">
-            DineOS connects QR ordering, the kitchen display, service staff, billing, and stock in one system — built
-            for a single café or a multi-branch group.
-          </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Button asChild size="lg" className="h-11 rounded-xl px-6">
-              <Link href="/signup">
-                Set up your restaurant
-                <ArrowRight className="size-4" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="h-11 rounded-xl px-6">
-              <Link href="/login">Staff sign in</Link>
-            </Button>
+      <main>
+        <section data-stop className="mx-auto flex min-h-svh w-full max-w-[120rem] items-start px-5 pt-24 sm:px-10 lg:items-center lg:pt-16">
+          <div className="max-w-xl">
+            <h1 className="font-display text-4xl leading-[1.08] font-bold text-balance sm:text-5xl lg:max-w-[33vw] lg:text-[clamp(2.25rem,3.6vw,4.25rem)]">
+              From the first scan at the table to the last receipt of the night.
+            </h1>
+            <p className="text-foreground/75 mt-5 max-w-md text-base leading-relaxed sm:text-lg lg:max-w-[28vw]">
+              Dinezoq runs the whole restaurant: ordering, kitchen, service, billing and stock. Scroll to follow one order
+              through the evening.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-2 sm:gap-3">
+              <Button asChild size="lg" className="h-12 rounded-xl px-4 sm:px-6 sm:text-base">
+                <Link href="/signup">Set up your restaurant</Link>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="h-12 rounded-xl px-4 sm:px-6 sm:text-base">
+                <a href="#menu">See every feature</a>
+              </Button>
+            </div>
           </div>
         </section>
 
-        <section aria-labelledby="modules" className="bg-sidebar border-t">
-          <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
-            <div className="max-w-xl">
-              <h2 id="modules" className="text-primary text-xs font-semibold tracking-wider uppercase">
-                What&apos;s inside
-              </h2>
-              <p className="font-display mt-2 text-2xl font-semibold tracking-tight">
-                Every station on the same live data
-              </p>
-            </div>
-            <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {MODULES.map(({ icon: Icon, title, body }) => (
-                <li key={title}>
-                  <SpotlightCard className="h-full p-6">
-                    <div className="bg-primary/10 text-primary mb-3.5 grid size-10 place-items-center rounded-xl">
-                      <Icon className="size-4.5" aria-hidden />
+        <ol aria-label="One evening with Dinezoq">
+          {TOUR.map((stop) => (
+            <li
+              key={stop.title}
+              data-stop
+              className="mx-auto flex min-h-[150svh] w-full max-w-[90rem] items-end px-4 pb-[36svh] sm:px-10 lg:items-center lg:pb-0"
+            >
+              <div className={cn("docket-wrap w-full max-w-md sm:mx-auto lg:mx-0", stop.side === "right" && "lg:ml-auto")}>
+                <article className="docket px-6 pt-5 sm:px-8 sm:pt-7">
+                  <p className="flex items-baseline justify-between gap-4 border-b-2 border-dashed border-[#232320]/20 pb-3 text-sm font-medium">
+                    <span>{stop.place}</span>
+                    <time className="tabular">{stop.time}</time>
+                  </p>
+                  <h2 className="font-display mt-4 text-2xl leading-tight font-semibold text-balance sm:text-3xl">{stop.title}</h2>
+                  <p className="mt-2.5 text-base leading-relaxed text-[#232320]/80">{stop.body}</p>
+                  <ul className="mt-4 grid gap-2 text-sm leading-snug sm:text-base">
+                    {stop.points.map((p) => (
+                      <li key={p} className="flex gap-3">
+                        <span aria-hidden="true" className="mt-[0.45em] size-1.5 shrink-0 bg-[#c74314]" />
+                        {p}
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <section id="menu" data-stop aria-labelledby="menu-title" className="mx-auto w-full max-w-[84rem] scroll-mt-4 px-4 py-24 sm:px-10 sm:py-32">
+          <h2 id="menu-title" className="font-display text-center text-4xl font-bold text-balance sm:text-5xl">
+            Everything on the menu
+          </h2>
+          <p className="text-foreground/80 mx-auto mt-4 max-w-md text-center text-base leading-relaxed sm:text-lg">
+            All of it works together, on the phones, tablets and computers you already have.
+          </p>
+          <div className="menu-card mt-12 grid gap-4 sm:mt-16 lg:grid-cols-3 lg:gap-0">
+            {CARD.map(({ course, items }) => (
+              <section key={course} className="menu-panel px-6 py-9 sm:px-10 sm:py-12">
+                <h3 className="font-display border-b-4 border-double border-[#c74314] pb-4 text-2xl font-semibold">{course}</h3>
+                <dl className="mt-6 grid gap-4">
+                  {items.map(([name, detail]) => (
+                    <div key={name}>
+                      <dt className="text-base font-semibold">{name}</dt>
+                      <dd className="text-sm leading-snug text-[#232320]/75">{detail}</dd>
                     </div>
-                    <h3 className="font-display font-semibold tracking-tight">{title}</h3>
-                    <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{body}</p>
-                  </SpotlightCard>
-                </li>
-              ))}
-            </ul>
+                  ))}
+                </dl>
+              </section>
+            ))}
+          </div>
+        </section>
+
+        <section data-stop className="mx-auto flex min-h-svh w-full max-w-[120rem] flex-col items-start px-5 pt-24 sm:px-10 lg:justify-center lg:pt-0">
+          <h2 className="font-display max-w-xl text-4xl leading-[1.08] font-bold text-balance sm:text-5xl lg:max-w-[34vw] lg:text-[clamp(2.25rem,3.6vw,4.25rem)]">Open tomorrow on Dinezoq.</h2>
+          <p className="text-foreground/80 mt-4 max-w-md text-base leading-relaxed sm:text-lg lg:max-w-[27vw]">
+            Create your account, add your menu and print the codes for your tables.
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Button asChild size="lg" className="h-12 rounded-xl px-6 text-base">
+              <Link href="/signup">Create your account</Link>
+            </Button>
           </div>
         </section>
       </main>
 
-      <footer className="text-muted-foreground border-t">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6 text-xs">
-          <span>DineOS · Restaurant operating system</span>
-          <span>Multi-tenant · Server-priced · RLS-enforced</span>
+      <footer className="text-foreground/80 absolute inset-x-0 bottom-0">
+        <div className="mx-auto flex w-full max-w-[120rem] flex-wrap items-center justify-between gap-x-6 gap-y-1 py-5 pr-36 pl-5 text-sm sm:py-6 sm:pr-28 sm:pl-10">
+          <span>
+            Dinezoq<span className="max-sm:hidden">, the restaurant operating system</span>
+          </span>
+          <span className="flex gap-5">
+            <Link href="/me" className="underline-offset-4 hover:underline">Customer login</Link>
+            <Link href="/login" className="underline-offset-4 hover:underline">Staff sign in</Link>
+          </span>
         </div>
       </footer>
-    </div>
+      <FloatingButtons />
+    </RestaurantStage>
   );
 }

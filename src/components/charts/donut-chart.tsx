@@ -123,7 +123,7 @@ export function DonutChart({
           })}
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-muted-foreground max-w-24 truncate text-[11px] font-medium uppercase">
+          <span className="text-muted-foreground max-w-24 truncate text-xs font-medium uppercase">
             {active ? active.label : "Total"}
           </span>
           <span className="tabular mt-0.5 text-sm font-semibold">

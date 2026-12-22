@@ -72,7 +72,7 @@ function NavLinks({
       {groups.map((group) => (
         <div key={group} className="grid gap-0.5">
           {!collapsed && (
-            <p className="px-2.5 pb-1.5 text-[10px] font-medium tracking-[0.14em] text-(color:--sidebar-muted) uppercase">
+            <p className="px-2.5 pb-1.5 text-xs font-medium tracking-wider text-(color:--sidebar-muted) uppercase">
               {group}
             </p>
           )}
@@ -89,7 +89,7 @@ function NavLinks({
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group/nav relative flex h-11 items-center md:h-9 gap-3 rounded-md px-2.5 text-[13px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/70",
+                    "group/nav relative flex h-11 items-center md:h-9 gap-3 rounded-md px-2.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/70",
                     active
                       ? "text-sidebar-accent-foreground font-medium"
                       : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:bg-sidebar-accent focus-visible:text-sidebar-foreground",
@@ -243,7 +243,7 @@ export function DashboardShell(props: Props) {
           </SheetTitle>
           {branches.length > 0 && (
             <div className="border-sidebar-border shrink-0 border-b px-3 py-3 sm:hidden">
-              <p className="pb-1.5 text-[10px] font-medium tracking-[0.14em] text-(color:--sidebar-muted) uppercase">Branch</p>
+              <p className="pb-1.5 text-xs font-medium tracking-wider text-(color:--sidebar-muted) uppercase">Branch</p>
               {branchSelect("text-sidebar-foreground w-full border-white/12 bg-white/5 dark:bg-white/5")}
             </div>
           )}
@@ -309,11 +309,11 @@ export function DashboardShell(props: Props) {
                 <Button variant="ghost" size="sm" className="max-w-56 gap-2 pl-1 pr-2.5">
                   <span
                     aria-hidden="true"
-                    className="bg-foreground text-background grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold"
+                    className="bg-foreground text-background grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold"
                   >
                     {initial}
                   </span>
-                  <span className="text-muted-foreground hidden truncate text-[13px] font-normal sm:inline">{props.userEmail}</span>
+                  <span className="text-muted-foreground hidden truncate text-sm font-normal sm:inline">{props.userEmail}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
@@ -374,7 +374,7 @@ function MobileTabBar({ slug, nav, onMore }: { slug: string; nav: NavItem[]; onM
         href={href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+          "flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
           active ? "text-primary" : "text-muted-foreground hover:text-foreground",
         )}
       >
@@ -408,7 +408,7 @@ function MobileTabBar({ slug, nav, onMore }: { slug: string; nav: NavItem[]; onM
       <button
         type="button"
         onClick={onMore}
-        className="text-muted-foreground hover:text-foreground flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="text-muted-foreground hover:text-foreground flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <MenuIcon className="size-5" aria-hidden="true" />
         More

@@ -672,7 +672,7 @@ export function FloorPlan({
 
           <div className="flex flex-wrap items-stretch justify-between gap-3">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
-              <ul className="flex flex-wrap gap-x-3.5 gap-y-1 text-[11px] text-zinc-300" aria-label="Table colours">
+              <ul className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-zinc-300" aria-label="Table colours">
                 {SCENE_LEGEND.map((l) => (
                   <li key={l.label} className="flex items-center gap-1.5">
                     <span className="size-2.5 rounded-full" style={{ background: l.color }} aria-hidden /> {l.label}
@@ -707,7 +707,7 @@ export function FloorPlan({
                     </span>
                     <div>
                       <dd className="text-lg leading-none font-semibold tabular-nums">{s.value}</dd>
-                      <dt className="mt-1 text-[11px] text-zinc-400">{s.label}</dt>
+                      <dt className="mt-1 text-xs text-zinc-400">{s.label}</dt>
                     </div>
                   </div>
                 ))}

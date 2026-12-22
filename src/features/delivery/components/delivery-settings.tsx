@@ -97,7 +97,7 @@ function ConnectionCard({ slug, data }: { slug: string; data: DeliverySettingsDa
           {i?.enabled ? <Badge>Connected</Badge> : <Badge variant="secondary">Off</Badge>}
         </CardTitle>
         <CardDescription>
-          Swiggy and Zomato orders reach DineOS through your UrbanPiper account. UrbanPiper sends the Biz ID, store ref id, API username and API
+          Swiggy and Zomato orders reach Dinezoq through your UrbanPiper account. UrbanPiper sends the Biz ID, store ref id, API username and API
           key after onboarding (pos.support@urbanpiper.com). The API key is stored on the server only and is never shown again.
         </CardDescription>
       </CardHeader>
@@ -189,7 +189,7 @@ function WebhookCard({ slug, data }: { slug: string; data: DeliverySettingsData 
       <CardHeader>
         <CardTitle>Order webhooks</CardTitle>
         <CardDescription>
-          UrbanPiper sends each new order and every status change to DineOS. Its calls are not signed, so DineOS gives it a secret header
+          UrbanPiper sends each new order and every status change to Dinezoq. Its calls are not signed, so Dinezoq gives it a secret header
           and refuses calls without it.
         </CardDescription>
       </CardHeader>
@@ -261,7 +261,7 @@ function LinksCard({ slug, data }: { slug: string; data: DeliverySettingsData })
       <CardHeader>
         <CardTitle>Menu links</CardTitle>
         <CardDescription>
-          DineOS prices every delivery order from your own menu. If the item ids in UrbanPiper are your DineOS ids, nothing is needed here.
+          Dinezoq prices every delivery order from your own menu. If the item ids in UrbanPiper are your Dinezoq ids, nothing is needed here.
           Otherwise link each UrbanPiper item (and size or add-on option) to your menu. An order with an unlinked item is held and listed
           below so you can link it and import it again.
         </CardDescription>
@@ -351,7 +351,7 @@ function ActivityCard({ slug, data }: { slug: string; data: DeliverySettingsData
           {pending && <Loader2 className="size-4 animate-spin self-center" />}
         </div>
         <p className="text-muted-foreground text-xs">
-          Stock: items or add-ons that are sold out or unpublished in DineOS are switched off on both apps; the rest are switched on.
+          Stock: items or add-ons that are sold out or unpublished in Dinezoq are switched off on both apps; the rest are switched on.
         </p>
         {data.outbox.failed.length > 0 && (
           <div className="grid gap-1">

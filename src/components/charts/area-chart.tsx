@@ -244,7 +244,7 @@ export function AreaChart({
               x={pts[i].x}
               y={height - 6}
               textAnchor="middle"
-              className="fill-muted-foreground tabular text-[10px]"
+              className="fill-muted-foreground tabular text-xs"
             >
               {d.label.length > 5 ? d.label.slice(5) : d.label}
             </text>

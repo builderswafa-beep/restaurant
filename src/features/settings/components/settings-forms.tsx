@@ -136,7 +136,7 @@ export function RestaurantProfileForm({
             id="taxRegistrationId"
             label="Tax registration number"
             error={errors.taxRegistrationId?.message}
-            description="For example your GSTIN. DineOS does not verify this number."
+            description="For example your GSTIN. Dinezoq does not verify this number."
           >
             <Input id="taxRegistrationId" {...form.register("taxRegistrationId")} />
           </Field>

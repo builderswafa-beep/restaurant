@@ -107,7 +107,7 @@ export async function runOpenRouterAssistant(
         headers: {
           Authorization: `Bearer ${config.apiKey}`,
           "Content-Type": "application/json",
-          "X-OpenRouter-Title": "DineOS",
+          "X-OpenRouter-Title": "Dinezoq",
           "X-OpenRouter-App-Visibility": "hidden",
           ...(config.appUrl ? { "HTTP-Referer": config.appUrl } : {}),
         },

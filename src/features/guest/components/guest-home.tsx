@@ -104,7 +104,7 @@ function CountBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
     <span
-      className="absolute -top-1.5 -right-1.5 flex min-w-5 items-center justify-center rounded-full px-1 text-[11px] leading-5 font-bold text-white ring-2 ring-[var(--background)] tabular-nums"
+      className="absolute -top-1.5 -right-1.5 flex min-w-5 items-center justify-center rounded-full px-1 text-xs leading-5 font-bold text-white ring-2 ring-[var(--background)] tabular-nums"
       style={{ backgroundColor: "var(--brand)" }}
     >
       {count > 9 ? "9+" : count}
@@ -195,7 +195,7 @@ export function GuestTopBar({
         <p className="text-muted-foreground text-sm font-medium">
           Hey there <span aria-hidden>👋</span>
         </p>
-        <p className="font-display mt-0.5 text-[26px] leading-tight font-bold tracking-tight">
+        <p className="font-display mt-0.5 text-2xl leading-tight font-bold tracking-tight">
           Craving something{" "}
           <span
             className="relative inline-block"
@@ -566,7 +566,7 @@ export function PopularPicks({
                     </span>
                   )}
                 </div>
-                <p className="font-display mt-2.5 flex items-center gap-1.5 text-[15px] leading-snug font-bold">
+                <p className="font-display mt-2.5 flex items-center gap-1.5 text-base leading-snug font-bold">
                   <DietMark diet={item.dietType} />
                   <span className="truncate">{item.name}</span>
                 </p>
@@ -581,13 +581,13 @@ export function PopularPicks({
                       {itemPrice(item, currency)}
                     </span>
                     {save !== null && item.compareAtMinor !== null && (
-                      <s className="text-muted-foreground block text-[11px] tabular-nums">
+                      <s className="text-muted-foreground block text-xs tabular-nums">
                         {formatMoney(item.compareAtMinor, currency)}
                       </s>
                     )}
                   </span>
                   {item.soldOut ? (
-                    <span className="text-destructive text-[11px] font-semibold">
+                    <span className="text-destructive text-xs font-semibold">
                       Sold out
                     </span>
                   ) : (
@@ -717,7 +717,7 @@ export function GuestBottomNav({
         if (key === "home") scrollToTop();
         else scrollToId(target);
       }}
-      className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors"
+      className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors"
       style={{ color: active === key ? "var(--brand)" : undefined }}
       aria-current={active === key ? "page" : undefined}
     >

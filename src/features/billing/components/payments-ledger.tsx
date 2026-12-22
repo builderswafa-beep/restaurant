@@ -218,7 +218,7 @@ export function PaymentsLedger({
                                 <span className="font-medium tabular-nums">
                                   {formatMoney(p.amount_minor, currency)}
                                 </span>
-                                <Badge variant="secondary" className="text-[10px]">
+                                <Badge variant="secondary" className="text-xs">
                                   {p.status.replace("_", " ")}
                                 </Badge>
                                 {canRefund &&

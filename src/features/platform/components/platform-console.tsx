@@ -85,7 +85,7 @@ export function PlatformConsole({ restaurants, plans, flags, announcements, tick
     <div className="space-y-6">
       <PageHeader
         eyebrow="Platform administration"
-        title="DineOS Platform Console"
+        title="Dinezoq Platform Console"
         description="Manage tenant restaurants, subscription plans, feature flags, announcements, support tickets, and audit logs."
       />
 

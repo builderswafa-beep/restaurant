@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: "My account",
   manifest: "/me/manifest.webmanifest",
   icons: { apple: "/me/app-icon?size=180" },
-  appleWebApp: { capable: true, title: "My DineOS" },
+  appleWebApp: { capable: true, title: "My Dinezoq" },
   robots: { index: false, follow: false },
 };
 

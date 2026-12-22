@@ -1,22 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter, Poppins } from "next/font/google";
+import { Poppins, Roboto } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
-// Editorial serif for the owner dashboard's headings and figures (scoped in globals.css).
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], axes: ["opsz"], display: "swap" });
+// Body text. latin-ext carries the rupee sign.
+const roboto = Roboto({ variable: "--font-roboto", subsets: ["latin", "latin-ext"], display: "swap" });
+// Headings and key figures.
 const poppins = Poppins({
   variable: "--font-poppins",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: { default: "DineOS", template: "%s · DineOS" },
+  title: { default: "Dinezoq", template: "%s · Dinezoq" },
   description: "QR ordering, kitchen display, POS and restaurant operations in one system.",
-  applicationName: "DineOS",
+  applicationName: "Dinezoq",
 };
 
 export const viewport: Viewport = {
@@ -28,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${poppins.variable} ${fraunces.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${roboto.variable} ${poppins.variable} h-full antialiased`}>
       <body className="min-h-full">
         <Providers>{children}</Providers>
       </body>

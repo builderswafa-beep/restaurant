@@ -622,7 +622,7 @@ export function PosWorkspace({
                               <p className="font-medium">
                                 {item.quantity} × {item.description}
                                 {item.is_complimentary ? (
-                                  <Badge variant="secondary" className="ml-2 text-[10px]">
+                                  <Badge variant="secondary" className="ml-2 text-xs">
                                     Comp
                                   </Badge>
                                 ) : null}
@@ -660,7 +660,7 @@ export function PosWorkspace({
                               <div>
                                 <span className="font-medium">{d.reason ?? "Discount"}</span>
                                 {d.requires_approval && !d.approved_at ? (
-                                  <Badge variant="destructive" className="ml-2 text-[10px]">
+                                  <Badge variant="destructive" className="ml-2 text-xs">
                                     Needs approval
                                   </Badge>
                                 ) : null}
@@ -1343,7 +1343,7 @@ export function PosWorkspace({
                 </div>
               </div>
               {data.settings.receiptFooter ? (
-                <p className="pt-2 text-center text-[11px]">{data.settings.receiptFooter}</p>
+                <p className="pt-2 text-center text-xs">{data.settings.receiptFooter}</p>
               ) : null}
               <DialogFooter className="print:hidden">
                 <Button size="sm" onClick={() => window.print()}>

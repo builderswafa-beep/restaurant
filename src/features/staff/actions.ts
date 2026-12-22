@@ -102,7 +102,7 @@ export async function inviteStaffAction(slug: string, input: InviteStaffInput): 
     case "sent":
       return ok(null, `Invitation emailed to ${v.email}.`);
     case "existing_user":
-      return ok(null, `${v.email} already has a DineOS account. They get access the next time they sign in.`);
+      return ok(null, `${v.email} already has a Dinezoq account. They get access the next time they sign in.`);
     case "not_configured":
       return ok(null, `Invitation saved. Email sending isn't configured, so ask ${v.email} to sign up with this address.`);
     default:

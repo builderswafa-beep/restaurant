@@ -6,10 +6,9 @@ import { Button } from "@/components/ui/button";
 import { PageReveal, StaggerGrid, StaggerItem } from "@/components/ui/page-motion";
 import { getActiveBranch } from "@/features/dashboard/branch";
 import {
-  MiniStat, OverviewGreeting, QuickActions, RecentOrders, RevenueHero, RevenuePerformance, TableOverview, TopDishes,
-  type QuickIcon, type RecentOrderRow, type TableTile, type TopDish,
+  MiniStat, OverviewGreeting, RecentOrders, RevenueHero, RevenuePerformance, TableOverview, TopDishes,
+  type RecentOrderRow, type TableTile, type TopDish,
 } from "@/features/dashboard/components/overview-home";
-import type { Permission } from "@/lib/auth/permissions";
 import { redirect } from "next/navigation";
 import { allowedStations, stationHref } from "@/features/stations/stations";
 import { getStaffContext, requirePermission } from "@/lib/auth/session";
@@ -211,22 +210,6 @@ export default async function OverviewPage({ params }: PageProps<"/dashboard/[sl
       }));
   }
 
-  const QUICK: { segment: string; label: string; icon: QuickIcon; permission: Permission; badge?: number }[] = [
-    { segment: "orders", label: "Live orders", icon: "orders", permission: "orders.view", badge: active },
-    { segment: "kitchen", label: "Kitchen", icon: "kitchen", permission: "kitchen.view" },
-    { segment: "pos", label: "POS", icon: "pos", permission: "billing.view" },
-    { segment: "tables", label: "Tables", icon: "tables", permission: "tables.view" },
-    { segment: "reservations", label: "Reservations", icon: "reservations", permission: "reservations.view" },
-    { segment: "menu", label: "Menu", icon: "menu", permission: "menu.view" },
-    { segment: "coupons", label: "Offers", icon: "coupons", permission: "customers.view" },
-  ];
-  const quick = QUICK.filter((q) => ctx.can(q.permission, branch.id)).map((q) => ({
-    href: `${base}/${q.segment}`,
-    label: q.label,
-    icon: q.icon,
-    badge: q.badge,
-  }));
-
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: tz }).format(now));
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
@@ -286,10 +269,8 @@ export default async function OverviewPage({ params }: PageProps<"/dashboard/[sl
         </div>
       </div>
 
-      <QuickActions items={quick} />
-
       {(canBilling || canTables) && (
-        <div className="mt-10 grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           {canBilling && (
             <RevenuePerformance total={money(revenue)} deltaPct={pct(revenue, revenueYesterday)} data={hourly} currency={restaurant.currency} />
           )}

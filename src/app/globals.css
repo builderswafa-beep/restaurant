@@ -5,19 +5,18 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * DineOS design tokens — "Warm Luxe Glass"
- * Management UI: Inter, warm ivory / espresso surfaces, amber-to-copper accent, calm hospitality density.
+ * Dinezoq design tokens — "Warm Luxe Glass"
+ * Management UI: Roboto text, Poppins headings, warm ivory / espresso surfaces, amber-to-copper accent, calm hospitality density.
  * Customer menu: Poppins display + warm ivory, restaurant brand colour injected
  * at runtime as --brand / --brand-foreground on the menu root.
  */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-poppins), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-poppins), var(--font-roboto), ui-sans-serif, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-heading: var(--font-poppins), var(--font-sans);
-  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -251,7 +250,7 @@
 
 @utility font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 
 @keyframes shimmer-sweep {
@@ -427,7 +426,6 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "cv11", "ss01";
   }
   html {
     @apply font-sans;
@@ -435,25 +433,13 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-poppins), var(--font-inter), ui-sans-serif, sans-serif;
-    letter-spacing: -0.02em;
+    font-family: var(--font-poppins), var(--font-roboto), ui-sans-serif, sans-serif;
+    letter-spacing: -0.015em;
   }
   /* Tabular numerals wherever money, counts or times are aligned. */
   .tabular {
     font-variant-numeric: tabular-nums;
   }
-}
-
-/*
- * Unlayered on purpose, so it wins over the font-display utility.
- * Owner dashboard type: Fraunces (editorial serif) for headings and display
- * figures, Inter for everything else. Scoped through :has() so dialogs and
- * menus portalled out of the shell get it too; public pages keep Poppins.
- */
-body:has([data-dash-shell]) :is(h1, h2, h3, .font-display, .font-heading):not(.font-sans) {
-  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
-  font-optical-sizing: auto;
-  letter-spacing: -0.012em;
 }
 
 @media (prefers-reduced-motion: reduce) {

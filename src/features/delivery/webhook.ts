@@ -50,12 +50,12 @@ export function describeIngestError(error: DbError): string {
     case "unsupported_channel":
       return `Only Swiggy and Zomato orders are imported (got "${error.details || "none"}").`;
     case "integration_disabled":
-      return "The integration is switched off in DineOS.";
+      return "The integration is switched off in Dinezoq.";
     case "invalid_payload":
       return `The order could not be read (${error.details || "missing data"}).`;
     case "restaurant_inactive":
       return "The restaurant account is not active.";
     default:
-      return "DineOS could not save the order. UrbanPiper will retry.";
+      return "Dinezoq could not save the order. UrbanPiper will retry.";
   }
 }

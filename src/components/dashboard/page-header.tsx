@@ -18,7 +18,7 @@ export function PageHeader({
     <div className="border-border/70 mb-6 flex flex-wrap items-end justify-between gap-4 border-b pb-5">
       <div className="min-w-0 space-y-1.5">
         {eyebrow && (
-          <div className="text-primary/85 text-[11px] font-semibold tracking-[0.08em] uppercase">
+          <div className="text-primary/85 text-xs font-semibold tracking-wider uppercase">
             {eyebrow}
           </div>
         )}
@@ -83,7 +83,7 @@ export function StatTile({
         )}
       </div>
       <div className="mt-3 flex items-end justify-between gap-3">
-        <p className={cn("font-display tabular text-2xl font-semibold tracking-tight sm:text-[32px] sm:leading-none", TONE_ACCENT[tone])}>
+        <p className={cn("font-display tabular text-2xl font-semibold tracking-tight sm:text-3xl sm:leading-none", TONE_ACCENT[tone])}>
           {renderedValue}
         </p>
         {sparkline}

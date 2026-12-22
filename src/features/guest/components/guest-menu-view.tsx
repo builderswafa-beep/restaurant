@@ -370,7 +370,7 @@ export function GuestMenuView({
 
   return (
     <>
-      <div className="glass-strong sticky top-0 z-10 mt-4 border-x-0 border-t-0 px-4 py-2.5">
+      <div className="glass-strong sticky top-0 z-[15] mt-4 border-x-0 border-t-0 px-4 py-2.5">
         <div className="flex items-center gap-2.5">
           <div className="relative flex-1">
             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2" />
@@ -380,7 +380,7 @@ export function GuestMenuView({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search dishes…"
               aria-label="Search dishes"
-              className="bg-card shadow-elev-1 h-12 rounded-2xl border pl-10 text-[15px]"
+              className="bg-card shadow-elev-1 h-12 rounded-2xl border pl-10 text-base"
             />
           </div>
           <button
@@ -491,7 +491,7 @@ export function GuestMenuView({
                               : "min-w-0 flex-1"
                           }
                         >
-                          <p className="font-display flex items-center gap-2 text-[15px] font-semibold leading-snug">
+                          <p className="font-display flex items-center gap-2 text-base font-semibold leading-snug">
                             <DietMark diet={item.dietType} />
                             <span className="truncate">{item.name}</span>
                           </p>

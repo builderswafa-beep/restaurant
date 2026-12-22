@@ -45,7 +45,7 @@ export function ColumnChart({
 
   return (
     <div className="flex gap-2" style={{ height }}>
-      <div aria-hidden="true" className="text-muted-foreground tabular flex flex-col justify-between pb-6 text-right text-[11px]">
+      <div aria-hidden="true" className="text-muted-foreground tabular flex flex-col justify-between pb-6 text-right text-xs">
         {ticks.map((t) => (
           <span key={t} className="-translate-y-1/2 leading-none first:translate-y-0 last:translate-y-0">
             {axis(t)}
@@ -102,7 +102,7 @@ export function ColumnChart({
                     transition={{ duration: 0.6, delay: i * 0.035, ease: [0.22, 1, 0.36, 1] }}
                   />
                 </div>
-                <span className="text-muted-foreground mt-1.5 h-4.5 truncate text-[10px] leading-4.5 sm:text-[11px]">
+                <span className="text-muted-foreground mt-1.5 h-4.5 truncate text-[10px] leading-4.5 sm:text-xs">
                   {/* Label every other column when there are many, so labels never collide. */}
                   {data.length <= 8 || i % 2 === 0 ? d.label : ""}
                 </span>

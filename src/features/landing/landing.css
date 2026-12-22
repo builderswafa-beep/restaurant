@@ -1,0 +1,104 @@
+/* Landing page: the restaurant behind it, its paper dockets and the folding menu. */
+.landing {
+  background: #f3f2ec;
+}
+.dark .landing,
+.landing.dark {
+  background: #12141a;
+}
+.landing-still {
+  background: url("/images/landing/hero-day.webp") -3.76vw 50% / 107.5vw auto no-repeat;
+}
+.dark .landing-still {
+  background-image: url("/images/landing/hero-night.webp");
+}
+@media (min-aspect-ratio: 16 / 9) {
+  .landing-still {
+    background-position: calc(100% + 6.7vh) 50%;
+    background-size: auto 107.5vh;
+  }
+}
+@media (max-aspect-ratio: 9 / 10) {
+  .landing-still {
+    background: url("/images/landing/hero-day-tall.webp") 50% 17.6lvh / auto 89.3lvh no-repeat;
+  }
+  .dark .landing-still {
+    background-image: url("/images/landing/hero-night-tall.webp");
+  }
+}
+.landing-still,
+.landing-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100lvh;
+  pointer-events: none;
+}
+.landing-canvas {
+  opacity: 0;
+}
+.landing-canvas[data-ready="true"] {
+  opacity: 1;
+  transition: opacity 0.4s ease-out;
+}
+
+/* Kitchen docket: warm paper by day and night, torn along the bottom edge. */
+.docket {
+  --tear: 7px;
+  color: #232320;
+  background: #fffef9;
+  padding-bottom: calc(1.5rem + var(--tear));
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tear)) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tear) * 2) calc(var(--tear) + 1px) repeat-x;
+}
+.docket-wrap {
+  filter: drop-shadow(0 18px 28px rgb(30 22 14 / 0.24));
+}
+
+/* Three-panel menu card that opens as it scrolls in. */
+.menu-card {
+  color: #232320;
+  perspective: 1800px;
+}
+.menu-panel {
+  background: #fffef9;
+}
+@media (min-width: 1024px) {
+  .menu-panel:first-child {
+    transform-origin: right center;
+    background: linear-gradient(90deg, #fffef9 82%, #ece8dc);
+  }
+  .menu-panel:last-child {
+    transform-origin: left center;
+    background: linear-gradient(270deg, #fffef9 82%, #ece8dc);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .menu-card {
+        view-timeline: --menu block;
+      }
+      .menu-panel:first-child {
+        animation: menu-open-left linear both;
+      }
+      .menu-panel:last-child {
+        animation: menu-open-right linear both;
+      }
+      .menu-panel:is(:first-child, :last-child) {
+        animation-timeline: --menu;
+        animation-range: entry 25% cover 48%;
+      }
+    }
+  }
+}
+@keyframes menu-open-left {
+  from {
+    transform: rotateY(82deg);
+  }
+}
+@keyframes menu-open-right {
+  from {
+    transform: rotateY(-82deg);
+  }
+}

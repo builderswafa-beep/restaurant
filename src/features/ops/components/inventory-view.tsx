@@ -115,7 +115,7 @@ export function InventoryView({
                     <p className="font-medium flex items-center gap-2">
                       {ing.name}
                       {low ? (
-                        <Badge variant="destructive" className="text-[10px]">
+                        <Badge variant="destructive" className="text-xs">
                           <AlertTriangle className="mr-1 size-3" />
                           Low stock
                         </Badge>

@@ -1,22 +1,26 @@
 import { cn } from "@/lib/utils";
+import { LOGO_D, LOGO_INE, LOGO_SIZE, LOGO_ZOQ } from "./logo-paths";
 
-/** DineOS wordmark. Product name is configurable later through platform settings. */
+/** Brown on light surfaces; cream in dark mode and on the always-dark side menu. */
+const INK = "fill-[#33221c] dark:fill-[#fbf8f2] in-[.ink-rail]:fill-[#fbf8f2]";
+
+/** Dinezoq logo. `compact` shows only the "D". */
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5 font-semibold tracking-tight", className)}>
-      <span
-        aria-hidden
-        className="bg-primary text-primary-foreground grid size-8 shrink-0 place-items-center rounded-lg"
-      >
-        <svg viewBox="0 0 24 24" fill="none" className="size-4" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 15h16" />
-          <path d="M6 15a6 6 0 0 1 12 0" />
-          <path d="M12 6v3" />
-          <path d="M10 6h4" />
-          <path d="M5 18.5h14" />
-        </svg>
-      </span>
-      {!compact && <span className="font-display text-base font-semibold tracking-tight">DineOS</span>}
-    </span>
+    <svg
+      role="img"
+      aria-label="Dinezoq"
+      viewBox={compact ? "0 0 330 348" : `0 0 ${LOGO_SIZE.width} ${LOGO_SIZE.height}`}
+      fillRule="evenodd"
+      className={cn("h-7 w-auto shrink-0", className)}
+    >
+      <path className={INK} d={LOGO_D} />
+      {!compact && (
+        <>
+          <path className={INK} d={LOGO_INE} />
+          <path className="fill-[#d4490e] dark:fill-[#ec6a32] in-[.ink-rail]:fill-[#ec6a32]" d={LOGO_ZOQ} />
+        </>
+      )}
+    </svg>
   );
 }

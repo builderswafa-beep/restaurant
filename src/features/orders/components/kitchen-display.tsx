@@ -106,7 +106,7 @@ function TicketCard({
         </span>
         <span
           className={cn(
-            "tabular rounded-full px-2 py-0.5 text-[11px]",
+            "tabular rounded-full px-2 py-0.5 text-xs",
             late || ticket.status === "pending" ? "bg-white/20" : warn ? "bg-warning text-white" : "bg-background/70",
           )}
         >

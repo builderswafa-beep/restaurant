@@ -234,9 +234,9 @@ export async function pushDeliveryStatusesAction(slug: string): Promise<ActionRe
 }
 
 /**
- * Pushes DineOS stock to Swiggy & Zomato through UrbanPiper: sold-out or
+ * Pushes Dinezoq stock to Swiggy & Zomato through UrbanPiper: sold-out or
  * unpublished items/add-ons are turned off, available ones on. Ref ids are the
- * linked UrbanPiper ids, or the DineOS ids for unlinked entries.
+ * linked UrbanPiper ids, or the Dinezoq ids for unlinked entries.
  */
 export async function syncDeliveryStockAction(slug: string): Promise<ActionResult> {
   const ctx = await requireSettings(slug);
@@ -250,7 +250,7 @@ export async function syncDeliveryStockAction(slug: string): Promise<ActionResul
     supabase.from("delivery_item_links").select("kind, external_ref, menu_item_id, addon_id").eq("restaurant_id", ctx.restaurant.id),
   ]);
   // When the catalogue is linked by hand, only linked entries exist on UrbanPiper;
-  // otherwise its ref ids are the DineOS ids.
+  // otherwise its ref ids are the Dinezoq ids.
   const handLinked = { item: (links ?? []).some((l) => l.kind === "item"), option: (links ?? []).some((l) => l.kind === "option" && l.addon_id) };
   const refsFor = (kind: "item" | "option", id: string) => {
     const linked = (links ?? []).filter((l) => l.kind === kind && (kind === "item" ? l.menu_item_id === id : l.addon_id === id)).map((l) => l.external_ref);

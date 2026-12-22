@@ -1,20 +1,18 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight, ArrowUpRight, CalendarClock, ChefHat, Receipt, Tag, UtensilsCrossed, Zap, LayoutGrid, type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, UtensilsCrossed } from "lucide-react";
 import { ColumnChart, HeroSparkline, type ColumnDatum } from "@/components/charts/column-chart";
 import { CountUp } from "@/components/ui/count-up";
 import { isLocalStorageUrl } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
 /** Small-caps label used above sections and figures. */
-const EYEBROW = "text-muted-foreground text-[11px] font-medium tracking-[0.14em] uppercase";
+const EYEBROW = "text-muted-foreground text-xs font-medium tracking-wider uppercase";
 /** The one card surface on this page: paper-white with a hairline. */
 const SURFACE = "bg-card ring-border rounded-xl ring-1";
 
-/** Page masthead: date line, then a two-tone serif headline. */
+/** Page masthead: date line, then a two-tone headline. */
 export function OverviewGreeting({
   greeting,
   name,
@@ -30,7 +28,7 @@ export function OverviewGreeting({
     <header className="border-border mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b pb-7">
       <div className="min-w-0">
         <p className={EYEBROW}>{date}</p>
-        <h1 className="font-display mt-3 text-[2rem] leading-[1.08] font-medium text-balance sm:text-[2.6rem]">
+        <h1 className="font-display mt-3 text-3xl leading-tight font-semibold text-balance sm:text-4xl">
           {greeting}. <span className="text-muted-foreground">Here&apos;s today at {name}.</span>
         </h1>
       </div>
@@ -79,7 +77,7 @@ export function RevenueHero({
           Live
         </span>
       </div>
-      <p className="font-display tabular mt-5 text-5xl leading-none font-medium tracking-tight sm:text-[4rem]">{value}</p>
+      <p className="font-display tabular mt-5 text-5xl leading-none font-semibold tracking-tight sm:text-6xl">{value}</p>
       <div className="mt-8 flex items-end justify-between gap-6">
         {deltaPct !== null ? (
           <p className="text-muted-foreground shrink-0 text-sm">
@@ -125,7 +123,7 @@ export function MiniStat({
           />
         )}
       </span>
-      <span className="tabular block truncate text-[1.7rem] leading-none font-semibold tracking-tight">
+      <span className="tabular block truncate text-2xl leading-none font-semibold tracking-tight">
         {typeof value === "number" ? <CountUp value={value} /> : value}
       </span>
     </>
@@ -143,58 +141,7 @@ export function MiniStat({
   );
 }
 
-export type QuickIcon = "orders" | "kitchen" | "pos" | "tables" | "reservations" | "menu" | "coupons";
-const QUICK_ICON: Record<QuickIcon, LucideIcon> = {
-  orders: Zap, kitchen: ChefHat, pos: Receipt, tables: LayoutGrid, reservations: CalendarClock, menu: UtensilsCrossed,
-  coupons: Tag,
-};
-
-/** Shortcut strip: equal cells in one hairline card. A badge shows live counts (e.g. open orders). */
-export function QuickActions({ items }: { items: { href: string; label: string; icon: QuickIcon; badge?: number }[] }) {
-  if (items.length === 0) return null;
-  return (
-    <section aria-labelledby="quick-actions" className="mt-10">
-      <h2 id="quick-actions" className={cn(EYEBROW, "mb-3 font-sans")}>Quick actions</h2>
-      <div className={cn(SURFACE, "overflow-hidden")}>
-        <div className="-mr-px -mb-px grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7">
-          {items.map((it) => {
-            const Icon = QUICK_ICON[it.icon];
-            return (
-              <Link
-                key={it.href}
-                href={it.href}
-                className="group/qa border-border hover:bg-muted/50 focus-visible:bg-muted/50 flex h-22 flex-col justify-between border-r border-b p-4 text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:h-24"
-              >
-                <span className="flex items-start justify-between gap-2">
-                  <Icon
-                    strokeWidth={1.75}
-                    className="text-muted-foreground group-hover/qa:text-primary size-[18px] transition-colors"
-                    aria-hidden="true"
-                  />
-                  {it.badge ? (
-                    <span className="bg-primary text-primary-foreground tabular min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold">
-                      {it.badge > 99 ? "99+" : it.badge}
-                      <span className="sr-only"> open</span>
-                    </span>
-                  ) : null}
-                </span>
-                <span className="flex items-center justify-between gap-1">
-                  <span className="truncate">{it.label}</span>
-                  <ArrowRight
-                    className="text-muted-foreground hidden size-3.5 shrink-0 -translate-x-1 opacity-0 transition-all duration-150 group-hover/qa:translate-x-0 group-hover/qa:opacity-100 sm:block"
-                    aria-hidden="true"
-                  />
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** Card with a serif title row; the base for the lower panels. */
+/** Card with a title row; the base for the lower panels. */
 export function Panel({
   title,
   action,
@@ -212,12 +159,12 @@ export function Panel({
   return (
     <section aria-labelledby={id} className={cn(SURFACE, "min-w-0 p-5 sm:p-7", className)}>
       <div className="mb-6 flex items-baseline justify-between gap-3">
-        <h2 id={id} className="font-display text-xl font-medium">{title}</h2>
+        <h2 id={id} className="font-display text-lg font-semibold">{title}</h2>
         {aside}
         {action && (
           <Link
             href={action.href}
-            className="text-foreground/80 hover:text-primary inline-flex items-center gap-1 text-[13px] font-medium underline-offset-4 transition-colors hover:underline"
+            className="text-foreground/80 hover:text-primary inline-flex items-center gap-1 text-sm font-medium underline-offset-4 transition-colors hover:underline"
           >
             {action.label} <ArrowRight className="size-3.5" aria-hidden />
           </Link>
@@ -243,7 +190,7 @@ export function RevenuePerformance({
   return (
     <Panel title="Revenue performance" aside={<span className={cn(EYEBROW, "ml-auto")}>Today · by hour</span>}>
       <div className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p className="font-display tabular text-[2rem] leading-none font-medium tracking-tight">{total}</p>
+        <p className="font-display tabular text-3xl leading-none font-semibold tracking-tight">{total}</p>
         {deltaPct !== null && (
           <p className="text-muted-foreground text-sm">
             <Delta pct={deltaPct} /> <span className="ml-0.5">vs. yesterday</span>
@@ -282,7 +229,7 @@ export function TableOverview({ tables, href }: { tables: TableTile[]; href?: st
     <Panel
       title="Table overview"
       aside={
-        <span className="text-muted-foreground ml-auto text-[13px]">
+        <span className="text-muted-foreground ml-auto text-sm">
           <span className="text-success tabular font-semibold">{available}</span> available
         </span>
       }
@@ -303,7 +250,7 @@ export function TableOverview({ tables, href }: { tables: TableTile[]; href?: st
                   title={`${t.label}: ${tone.name}`}
                 >
                   <span className="truncate text-sm font-semibold">{t.label}</span>
-                  <span className={cn("flex items-center gap-1.5 text-[11px]", tone.state)}>
+                  <span className={cn("flex items-center gap-1.5 text-xs", tone.state)}>
                     <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", tone.dot)} />
                     {tone.name}
                   </span>
@@ -311,7 +258,7 @@ export function TableOverview({ tables, href }: { tables: TableTile[]; href?: st
               );
             })}
           </ul>
-          <div className="border-border mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-4 text-[13px]">
+          <div className="border-border mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-4 text-sm">
             {counts.map(({ g, n }) => (
               <span key={g} className="text-muted-foreground flex items-center gap-2">
                 <span aria-hidden className={cn("size-2 rounded-full", TABLE_TONE[g].dot)} />

@@ -5,7 +5,7 @@ import { loadCredentials, updateOrderStatus, type OutboundStatus } from "@/lib/d
 const MAX_ATTEMPTS = 5;
 
 /**
- * Pushes queued DineOS status changes (Acknowledged / Food Ready / Cancelled) to
+ * Pushes queued Dinezoq status changes (Acknowledged / Food Ready / Cancelled) to
  * UrbanPiper, oldest first. Updates for one order stop at the first failure so
  * they never arrive out of order. Safe to run concurrently: UrbanPiper treats a
  * repeated status as already applied.
@@ -34,7 +34,7 @@ export async function pushPendingStatuses(restaurantId: string): Promise<{ sent:
     const extra = row.extra && typeof row.extra === "object" && !Array.isArray(row.extra) ? (row.extra as Record<string, unknown>) : {};
     const res = await updateOrderStatus(creds, external, {
       status: row.new_status as OutboundStatus,
-      message: row.message ?? `${row.new_status} in DineOS`,
+      message: row.message ?? `${row.new_status} in Dinezoq`,
       reasonCode: row.reason_code,
       extra,
     });

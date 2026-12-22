@@ -22,12 +22,12 @@ function Shell({ children, right }: { children: React.ReactNode; right?: React.R
       <SeasonSnowfall />
       <header className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-muted-foreground text-xs tracking-widest uppercase">DineOS</p>
+          <p className="text-muted-foreground text-xs tracking-widest uppercase">Dinezoq</p>
           <h1 className="font-display text-2xl font-bold tracking-tight">My account</h1>
         </div>
         {right}
       </header>
-      <InstallAppPrompt name="My DineOS" />
+      <InstallAppPrompt name="My Dinezoq" />
       {children}
     </main>
   );
@@ -91,7 +91,7 @@ export function CustomerHome({ signedInAs, memberships }: { signedInAs: string |
           <QrCode className="text-muted-foreground size-10" aria-hidden />
           <h2 className="font-semibold">No restaurants yet</h2>
           <p className="text-muted-foreground max-w-xs text-sm">
-            Scan the QR code on your table at a DineOS restaurant and join after you pay. Your wallet, points and offers will show up here.
+            Scan the QR code on your table at a Dinezoq restaurant and join after you pay. Your wallet, points and offers will show up here.
           </p>
         </section>
       ) : (

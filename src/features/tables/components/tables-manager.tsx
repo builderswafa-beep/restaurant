@@ -394,14 +394,14 @@ function TableCard({
           <UsersRound className="size-3.5" aria-hidden /> {table.capacity} seats
         </p>
         <span
-          className="mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+          className="mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold"
           style={{ background: `${tone}22`, color: tone }}
         >
           <span className={cn("size-1.5 rounded-full", needsAttention && "animate-pulse-dot")} style={{ background: tone }} aria-hidden />
           {table.isEnabled ? TABLE_STATUS_LABEL[table.status] : "Disabled"}
         </span>
         {canManage && !table.hasQr && (
-          <Badge variant="outline" className="mt-2 ml-1 align-middle text-[10px]">
+          <Badge variant="outline" className="mt-2 ml-1 align-middle text-xs">
             No QR
           </Badge>
         )}
