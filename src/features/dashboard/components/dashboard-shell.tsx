@@ -11,7 +11,7 @@ import {
   Settings, Star, Sun, Tag, Truck, UserCog, Users, UtensilsCrossed, KeyRound,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
-import { AuroraBackground } from "@/components/ui/aurora-background";
+import { GrabStage } from "@/components/loader/grab-stage";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -72,7 +72,7 @@ function NavLinks({
       {groups.map((group) => (
         <div key={group} className="grid gap-0.5">
           {!collapsed && (
-            <p className="text-muted-foreground/75 px-2.5 pb-1 text-[10px] font-semibold tracking-[0.08em] uppercase">
+            <p className="px-2.5 pb-1.5 text-[10px] font-medium tracking-[0.14em] text-(color:--sidebar-muted) uppercase">
               {group}
             </p>
           )}
@@ -89,10 +89,10 @@ function NavLinks({
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group/nav relative flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                    "group/nav relative flex h-11 items-center md:h-9 gap-3 rounded-md px-2.5 text-[13px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/70",
                     active
-                      ? "text-primary-foreground font-medium"
-                      : "text-sidebar-foreground/75 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground focus-visible:bg-sidebar-accent/70 focus-visible:text-sidebar-foreground",
+                      ? "text-sidebar-accent-foreground font-medium"
+                      : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:bg-sidebar-accent focus-visible:text-sidebar-foreground",
                     collapsed && "justify-center px-0",
                   )}
                 >
@@ -101,15 +101,12 @@ function NavLinks({
                       layoutId={layoutIdPrefix}
                       transition={{ type: "spring", stiffness: 380, damping: 32 }}
                       aria-hidden="true"
-                      className="shadow-elev-1 absolute inset-0 rounded-lg"
-                      style={{ backgroundImage: "var(--accent-gradient)" }}
+                      className="bg-sidebar-accent absolute inset-0 rounded-md before:bg-sidebar-primary before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full"
                     />
                   )}
                   <Icon
-                    className={cn(
-                      "relative z-10 size-4 shrink-0 transition-transform duration-150",
-                      !collapsed && "group-hover/nav:translate-x-0.5 group-focus-visible/nav:translate-x-0.5",
-                    )}
+                    strokeWidth={1.75}
+                    className={cn("relative z-10 size-4 shrink-0", active && "text-sidebar-primary")}
                   />
                   {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
                 </Link>
@@ -148,6 +145,20 @@ function ThemeMenu() {
   );
 }
 
+/** Theme choices inside the account menu on phones, where the header has no room for its own button. */
+function PhoneThemeItems() {
+  const { setTheme } = useTheme();
+  return (
+    <>
+      <DropdownMenuSeparator className="sm:hidden" />
+      <DropdownMenuLabel className="text-muted-foreground text-xs font-normal sm:hidden">Theme</DropdownMenuLabel>
+      <DropdownMenuItem className="sm:hidden" onClick={() => setTheme("light")}><Sun /> Light</DropdownMenuItem>
+      <DropdownMenuItem className="sm:hidden" onClick={() => setTheme("dark")}><Moon /> Dark</DropdownMenuItem>
+      <DropdownMenuItem className="sm:hidden" onClick={() => setTheme("system")}><Monitor /> System</DropdownMenuItem>
+    </>
+  );
+}
+
 const SIDEBAR_KEY = "dineos.sidebar";
 const SIDEBAR_EVENT = "dineos:sidebar";
 
@@ -177,75 +188,94 @@ export function DashboardShell(props: Props) {
 
   const initial = (props.userEmail?.trim()[0] ?? "D").toUpperCase();
 
+  // One branch picker: in the header on wider screens, in the drawer on phones.
+  const branchSelect = (className: string) => (
+    <Select
+      value={activeBranchId ?? undefined}
+      disabled={pending || branches.length < 2}
+      onValueChange={(id) => startTransition(() => selectBranchAction(slug, id))}
+    >
+      <SelectTrigger size="sm" className={cn("bg-background/50", className)} aria-label="Active branch">
+        <SelectValue placeholder="Branch" />
+      </SelectTrigger>
+      <SelectContent>
+        {branches.map((b) => (
+          <SelectItem key={b.id} value={b.id}>
+            {b.name}
+            {!b.isActive && " (inactive)"}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
   return (
-    <div className="relative flex min-h-dvh">
-      <AuroraBackground />
+    <div data-dash-shell className="relative flex min-h-dvh">
       <aside
         className={cn(
-          "glass-strong sticky top-0 hidden h-dvh shrink-0 flex-col border-y-0 border-l-0 transition-[width] duration-200 md:flex print:hidden",
+          "ink-rail sticky top-0 hidden h-dvh shrink-0 flex-col transition-[width] duration-200 md:flex print:hidden",
           collapsed ? "w-15" : "w-62",
         )}
       >
-        <div className={cn("border-sidebar-border/80 flex h-14 items-center border-b px-3.5", collapsed && "justify-center px-0")}>
+        <div className={cn("border-sidebar-border flex h-16 items-center border-b px-4", collapsed && "justify-center px-0")}>
           <Logo compact={collapsed} />
         </div>
-        <div className="flex-1 overflow-y-auto px-2.5 py-4">
+        <div className="flex-1 overflow-y-auto px-3 py-5 [scrollbar-color:rgb(255_255_255/0.15)_transparent] [scrollbar-width:thin]">
           <NavLinks slug={slug} nav={nav} collapsed={collapsed} layoutIdPrefix="nav-pill" />
         </div>
-        <div className="border-sidebar-border/80 border-t p-2">
-          <Button variant="ghost" size="sm" className="w-full" onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+        <div className="border-sidebar-border border-t p-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground dark:hover:bg-sidebar-accent w-full"
+            onClick={toggle}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
             {collapsed ? <ChevronsRight /> : <><ChevronsLeft /> <span className="mr-auto">Collapse</span></>}
           </Button>
         </div>
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-72 p-0">
-          <SheetTitle className="border-sidebar-border/80 flex h-14 items-center border-b px-4">
+        <SheetContent side="left" className="ink-rail w-72 gap-0 border-0 p-0 [&>button]:text-sidebar-foreground/70">
+          <SheetTitle className="border-sidebar-border text-sidebar-foreground flex h-16 shrink-0 items-center border-b px-4">
             <Logo />
           </SheetTitle>
-          <div className="overflow-y-auto px-2.5 py-4">
+          {branches.length > 0 && (
+            <div className="border-sidebar-border shrink-0 border-b px-3 py-3 sm:hidden">
+              <p className="pb-1.5 text-[10px] font-medium tracking-[0.14em] text-(color:--sidebar-muted) uppercase">Branch</p>
+              {branchSelect("text-sidebar-foreground w-full border-white/12 bg-white/5 dark:bg-white/5")}
+            </div>
+          )}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5">
             <NavLinks slug={slug} nav={nav} collapsed={false} layoutIdPrefix="nav-pill-mobile" onNavigate={() => setMobileOpen(false)} />
           </div>
         </SheetContent>
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass-strong sticky top-0 z-30 flex h-14 items-center gap-2.5 border-x-0 border-t-0 px-3 sm:px-5 print:hidden">
+        <header className="bg-background/85 border-border sticky top-0 z-30 flex h-16 items-center gap-1.5 border-b px-3 backdrop-blur-md sm:gap-3 sm:px-6 lg:px-10 print:hidden">
           <Button variant="ghost" size="icon" className="rounded-full md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
             <MenuIcon />
           </Button>
           {props.logoUrl ? (
-            <span className="bg-muted ring-border/70 relative size-8 shrink-0 overflow-hidden rounded-full ring-1">
+            <span className="bg-muted ring-border relative size-8 shrink-0 overflow-hidden rounded-md ring-1">
               {/* eslint-disable-next-line @next/next/no-img-element -- small public logo, any storage host */}
               <img src={props.logoUrl} alt="" className="size-full object-cover" />
             </span>
           ) : null}
-          <span className="font-display truncate text-sm font-semibold">{restaurantName}</span>
+          <span className="min-w-0 truncate text-sm font-semibold tracking-tight">{restaurantName}</span>
           {branches.length > 0 && (
-            <Select
-              value={activeBranchId ?? undefined}
-              disabled={pending || branches.length < 2}
-              onValueChange={(id) => startTransition(() => selectBranchAction(slug, id))}
-            >
-              <SelectTrigger size="sm" className="bg-background/50 ml-1 max-w-48" aria-label="Active branch">
-                <SelectValue placeholder="Branch" />
-              </SelectTrigger>
-              <SelectContent>
-                {branches.map((b) => (
-                  <SelectItem key={b.id} value={b.id}>
-                    {b.name}
-                    {!b.isActive && " (inactive)"}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="hidden items-center gap-3 sm:flex">
+              <span aria-hidden="true" className="bg-border h-5 w-px" />
+              {branchSelect("max-w-48 border-transparent bg-transparent shadow-none hover:bg-muted dark:bg-transparent")}
+            </div>
           )}
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
             {props.stations.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="bg-background/50 rounded-full">
+                  <Button variant="outline" size="sm" className="bg-card dark:bg-card">
                     <MonitorSmartphone /> <span className="hidden lg:inline">Staff screens</span>
                   </Button>
                 </DropdownMenuTrigger>
@@ -271,18 +301,19 @@ export function DashboardShell(props: Props) {
               activeBranchId={activeBranchId}
               unreadCount={unreadCount}
             />
-            <ThemeMenu />
+            <div className="hidden sm:block">
+              <ThemeMenu />
+            </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="max-w-52 gap-2 rounded-full pl-1.5 pr-2.5">
+                <Button variant="ghost" size="sm" className="max-w-56 gap-2 pl-1 pr-2.5">
                   <span
                     aria-hidden="true"
-                    className="text-primary-foreground ring-primary/30 grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold ring-2"
-                    style={{ backgroundImage: "var(--accent-gradient)" }}
+                    className="bg-foreground text-background grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold"
                   >
                     {initial}
                   </span>
-                  <span className="hidden truncate sm:inline">{props.userEmail}</span>
+                  <span className="text-muted-foreground hidden truncate text-[13px] font-normal sm:inline">{props.userEmail}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
@@ -297,6 +328,7 @@ export function DashboardShell(props: Props) {
                 <DropdownMenuItem asChild>
                   <Link href="/account/password"><KeyRound /> Change password</Link>
                 </DropdownMenuItem>
+                <PhoneThemeItems />
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => startTransition(() => signOutAction())}>
                   <LogOut /> Sign out
@@ -305,7 +337,9 @@ export function DashboardShell(props: Props) {
             </DropdownMenu>
           </div>
         </header>
-        <main className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-6 lg:px-8 print:p-0">{children}</main>
+        <main className="flex-1 px-4 pt-8 pb-28 sm:px-6 md:pb-10 lg:px-10 lg:pt-10 print:p-0">
+          <GrabStage>{children}</GrabStage>
+        </main>
       </div>
       <MobileTabBar slug={slug} nav={nav} onMore={() => setMobileOpen(true)} />
     </div>
@@ -353,7 +387,7 @@ function MobileTabBar({ slug, nav, onMore }: { slug: string; nav: NavItem[]; onM
   return (
     <nav
       aria-label="Quick navigation"
-      className="border-border/60 shadow-elev-3 fixed inset-x-3 border bg-[color-mix(in_oklch,var(--card)_95%,transparent)] backdrop-blur-xl bottom-3 z-40 flex items-end gap-1 rounded-3xl px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden print:hidden"
+      className="border-border shadow-elev-2 fixed inset-x-3 bottom-3 z-40 flex items-end gap-1 rounded-2xl border bg-[color-mix(in_oklch,var(--card)_96%,transparent)] px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden print:hidden"
     >
       {left.map(tab)}
       {center && (() => {
@@ -364,8 +398,7 @@ function MobileTabBar({ slug, nav, onMore }: { slug: string; nav: NavItem[]; onM
             href={href}
             aria-label={center.label}
             aria-current={pathname.startsWith(href) ? "page" : undefined}
-            className="text-primary-foreground shadow-elev-2 ring-background mx-1 -mt-7 grid size-14 shrink-0 place-items-center rounded-full ring-4 transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-ring/60"
-            style={{ backgroundImage: "linear-gradient(135deg, var(--accent-end), color-mix(in oklch, var(--accent-end) 62%, black))" }}
+            className="bg-primary text-primary-foreground shadow-elev-2 ring-background mx-1 -mt-7 grid size-14 shrink-0 place-items-center rounded-full ring-4 transition-[filter] outline-none hover:brightness-90 focus-visible:ring-ring/60"
           >
             <Icon className="size-6" aria-hidden="true" />
           </Link>

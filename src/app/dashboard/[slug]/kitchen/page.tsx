@@ -31,7 +31,7 @@ export default async function KitchenPage({ params }: PageProps<"/dashboard/[slu
     <>
       <div className="mb-5">
         <p className="text-muted-foreground text-sm font-medium">
-          Kitchen display <span aria-hidden="true">👨‍🍳</span>
+          Kitchen display
         </p>
         <h1 className="font-display mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
           What&apos;s{" "}

@@ -237,10 +237,9 @@ export default async function OverviewPage({ params }: PageProps<"/dashboard/[sl
         name={restaurant.name}
         branchName={branch.name}
         date={new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeZone: tz }).format(now)}
-        imageUrl={topDishes.find((d) => d.imageUrl)?.imageUrl}
       />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         {(canBilling || canOrders) && (
           <RevenueHero
             label={canBilling ? "Revenue collected today" : "Orders today"}
@@ -250,7 +249,9 @@ export default async function OverviewPage({ params }: PageProps<"/dashboard/[sl
             sparkLabel="Running total of revenue collected today"
           />
         )}
-        <StaggerGrid className="grid grid-cols-2 content-start gap-3 sm:grid-cols-3">
+        {/* Figures ledger: one hairline card; each cell draws its own right/bottom rule. */}
+        <div className="bg-card ring-border self-stretch overflow-hidden rounded-xl ring-1">
+        <StaggerGrid className="-mr-px -mb-px grid h-[calc(100%+1px)] auto-rows-fr grid-cols-2 sm:grid-cols-3">
           {canOrders && (
             <StaggerItem>
               <MiniStat label="Orders" value={billable.length} icon={<ShoppingBag className="size-5" />} href={`${base}/orders`} />
@@ -258,12 +259,12 @@ export default async function OverviewPage({ params }: PageProps<"/dashboard/[sl
           )}
           {canOrders && (
             <StaggerItem>
-              <MiniStat label="In progress" value={active} icon={<ChefHat className="size-5" />} tone={active > 0 ? "info" : "default"} href={`${base}/kitchen`} />
+              <MiniStat label="In progress" value={active} icon={<ChefHat className="size-5" />} href={`${base}/kitchen`} />
             </StaggerItem>
           )}
           {canOrders && (
             <StaggerItem>
-              <MiniStat label="Avg. order" value={billable.length ? money(aov) : "—"} icon={<TrendingUp className="size-5" />} tone="success" />
+              <MiniStat label="Avg. order" value={billable.length ? money(aov) : "—"} icon={<TrendingUp className="size-5" />} />
             </StaggerItem>
           )}
           {canTables && (
@@ -278,16 +279,17 @@ export default async function OverviewPage({ params }: PageProps<"/dashboard/[sl
           )}
           {ctx.can("feedback.view", branch.id) && (
             <StaggerItem>
-              <MiniStat label="Guest rating" value={avgRating === null ? "—" : `${avgRating.toFixed(1)} / 5`} icon={<Star className="size-5" />} tone="warning" href={`${base}/reviews`} />
+              <MiniStat label="Guest rating" value={avgRating === null ? "—" : `${avgRating.toFixed(1)} / 5`} icon={<Star className="size-5" />} href={`${base}/reviews`} />
             </StaggerItem>
           )}
         </StaggerGrid>
+        </div>
       </div>
 
       <QuickActions items={quick} />
 
       {(canBilling || canTables) && (
-        <div className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="mt-10 grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           {canBilling && (
             <RevenuePerformance total={money(revenue)} deltaPct={pct(revenue, revenueYesterday)} data={hourly} currency={restaurant.currency} />
           )}
@@ -301,7 +303,7 @@ export default async function OverviewPage({ params }: PageProps<"/dashboard/[sl
       )}
 
       {canOrders && (
-        <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <div className="mt-5 grid gap-5 xl:grid-cols-2">
           <RecentOrders rows={recent} href={`${base}/orders`} />
           <TopDishes dishes={topDishes} href={`${base}/orders`} />
         </div>

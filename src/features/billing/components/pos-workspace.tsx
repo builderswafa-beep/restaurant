@@ -72,7 +72,8 @@ const INVOICE_STATUS_BADGE: Record<InvoiceRow["status"], { label: string; varian
   refunded: { label: "Refunded", variant: "destructive" },
 };
 
-const HERO_GRADIENT = "linear-gradient(135deg, var(--accent-end), color-mix(in oklch, var(--accent-end) 62%, black))";
+/** Flat terracotta behind white text (selected states and pay buttons). */
+const HERO_GRADIENT = "linear-gradient(var(--accent-end), var(--accent-end))";
 const PILL_TRIGGER =
   "h-full rounded-full font-semibold data-active:border-transparent data-active:bg-[image:var(--pos-pill)] data-active:text-white data-active:shadow-elev-1 dark:data-active:border-transparent dark:data-active:text-white";
 
@@ -214,10 +215,8 @@ export function PosWorkspace({
       {/* Cash register + today's open money, in the app-style hero card */}
       <section
         aria-label="Register and open bills"
-        className="shadow-elev-3 relative isolate overflow-hidden rounded-[28px] p-5 text-white sm:p-6"
-        style={{ backgroundImage: HERO_GRADIENT }}
+        className="shadow-elev-3 relative isolate overflow-hidden rounded-xl bg-[#222320] p-5 text-white sm:p-6 dark:ring-1 dark:ring-white/10"
       >
-        <div aria-hidden="true" className="absolute -top-16 -right-10 -z-10 size-56 rounded-full bg-white/10 blur-2xl" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-2xl bg-white/15 backdrop-blur">

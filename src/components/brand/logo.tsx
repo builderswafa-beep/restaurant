@@ -6,8 +6,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
     <span className={cn("inline-flex items-center gap-2.5 font-semibold tracking-tight", className)}>
       <span
         aria-hidden
-        className="text-primary-foreground shadow-elev-1 grid size-8 shrink-0 place-items-center rounded-xl ring-1 ring-white/15"
-        style={{ backgroundImage: "var(--accent-gradient)" }}
+        className="bg-primary text-primary-foreground grid size-8 shrink-0 place-items-center rounded-lg"
       >
         <svg viewBox="0 0 24 24" fill="none" className="size-4" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 15h16" />

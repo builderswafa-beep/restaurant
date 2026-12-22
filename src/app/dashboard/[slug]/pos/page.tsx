@@ -36,7 +36,7 @@ export default async function PosPage({
     <>
       <div className="mb-5">
         <p className="text-muted-foreground text-sm font-medium">
-          POS and billing <span aria-hidden="true">🧾</span>
+          POS and billing
         </p>
         <h1 className="font-display mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
           Ready to{" "}

@@ -19,7 +19,8 @@ type Station = { id: string; name: string; color: string | null };
 const ALL = "all";
 const NONE = "none";
 
-const HERO_GRADIENT = "linear-gradient(135deg, var(--accent-end), color-mix(in oklch, var(--accent-end) 62%, black))";
+/** Flat terracotta behind white text (new tickets and selected states). */
+const HERO_GRADIENT = "linear-gradient(var(--accent-end), var(--accent-end))";
 
 function beep() {
   try {
@@ -278,10 +279,8 @@ export function KitchenDisplay({
     <div className="grid gap-5">
       <section
         aria-label="Kitchen summary"
-        className="shadow-elev-3 relative isolate overflow-hidden rounded-[28px] p-5 text-white sm:p-6"
-        style={{ backgroundImage: HERO_GRADIENT }}
+        className="shadow-elev-3 relative isolate overflow-hidden rounded-xl bg-[#222320] p-5 text-white sm:p-6 dark:ring-1 dark:ring-white/10"
       >
-        <div aria-hidden="true" className="absolute -top-16 -right-10 -z-10 size-56 rounded-full bg-white/10 blur-2xl" />
         <div className="flex flex-wrap items-center gap-2">
           <LiveIndicator status={live} className="rounded-full bg-white/15 px-3 py-1 font-semibold text-white backdrop-blur" />
           <div className="ml-auto flex flex-wrap gap-2">

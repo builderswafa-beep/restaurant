@@ -1,9 +1,12 @@
+import { ChefHand } from "@/components/loader/chef-hand";
+import { PageLoadSignal } from "@/components/loader/grab-stage";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** Fallback shown while a dashboard page streams in. */
 export function PageSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading" className="grid gap-6">
+      <PageLoadSignal />
       <div className="space-y-2">
         <Skeleton className="h-6 w-48" />
         <Skeleton className="h-4 w-72" />
@@ -22,10 +25,14 @@ export function PageSkeleton() {
 export function ScreenSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading" className="flex min-h-dvh">
-      <div className="bg-sidebar hidden w-60 border-r md:block" />
-      <div className="flex-1">
-        <div className="h-14 border-b" />
-        <div className="px-4 py-6 sm:px-6 lg:px-8">
+      <div className="ink-rail hidden w-62 shrink-0 md:block" />
+      <div className="relative min-w-0 flex-1 overflow-hidden">
+        <div className="bg-background relative z-10 h-16 border-b" />
+        {/* Same hand as GrabStage, CSS only, until the shell takes over. */}
+        <div aria-hidden="true" className="chef-swing absolute -top-12 left-1/2 -ml-[66px] w-[132px]">
+          <ChefHand className="w-full" />
+        </div>
+        <div className="px-4 pt-45 sm:px-6 lg:px-10">
           <PageSkeleton />
         </div>
       </div>

@@ -17,6 +17,7 @@
   --font-display: var(--font-poppins), var(--font-inter), ui-sans-serif, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-heading: var(--font-poppins), var(--font-sans);
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -66,120 +67,156 @@
 }
 
 :root {
-  --radius: 0.875rem;
-  --background: oklch(0.986 0.004 75);
-  --foreground: oklch(0.2 0.014 48);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.014 48);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.014 48);
-  --primary: oklch(0.5 0.145 40);
-  --primary-foreground: oklch(0.99 0.004 75);
-  --accent-start: oklch(0.72 0.145 68);
-  --accent-end: oklch(0.54 0.155 38);
+  /*
+   * Palette (owner brief): ink sidebar #222320, paper #F7F7F4, cards #FFFFFF,
+   * terracotta #C74314, ink text #232320, herb green #187354.
+   * Checked: white on #C74314 4.95:1, #232320 on #F7F7F4 14.7:1, #187354 on white 5.8:1,
+   * muted #6B6B64 on #F7F7F4 5.0:1.
+   */
+  --radius: 0.75rem;
+  --background: #f7f7f4;
+  --foreground: #232320;
+  --card: #ffffff;
+  --card-foreground: #232320;
+  --popover: #ffffff;
+  --popover-foreground: #232320;
+  --primary: #c74314;
+  --primary-foreground: #ffffff;
+  /* Darker terracotta for hover and for small text on terracotta tints (6.1:1 on #FBEDE6). */
+  --primary-strong: #9f3610;
+  /* The accent "gradient" is now flat terracotta: no two-tone gradients in the UI. */
+  --accent-start: #c74314;
+  --accent-end: #c74314;
   --accent-gradient: linear-gradient(135deg, var(--accent-start), var(--accent-end));
-  --secondary: oklch(0.96 0.007 70);
-  --secondary-foreground: oklch(0.24 0.014 48);
-  --muted: oklch(0.962 0.006 70);
-  --muted-foreground: oklch(0.45 0.015 52);
-  --accent: oklch(0.95 0.015 58);
-  --accent-foreground: oklch(0.23 0.014 48);
-  --destructive: oklch(0.52 0.21 27);
-  --destructive-muted: oklch(0.96 0.025 27);
-  --success: oklch(0.47 0.14 155);
-  --success-muted: oklch(0.955 0.03 155);
-  --warning: oklch(0.55 0.15 70);
-  --warning-muted: oklch(0.965 0.035 76);
-  --info: oklch(0.49 0.125 245);
-  --info-muted: oklch(0.958 0.025 245);
-  --border: oklch(0.905 0.008 68);
-  --input: oklch(0.88 0.01 68);
-  --ring: oklch(0.56 0.14 42);
-  --chart-1: oklch(0.56 0.15 44);
-  --chart-2: oklch(0.49 0.125 245);
-  --chart-3: oklch(0.47 0.14 155);
-  --chart-4: oklch(0.66 0.15 72);
-  --chart-5: oklch(0.44 0.025 55);
-  --sidebar: oklch(0.976 0.006 70);
-  --sidebar-foreground: oklch(0.24 0.014 48);
-  --sidebar-primary: oklch(0.5 0.145 40);
-  --sidebar-primary-foreground: oklch(0.99 0.004 75);
-  --sidebar-accent: oklch(0.938 0.014 62);
-  --sidebar-accent-foreground: oklch(0.2 0.014 48);
-  --sidebar-border: oklch(0.905 0.008 68);
-  --sidebar-ring: oklch(0.56 0.14 42);
+  --secondary: #efeee9;
+  --secondary-foreground: #232320;
+  --muted: #f0efea;
+  --muted-foreground: #6b6b64;
+  --accent: #f1eee8;
+  --accent-foreground: #232320;
+  --destructive: #b42318;
+  --destructive-muted: #fbeae8;
+  --success: #187354;
+  --success-muted: #e8f1ec;
+  --warning: #8a5a00;
+  --warning-muted: #f8efdc;
+  --info: #2f5f8a;
+  --info-muted: #e7eef5;
+  --border: #e5e4de;
+  --input: #d9d8d1;
+  --ring: #c74314;
+  --chart-1: #c74314;
+  --chart-2: #187354;
+  --chart-3: #2f5f8a;
+  --chart-4: #b7862b;
+  --chart-5: #8a8980;
+  /* Light sidebar tokens stay for the public pages; the dashboard rail uses .ink-rail below. */
+  --sidebar: #f0efea;
+  --sidebar-foreground: #232320;
+  --sidebar-primary: #c74314;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e8e7e1;
+  --sidebar-accent-foreground: #232320;
+  --sidebar-border: #e5e4de;
+  --sidebar-ring: #c74314;
+  /* Customer pages: fallback only, each restaurant's colour is injected at runtime. */
   --brand: oklch(0.5 0.145 40);
   --brand-foreground: oklch(0.99 0.004 75);
   --ivory: oklch(0.982 0.012 82);
-  --shadow-1: 0 1px 2px oklch(0.25 0.03 50 / 0.05), 0 1px 3px oklch(0.25 0.03 50 / 0.04);
-  --shadow-2: 0 8px 24px -6px oklch(0.25 0.03 50 / 0.1), 0 2px 6px oklch(0.25 0.03 50 / 0.05);
-  --shadow-3: 0 20px 44px -12px oklch(0.22 0.04 45 / 0.16), 0 4px 12px oklch(0.25 0.03 50 / 0.07);
-  --inner-highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --shadow-1: 0 1px 2px rgb(35 35 32 / 0.05);
+  --shadow-2: 0 6px 20px -8px rgb(35 35 32 / 0.12), 0 1px 3px rgb(35 35 32 / 0.05);
+  --shadow-3: 0 18px 40px -16px rgb(35 35 32 / 0.18), 0 2px 6px rgb(35 35 32 / 0.06);
+  --inner-highlight: inset 0 0 0 0 transparent;
 }
 
 .dark {
-  --background: oklch(0.16 0.01 50);
-  --foreground: oklch(0.958 0.006 75);
-  --card: oklch(0.205 0.011 50);
-  --card-foreground: oklch(0.958 0.006 75);
-  --popover: oklch(0.22 0.012 50);
-  --popover-foreground: oklch(0.958 0.006 75);
-  --primary: oklch(0.73 0.14 55);
-  --primary-foreground: oklch(0.16 0.012 45);
-  --accent-start: oklch(0.78 0.14 70);
-  --accent-end: oklch(0.62 0.16 40);
-  --accent-gradient: linear-gradient(135deg, var(--accent-start), var(--accent-end));
-  --secondary: oklch(0.255 0.012 50);
-  --secondary-foreground: oklch(0.958 0.006 75);
-  --muted: oklch(0.245 0.01 50);
-  --muted-foreground: oklch(0.74 0.012 62);
-  --accent: oklch(0.27 0.016 50);
-  --accent-foreground: oklch(0.958 0.006 75);
-  --destructive: oklch(0.7 0.185 24);
-  --destructive-muted: oklch(0.26 0.055 24);
-  --success: oklch(0.72 0.14 155);
-  --success-muted: oklch(0.24 0.045 155);
-  --warning: oklch(0.79 0.14 72);
-  --warning-muted: oklch(0.26 0.045 72);
-  --info: oklch(0.72 0.12 245);
-  --info-muted: oklch(0.25 0.04 245);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.73 0.14 55);
-  --chart-1: oklch(0.76 0.14 62);
-  --chart-2: oklch(0.72 0.12 245);
-  --chart-3: oklch(0.72 0.14 155);
-  --chart-4: oklch(0.8 0.14 74);
-  --chart-5: oklch(0.74 0.012 62);
-  --sidebar: oklch(0.145 0.01 48);
-  --sidebar-foreground: oklch(0.92 0.006 75);
-  --sidebar-primary: oklch(0.73 0.14 55);
-  --sidebar-primary-foreground: oklch(0.16 0.012 45);
-  --sidebar-accent: oklch(0.25 0.014 50);
-  --sidebar-accent-foreground: oklch(0.958 0.006 75);
-  --sidebar-border: oklch(1 0 0 / 9%);
-  --sidebar-ring: oklch(0.73 0.14 55);
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.25), 0 1px 4px rgb(0 0 0 / 0.18);
-  --shadow-2: 0 10px 28px -6px rgb(0 0 0 / 0.42), 0 3px 8px rgb(0 0 0 / 0.24);
-  --shadow-3: 0 22px 48px -12px rgb(0 0 0 / 0.56), 0 6px 16px rgb(0 0 0 / 0.32);
-  --inner-highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --background: #161614;
+  --foreground: #ecebe5;
+  --card: #1e1e1b;
+  --card-foreground: #ecebe5;
+  --popover: #232320;
+  --popover-foreground: #ecebe5;
+  /* Terracotta lifted for dark surfaces: 6.5:1 on cards, dark text on it 6.8:1. */
+  --primary: #e58a62;
+  --primary-foreground: #1a1a18;
+  --primary-strong: #f0a582;
+  /* Fills that carry white text stay on the brand terracotta (4.95:1); buttons use --primary with dark text. */
+  --accent-start: #c74314;
+  --accent-end: #c74314;
+  --accent-gradient: linear-gradient(var(--primary), var(--primary));
+  --secondary: #262622;
+  --secondary-foreground: #ecebe5;
+  --muted: #262622;
+  --muted-foreground: #a3a29a;
+  --accent: #2b2b27;
+  --accent-foreground: #ecebe5;
+  --destructive: #f08070;
+  --destructive-muted: #3a1f1b;
+  --success: #4cc79a;
+  --success-muted: #17291f;
+  --warning: #e0b25a;
+  --warning-muted: #2e2616;
+  --info: #8ab4dc;
+  --info-muted: #1b2733;
+  --border: rgb(255 255 255 / 0.09);
+  --input: rgb(255 255 255 / 0.14);
+  --ring: #e58a62;
+  --chart-1: #e58a62;
+  --chart-2: #4cc79a;
+  --chart-3: #8ab4dc;
+  --chart-4: #e0b25a;
+  --chart-5: #a3a29a;
+  --sidebar: #121211;
+  --sidebar-foreground: #ecebe5;
+  --sidebar-primary: #e58a62;
+  --sidebar-primary-foreground: #1a1a18;
+  --sidebar-accent: #262622;
+  --sidebar-accent-foreground: #ecebe5;
+  --sidebar-border: rgb(255 255 255 / 0.08);
+  --sidebar-ring: #e58a62;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 8px 24px -8px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.25);
+  --shadow-3: 0 20px 44px -14px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.3);
+  --inner-highlight: inset 0 0 0 0 transparent;
+}
+
+/*
+ * Dashboard rail: ink (#222320) in both themes, a touch deeper in dark mode.
+ * Text #ECEBE5 13.2:1, group labels #9A9990 5.5:1, active marker #E8774A 6.5:1
+ * (brand #C74314 is only 3.2:1 on ink, so the rail uses a lifted terracotta).
+ */
+.ink-rail {
+  --sidebar: #222320;
+  --sidebar-foreground: #ecebe5;
+  --sidebar-muted: #9a9990;
+  --sidebar-primary: #e8774a;
+  --sidebar-primary-foreground: #1a1a18;
+  --sidebar-accent: rgb(255 255 255 / 0.06);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.08);
+  --sidebar-ring: #e8774a;
+  --ring: #e8774a;
+  background-color: var(--sidebar);
+  color: var(--sidebar-foreground);
+}
+.dark .ink-rail {
+  --sidebar: #121211;
 }
 
 /* Warm Luxe Glass surfaces */
+/* Surfaces: near-solid paper with a hairline, no frosted blobs. */
 @utility glass {
-  background: color-mix(in oklch, var(--card) 70%, transparent);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  border: 1px solid color-mix(in oklch, var(--foreground) 8%, transparent);
-  box-shadow: var(--shadow-1), var(--inner-highlight);
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-1);
 }
 
 @utility glass-strong {
-  background: color-mix(in oklch, var(--card) 85%, transparent);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
-  box-shadow: var(--shadow-2), var(--inner-highlight);
+  background: color-mix(in oklch, var(--card) 94%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-1);
 }
 
 @supports not (backdrop-filter: blur(1px)) {
@@ -195,9 +232,8 @@
     border-color 200ms ease-out;
   &:hover,
   &:focus-visible {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-2), var(--inner-highlight);
-    border-color: color-mix(in oklch, var(--primary) 28%, var(--border));
+    box-shadow: var(--shadow-2);
+    border-color: color-mix(in oklch, var(--foreground) 18%, var(--border));
   }
 }
 
@@ -292,6 +328,54 @@
   animation: plan-bob 2.2s ease-in-out infinite;
 }
 
+/* Chef's hand loader (components/loader). */
+.chef-finger {
+  transition: transform 180ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+.chef-thumb {
+  transform-origin: 100px 200px;
+  transition: transform 180ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+.chef-hand[data-fist="true"] .chef-finger {
+  transform: translateY(-6px) scaleY(0.5);
+}
+.chef-hand[data-fist="true"] .chef-thumb {
+  transform: rotate(42deg) scale(0.86);
+}
+.cloth-shade {
+  fill: #232320;
+  fill-opacity: 0.2;
+}
+.cloth-light {
+  fill: #fff;
+  fill-opacity: 0.85;
+}
+.dark .cloth-shade {
+  fill: #000;
+  fill-opacity: 0.6;
+}
+.dark .cloth-light {
+  fill-opacity: 0.09;
+}
+@keyframes chef-swing {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(14deg);
+  }
+}
+.chef-swing {
+  transform-origin: 50% 0;
+  animation: chef-swing 0.95s ease-in-out infinite alternate;
+}
+/* The dashboard has its own pull-to-refresh, so the browser's is off there. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-dash-shell]) {
+    overscroll-behavior-y: contain;
+  }
+}
+
 @keyframes pulse-dot {
   0%,
   100% {
@@ -319,31 +403,9 @@
   animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* Primary button sheen sweep */
+/* Primary button fill. Layout stays with the utilities, so a button can be position: fixed. */
 .btn-accent-gradient {
   background-image: var(--accent-gradient);
-  position: relative;
-  overflow: hidden;
-}
-
-.btn-accent-gradient::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    110deg,
-    transparent 25%,
-    rgb(255 255 255 / 0.22) 50%,
-    transparent 75%
-  );
-  transform: translateX(-120%);
-  transition: transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-
-.btn-accent-gradient:hover::after,
-.btn-accent-gradient:focus-visible::after {
-  transform: translateX(120%);
 }
 
 /* Subtle static aurora noise overlay */
@@ -374,6 +436,18 @@
   }
 }
 
+/*
+ * Unlayered on purpose, so it wins over the font-display utility.
+ * Owner dashboard type: Fraunces (editorial serif) for headings and display
+ * figures, Inter for everything else. Scoped through :has() so dialogs and
+ * menus portalled out of the shell get it too; public pages keep Poppins.
+ */
+body:has([data-dash-shell]) :is(h1, h2, h3, .font-display, .font-heading):not(.font-sans) {
+  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.012em;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -382,7 +456,43 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .btn-accent-gradient::after {
-    display: none;
+}
+
+/*
+ * Phones: every control is at least 44px tall (WCAG / Apple HIG tap size).
+ * Desktop and tablet keep the compact sizes. Unlayered, so it wins over the
+ * component utilities without touching each call site.
+ */
+@media (max-width: 767.98px) {
+  [data-slot="button"],
+  [data-slot="select-trigger"],
+  [data-slot="input"],
+  [data-slot="dropdown-menu-item"],
+  [data-slot="select-item"],
+  [data-slot="tabs-trigger"] {
+    min-height: 2.75rem;
+  }
+  [data-slot="button"][data-size^="icon"] {
+    min-width: 2.75rem;
+  }
+  [data-slot="tabs-list"] {
+    height: auto;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  [data-slot="tabs-trigger"] {
+    padding-inline: 0.75rem;
+  }
+  /* Checkboxes and switches stay small but take taps from a 44px area. */
+  [data-slot="checkbox"]::after,
+  [data-slot="switch"]::after {
+    inset: -0.875rem;
+  }
+  /* 16px text stops iOS from zooming into fields on focus. */
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="select-trigger"] {
+    font-size: 1rem;
   }
 }

@@ -88,13 +88,13 @@ export function ColumnChart({
                   )}
                   <motion.div
                     className={cn(
-                      "w-full max-w-7 rounded-t-[4px] transition-opacity duration-150",
+                      "w-full max-w-6 rounded-t-[3px] transition-opacity duration-150",
                       hovered !== null && !active && "opacity-45",
                       "group-focus-visible:ring-ring/60 group-focus-visible:ring-2",
                     )}
                     style={{
                       height: `${d.value > 0 ? Math.max(pct, 1.5) : 0}%`,
-                      backgroundImage: "linear-gradient(to top, var(--accent-end), var(--accent-start))",
+                      backgroundColor: "var(--chart-1)",
                       transformOrigin: "bottom",
                     }}
                     initial={reduce ? false : { scaleY: 0 }}
@@ -132,7 +132,7 @@ export function ColumnChart({
   );
 }
 
-/** White running-total line for the revenue hero card. */
+/** Running-total line for the revenue hero card, drawn in the primary colour on a light card. */
 export function HeroSparkline({ values, ariaLabel }: { values: number[]; ariaLabel: string }) {
   const reduce = useReducedMotion();
   if (values.length < 2) return null;
@@ -150,23 +150,24 @@ export function HeroSparkline({ values, ariaLabel }: { values: number[]; ariaLab
     <svg viewBox={`0 0 ${w} ${h}`} className="h-auto w-full overflow-visible" role="img" aria-label={ariaLabel}>
       <defs>
         <linearGradient id="hero-spark-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="white" stopOpacity="0.25" />
-          <stop offset="100%" stopColor="white" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={`${line} L ${last.x} ${h} L ${pts[0].x} ${h} Z`} fill="url(#hero-spark-fill)" />
+      <line x1={pad} x2={w - pad} y1={h - pad} y2={h - pad} stroke="var(--border)" strokeWidth="1" />
       <motion.path
         d={line}
         fill="none"
-        stroke="white"
-        strokeWidth="2.5"
+        stroke="var(--primary)"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
         initial={reduce ? false : { pathLength: 0 }}
         animate={{ pathLength: 1 }}
         transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
       />
-      <circle cx={last.x} cy={last.y} r="4.5" fill="white" stroke="var(--accent-end)" strokeWidth="2" />
+      <circle cx={last.x} cy={last.y} r="4" fill="var(--card)" stroke="var(--primary)" strokeWidth="2" />
     </svg>
   );
 }
