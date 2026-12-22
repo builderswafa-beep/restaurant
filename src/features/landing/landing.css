@@ -54,7 +54,7 @@
   content: "";
   position: absolute;
   /* Stops above the buttons, which wrap to two rows on small phones. */
-  inset: -2rem -3rem 8rem;
+  inset: -2rem -1.25rem 8rem;
   z-index: -1;
   background: #fff;
   filter: blur(1.25rem);

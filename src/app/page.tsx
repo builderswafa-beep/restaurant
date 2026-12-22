@@ -15,10 +15,10 @@ export default function HomePage() {
         <div className="mx-auto flex w-full max-w-[120rem] items-center justify-between px-5 py-4 sm:px-10 sm:py-6">
           <Logo />
           <nav className="flex items-center gap-1 sm:gap-2">
-            <Button asChild variant="ghost" size="sm">
+            <Button asChild variant="ghost" size="sm" className="max-[359px]:px-1">
               <Link href="/me">Customer login</Link>
             </Button>
-            <Button asChild variant="ghost" size="sm">
+            <Button asChild variant="ghost" size="sm" className="max-[359px]:px-1">
               <Link href="/login">Staff sign in</Link>
             </Button>
             {/* On phones the "Set up your restaurant" button just below goes to the same page. */}
