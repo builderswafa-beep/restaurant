@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { GrabStage, PageReadySignal } from "@/components/loader/grab-stage";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CustomerHome, CustomerHomeSignIn, type HomeMembership } from "@/features/customer-account/components/customer-home";
 import { signedInContact } from "@/features/customer-account/contact";
@@ -33,7 +34,7 @@ async function Home() {
 
 export default function MePage() {
   return (
-    <div className="bg-ivory/60 dark:bg-background min-h-dvh">
+    <GrabStage openAtStart className="bg-ivory/60 dark:bg-background">
       <Suspense
         fallback={
           <main className="mx-auto grid max-w-xl gap-4 p-4 pt-6" aria-busy="true" aria-label="Loading your account">
@@ -44,7 +45,8 @@ export default function MePage() {
         }
       >
         <Home />
+        <PageReadySignal />
       </Suspense>
-    </div>
+    </GrabStage>
   );
 }

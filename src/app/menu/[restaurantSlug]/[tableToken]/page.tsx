@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { GrabStage, PageReadySignal } from "@/components/loader/grab-stage";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GuestOrdering } from "@/features/guest/components/guest-ordering";
 import {
@@ -80,7 +81,7 @@ async function GuestMenu({
 
   return (
     <div
-      className="bg-ivory/60 dark:bg-background min-h-dvh"
+      className="min-h-dvh"
       style={{ ["--brand" as string]: table.restaurant.brandPrimary }}
     >
       <main className="mx-auto min-h-dvh max-w-2xl">
@@ -127,8 +128,11 @@ export default function GuestMenuPage({
   params,
 }: PageProps<"/menu/[restaurantSlug]/[tableToken]">) {
   return (
-    <Suspense fallback={<MenuSkeleton />}>
-      <GuestMenu params={params} />
-    </Suspense>
+    <GrabStage openAtStart className="bg-ivory/60 dark:bg-background">
+      <Suspense fallback={<MenuSkeleton />}>
+        <GuestMenu params={params} />
+        <PageReadySignal />
+      </Suspense>
+    </GrabStage>
   );
 }

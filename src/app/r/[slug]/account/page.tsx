@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { GrabStage, PageReadySignal } from "@/components/loader/grab-stage";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CustomerAccountView } from "@/features/customer-account/components/customer-account-view";
 import { SeasonSnowfall } from "@/features/customer-account/components/season-snowfall";
@@ -40,7 +41,7 @@ async function Account({ params }: { params: PageProps<"/r/[slug]/account">["par
   }
   const r = data.restaurant;
   return (
-    <div className="bg-ivory/60 dark:bg-background min-h-dvh" style={{ ["--brand" as string]: r.brand_primary }}>
+    <div className="min-h-dvh" style={{ ["--brand" as string]: r.brand_primary }}>
       {/* Home-screen app: React places these in <head>. */}
       <link rel="manifest" href={`/r/${r.slug}/manifest.webmanifest`} />
       <link rel="apple-touch-icon" href={`/r/${r.slug}/app-icon?size=180`} />
@@ -62,16 +63,19 @@ async function Account({ params }: { params: PageProps<"/r/[slug]/account">["par
 
 export default function AccountPage({ params }: PageProps<"/r/[slug]/account">) {
   return (
-    <Suspense
-      fallback={
-        <main className="mx-auto grid max-w-xl gap-4 p-4" aria-busy="true" aria-label="Loading your account">
-          <Skeleton className="h-24 w-full rounded-2xl" />
-          <Skeleton className="h-40 w-full rounded-2xl" />
-          <Skeleton className="h-40 w-full rounded-2xl" />
-        </main>
-      }
-    >
-      <Account params={params} />
-    </Suspense>
+    <GrabStage openAtStart className="bg-ivory/60 dark:bg-background">
+      <Suspense
+        fallback={
+          <main className="mx-auto grid max-w-xl gap-4 p-4" aria-busy="true" aria-label="Loading your account">
+            <Skeleton className="h-24 w-full rounded-2xl" />
+            <Skeleton className="h-40 w-full rounded-2xl" />
+            <Skeleton className="h-40 w-full rounded-2xl" />
+          </main>
+        }
+      >
+        <Account params={params} />
+        <PageReadySignal />
+      </Suspense>
+    </GrabStage>
   );
 }

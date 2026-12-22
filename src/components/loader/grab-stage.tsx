@@ -5,6 +5,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type AnimationPlaybackControls } from "motion/react";
+import { cn } from "@/lib/utils";
 import { ChefHand } from "./chef-hand";
 import { ClothFolds } from "./cloth-folds";
 
@@ -13,8 +14,10 @@ const GAP = 148;
 /** Quick loads never show the hand. */
 const SHOW_AFTER_MS = 220;
 const PULL_TRIGGER = 84;
+/** Guests on one Wi-Fi share the menu rate limit, so repeated pulls only replay the animation. */
+const REFRESH_EVERY_MS = 10_000;
 
-type Signal = { begin: () => void; end: () => void };
+type Signal = { begin: () => void; end: () => void; ready: () => void };
 const StageContext = createContext<Signal | null>(null);
 
 /** Put inside a loading fallback: the hand waits while it is mounted, then pulls the page up. */
@@ -29,21 +32,59 @@ export function PageLoadSignal() {
 }
 
 /**
- * Loader for the dashboard: the page drops, a chef's hand swings in the gap
+ * For an `openAtStart` stage: put next to the loaded content, inside the same
+ * Suspense boundary. It mounts when the content is revealed and starts the pull.
+ */
+export function PageReadySignal() {
+  const stage = useContext(StageContext);
+  useEffect(() => stage?.ready(), [stage]);
+  return null;
+}
+
+/** The sections of the page: the first level with more than two visible blocks. */
+function sectionsOf(content: HTMLElement | null) {
+  let node: Element | null = content;
+  for (let depth = 0; node && depth < 7; depth++) {
+    const blocks: HTMLElement[] = [...node.children].filter(
+      (c): c is HTMLElement => c instanceof HTMLElement && c.offsetHeight > 0 && getComputedStyle(c).position !== "fixed",
+    );
+    if (blocks.length > 2 || blocks.length === 0) return blocks;
+    node = blocks.reduce((a, b) => (b.offsetHeight > a.offsetHeight ? b : a));
+  }
+  return [];
+}
+
+/**
+ * Loader for the dashboard and the customer pages: the page drops, a chef's hand swings in the gap
  * while data loads, then grips the page like cloth and yanks it back up.
  * Content is never hidden or blocked: it is usable as soon as it arrives.
  * On phones, pulling down from the top refreshes the page the same way.
  */
-export function GrabStage({ children }: { children: ReactNode }) {
+export function GrabStage({
+  children,
+  openAtStart = false,
+  className,
+}: {
+  children: ReactNode;
+  /**
+   * Customer pages: the hand is already swinging in the server HTML (CSS only)
+   * and pulls once <PageReadySignal> mounts. The stage then fills the screen.
+   */
+  openAtStart?: boolean;
+  className?: string;
+}) {
   const router = useRouter();
   const reduce = useReducedMotion();
-  const [phase, setPhase] = useState<"idle" | "wait" | "grab">("idle");
+  const [phase, setPhase] = useState<"idle" | "wait" | "grab">(openAtStart ? "wait" : "idle");
   const [refreshing, startRefresh] = useTransition();
   const content = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const cssHand = useRef<HTMLDivElement>(null);
+  /** True until the first pull: the hand is moved by CSS, not by motion values. */
+  const [cssSwing, setCssSwing] = useState(openAtStart);
 
-  const gap = useMotionValue(0);
-  const handY = useMotionValue(-300);
+  const gap = useMotionValue(openAtStart ? GAP : 0);
+  const handY = useMotionValue(openAtStart ? 0 : -300);
   const swing = useMotionValue(0);
   const folds = useMotionValue(0);
   const foldScale = useTransform(folds, [0, 1], [0.55, 1]);
@@ -51,7 +92,7 @@ export function GrabStage({ children }: { children: ReactNode }) {
   const running = useRef<AnimationPlaybackControls[]>([]);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const loads = useRef(0);
-  const shown = useRef(false);
+  const shown = useRef(openAtStart);
 
   const halt = useCallback(() => {
     running.current.forEach((a) => a.stop());
@@ -79,10 +120,9 @@ export function GrabStage({ children }: { children: ReactNode }) {
 
   /** Sections trail behind the pull one after another, like cloth going taut. */
   const settle = useCallback(() => {
-    const page = content.current?.firstElementChild;
-    const parts = page && page.children.length > 2 ? page.children : content.current?.children;
-    [...(parts ?? [])].slice(0, 8).forEach((el, i) => {
-      if (getComputedStyle(el).position === "fixed") return;
+    sectionsOf(content.current).slice(0, 8).forEach((el, i) => {
+      // Moving a parent would drag its fixed bars along.
+      if (el.querySelector(".fixed")) return;
       const lag = 16 + i * 13;
       el.animate(
         [
@@ -101,6 +141,20 @@ export function GrabStage({ children }: { children: ReactNode }) {
     if (!shown.current) return;
     shown.current = false;
     halt();
+    const hand = cssHand.current;
+    if (hand && getComputedStyle(hand).animationName !== "none") {
+      // Take over from the CSS swing at its current angle.
+      const m = new DOMMatrix(getComputedStyle(hand).transform);
+      swing.set((Math.atan2(m.b, m.a) * 180) / Math.PI);
+      hand.style.animation = "none";
+    }
+    setCssSwing(false);
+    if (reduce) {
+      gap.set(0);
+      handY.set(-300);
+      setPhase("idle");
+      return;
+    }
     setPhase("grab");
     running.current = [
       animate(swing, 0, { duration: 0.16, ease: "easeOut" }),
@@ -116,10 +170,11 @@ export function GrabStage({ children }: { children: ReactNode }) {
       ];
     }, 360);
     later(() => setPhase("idle"), 1250);
-  }, [folds, gap, halt, handY, later, settle, swing]);
+  }, [folds, gap, halt, handY, later, reduce, settle, swing]);
 
   const signal = useMemo<Signal>(
     () => ({
+      ready: yank,
       begin: () => {
         loads.current += 1;
         if (reduce || shown.current || loads.current > 1) return;
@@ -146,6 +201,16 @@ export function GrabStage({ children }: { children: ReactNode }) {
     }
     wasRefreshing.current = refreshing;
   }, [refreshing, yank]);
+
+  const lastRefresh = useRef(0);
+  const refresh = useCallback(() => {
+    if (openAtStart && Date.now() - lastRefresh.current < REFRESH_EVERY_MS) {
+      later(yank, 900);
+      return;
+    }
+    lastRefresh.current = Date.now();
+    startRefresh(() => router.refresh());
+  }, [later, openAtStart, router, yank]);
 
   // Pull to refresh (touch only, from the very top of the page).
   useEffect(() => {
@@ -190,7 +255,7 @@ export function GrabStage({ children }: { children: ReactNode }) {
       startY = null;
       if (gap.get() >= PULL_TRIGGER) {
         drop();
-        startRefresh(() => router.refresh());
+        refresh();
         return;
       }
       running.current = [
@@ -209,26 +274,36 @@ export function GrabStage({ children }: { children: ReactNode }) {
       el.removeEventListener("touchend", up);
       el.removeEventListener("touchcancel", up);
     };
-  }, [drop, folds, gap, halt, handY, later, reduce, router, swing]);
+  }, [drop, folds, gap, halt, handY, later, reduce, refresh, swing]);
 
   return (
     <StageContext.Provider value={signal}>
-      <div ref={root} className="relative flow-root">
+      <div ref={root} data-grab-stage className={cn("relative flow-root", openAtStart && "min-h-dvh overflow-x-clip", className)}>
         {phase !== "idle" && (
-          // Starts at the header's lower edge (cancels the page's top padding) and clips the hand there.
-          <div aria-hidden="true" className="pointer-events-none absolute -inset-x-4 -top-8 bottom-0 z-20 sm:-inset-x-6 lg:-inset-x-10 lg:-top-10 overflow-hidden print:hidden">
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute z-20 overflow-hidden print:hidden",
+              // Dashboard: start at the header's lower edge (cancels the page's top padding).
+              openAtStart ? "inset-0 motion-reduce:hidden" : "-inset-x-4 -top-8 bottom-0 sm:-inset-x-6 lg:-inset-x-10 lg:-top-10",
+            )}
+          >
             <motion.div style={{ y: gap }} className="absolute top-0 left-1/2 -ml-[30rem] w-[60rem]">
               <motion.div style={{ opacity: folds, scale: foldScale }} className="origin-top">
                 <ClothFolds className="w-full" />
               </motion.div>
             </motion.div>
             <motion.div style={{ y: handY, rotate: swing }} className="absolute -top-28 left-1/2 -ml-[66px] w-[132px] origin-[50%_0%]">
-              <ChefHand fist={phase === "grab"} className="w-full drop-shadow-[0_14px_10px_rgb(35_35_32/0.22)]" />
+              <div className={cssSwing ? "chef-drop" : undefined}>
+                <div ref={cssHand} className={cssSwing ? "chef-swing" : undefined}>
+                  <ChefHand fist={phase === "grab"} className="w-full drop-shadow-[0_14px_10px_rgb(35_35_32/0.22)]" />
+                </div>
+              </div>
             </motion.div>
           </div>
         )}
         {/* Margin, not transform: a transform would break fixed-position children. */}
-        <motion.div ref={content} style={{ marginTop: gap }}>
+        <motion.div ref={content} style={{ marginTop: gap }} className={cssSwing ? "motion-reduce:mt-0!" : undefined}>
           {children}
         </motion.div>
         {refreshing && <span role="status" className="sr-only">Refreshing</span>}
