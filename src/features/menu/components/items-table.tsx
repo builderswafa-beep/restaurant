@@ -65,21 +65,21 @@ export function ItemsTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-14" />
+            <TableHead className="w-14 max-xl:pr-0" />
             <TableHead>Item</TableHead>
-            <TableHead className="hidden md:table-cell">Category</TableHead>
-            <TableHead className="text-right">Price</TableHead>
-            <TableHead>Status</TableHead>
+            <TableHead className="hidden xl:table-cell">Category</TableHead>
+            <TableHead className="hidden text-right xl:table-cell">Price</TableHead>
+            <TableHead className="hidden xl:table-cell">Status</TableHead>
             {canManage && <TableHead className="text-center">On sale</TableHead>}
             {canBranchAvailability && branchId && (
-              <TableHead className="hidden text-center lg:table-cell">In {branchName}</TableHead>
+              <TableHead className="hidden text-center xl:table-cell">In {branchName}</TableHead>
             )}
           </TableRow>
         </TableHeader>
         <TableBody>
           {items.map((item) => (
             <TableRow key={item.id}>
-              <TableCell>
+              <TableCell className="max-xl:pr-0 max-xl:align-top">
                 <div className="bg-muted relative size-10 overflow-hidden rounded-md">
                   {item.imageUrl ? (
                     <Image
@@ -95,20 +95,37 @@ export function ItemsTable({
                   )}
                 </div>
               </TableCell>
-              <TableCell>
+              <TableCell className="min-w-44 whitespace-normal">
                 <Link href={`/dashboard/${slug}/menu/${item.id}`} className="inline-flex items-center gap-2 font-medium underline-offset-4 hover:underline">
                   <DietMark diet={item.dietType} />
                   {item.name}
                 </Link>
                 {item.hasPendingChanges && (
-                  <Badge variant="outline" className="border-warning text-warning ml-2">
+                  <Badge variant="outline" className="border-warning text-warning ml-2 max-xl:mt-1 max-xl:ml-0">
                     Changes pending
                   </Badge>
                 )}
+                {/* Below laptop width: the hidden columns move under the name. */}
+                <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 xl:hidden">
+                  <span className="tabular text-foreground">{item.price}</span>
+                  <span className="text-xs">{item.categoryName}</span>
+                  {item.status !== "published" && <Badge variant="outline">{STATUS_BADGE[item.status].label}</Badge>}
+                </div>
+                {canBranchAvailability && branchId && (
+                  <label className="text-muted-foreground mt-2 flex w-fit items-center gap-2 text-xs xl:hidden">
+                    <Switch
+                      checked={item.branchAvailable}
+                      disabled={pending || item.status === "archived"}
+                      aria-label={`${item.name} available in ${branchName}`}
+                      onCheckedChange={(v) => run(() => setBranchAvailabilityAction(slug, branchId, item.id, v))}
+                    />
+                    In {branchName}
+                  </label>
+                )}
               </TableCell>
-              <TableCell className="text-muted-foreground hidden md:table-cell">{item.categoryName}</TableCell>
-              <TableCell className="tabular text-right">{item.price}</TableCell>
-              <TableCell>
+              <TableCell className="text-muted-foreground hidden xl:table-cell">{item.categoryName}</TableCell>
+              <TableCell className="tabular hidden text-right xl:table-cell">{item.price}</TableCell>
+              <TableCell className="hidden xl:table-cell">
                 <Badge variant={STATUS_BADGE[item.status].variant}>{STATUS_BADGE[item.status].label}</Badge>
               </TableCell>
               {canManage && (
@@ -122,7 +139,7 @@ export function ItemsTable({
                 </TableCell>
               )}
               {canBranchAvailability && branchId && (
-                <TableCell className="hidden text-center lg:table-cell">
+                <TableCell className="hidden text-center xl:table-cell">
                   <Switch
                     checked={item.branchAvailable}
                     disabled={pending || item.status === "archived"}

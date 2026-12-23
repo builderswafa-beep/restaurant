@@ -119,14 +119,14 @@ export default async function MenuPage({ params, searchParams }: PageProps<"/das
       ) : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <nav aria-label="Filter by status" className="flex flex-wrap gap-1">
+            <nav aria-label="Filter by status" className="flex gap-1 max-sm:-mx-4 max-sm:w-screen max-sm:overflow-x-auto max-sm:px-4 max-sm:[scrollbar-width:none] sm:flex-wrap">
               {STATUSES.map((s) => (
                 <Link
                   key={s.value}
                   href={filterHref({ status: s.value })}
                   aria-current={status === s.value ? "page" : undefined}
                   className={cn(
-                    "rounded-full border px-3 py-1 text-xs",
+                    "shrink-0 rounded-full border px-3 py-1 text-xs max-sm:py-2.5",
                     status === s.value ? "bg-foreground text-background border-foreground" : "hover:bg-muted",
                   )}
                 >
@@ -134,10 +134,10 @@ export default async function MenuPage({ params, searchParams }: PageProps<"/das
                 </Link>
               ))}
             </nav>
-            <form action={base} className="ml-auto flex gap-2">
+            <form action={base} className="ml-auto flex gap-2 max-sm:order-first max-sm:w-full">
               <input type="hidden" name="status" value={status === "active" ? "" : status} disabled={status === "active"} />
               {category && <input type="hidden" name="category" value={category} />}
-              <Input name="q" defaultValue={q} placeholder="Search items" aria-label="Search items" className="h-8 w-48" />
+              <Input name="q" defaultValue={q} placeholder="Search items" aria-label="Search items" className="h-8 w-48 max-sm:h-11 max-sm:w-full" />
             </form>
           </div>
           {category && (

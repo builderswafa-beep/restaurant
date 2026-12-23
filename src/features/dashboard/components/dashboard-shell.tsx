@@ -55,12 +55,15 @@ function NavLinks({
   slug,
   nav,
   collapsed,
+  tiles = false,
   layoutIdPrefix = "nav-pill",
   onNavigate,
 }: {
   slug: string;
   nav: NavItem[];
   collapsed: boolean;
+  /** Phone menu: two columns of tiles, so every section fits with little or no scrolling. */
+  tiles?: boolean;
   layoutIdPrefix?: string;
   onNavigate?: () => void;
 }) {
@@ -70,9 +73,9 @@ function NavLinks({
   return (
     <nav aria-label="Main" className="grid gap-5">
       {groups.map((group) => (
-        <div key={group} className="grid gap-0.5">
+        <div key={group} className={cn("grid gap-0.5", tiles && "max-sm:grid-cols-2 max-sm:gap-1.5")}>
           {!collapsed && (
-            <p className="px-2.5 pb-1.5 text-xs font-medium tracking-wider text-(color:--sidebar-muted) uppercase">
+            <p className={cn("px-2.5 pb-1.5 text-xs font-medium tracking-wider text-(color:--sidebar-muted) uppercase", tiles && "max-sm:col-span-full max-sm:px-0.5 max-sm:pb-0")}>
               {group}
             </p>
           )}
@@ -94,6 +97,7 @@ function NavLinks({
                       ? "text-sidebar-accent-foreground font-medium"
                       : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:bg-sidebar-accent focus-visible:text-sidebar-foreground",
                     collapsed && "justify-center px-0",
+                    tiles && "max-sm:h-auto max-sm:min-h-11 max-sm:gap-2.5 max-sm:bg-white/4 max-sm:py-2",
                   )}
                 >
                   {active && (
@@ -108,7 +112,7 @@ function NavLinks({
                     strokeWidth={1.75}
                     className={cn("relative z-10 size-4 shrink-0", active && "text-sidebar-primary")}
                   />
-                  {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
+                  {!collapsed && <span className={cn("relative z-10 truncate", tiles && "max-sm:leading-tight max-sm:whitespace-normal")}>{item.label}</span>}
                 </Link>
               );
               return collapsed ? (
@@ -237,18 +241,17 @@ export function DashboardShell(props: Props) {
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="ink-rail w-72 gap-0 border-0 p-0 [&>button]:text-sidebar-foreground/70">
+        <SheetContent side="left" className="ink-rail gap-0 border-0 p-0 data-[side=left]:w-full data-[side=left]:sm:w-80 [&>button]:size-11 [&>button]:text-sidebar-foreground/70 [&>button]:top-2.5">
           <SheetTitle className="border-sidebar-border text-sidebar-foreground flex h-16 shrink-0 items-center border-b px-4">
             <Logo />
           </SheetTitle>
-          {branches.length > 0 && (
-            <div className="border-sidebar-border shrink-0 border-b px-3 py-3 sm:hidden">
-              <p className="pb-1.5 text-xs font-medium tracking-wider text-(color:--sidebar-muted) uppercase">Branch</p>
-              {branchSelect("text-sidebar-foreground w-full border-white/12 bg-white/5 dark:bg-white/5")}
-            </div>
-          )}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5">
-            <NavLinks slug={slug} nav={nav} collapsed={false} layoutIdPrefix="nav-pill-mobile" onNavigate={() => setMobileOpen(false)} />
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            {branches.length > 0 && (
+              <div className="mb-4 sm:hidden">
+                {branchSelect("text-sidebar-foreground w-full border-white/12 bg-white/5 dark:bg-white/5")}
+              </div>
+            )}
+            <NavLinks slug={slug} nav={nav} collapsed={false} tiles layoutIdPrefix="nav-pill-mobile" onNavigate={() => setMobileOpen(false)} />
           </div>
         </SheetContent>
       </Sheet>
