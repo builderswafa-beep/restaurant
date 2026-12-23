@@ -38,6 +38,8 @@ select id from auth.users where email = 'you@example.com';
 
 ## 3. Auth settings
 
+Platform admins must set up **two-step login** (Dashboard → Two-step login) before the platform console opens. It needs authenticator apps (TOTP) switched on under **Authentication → Multi-Factor**. Add a backup device: an admin who loses every device needs their factors deleted in the Supabase dashboard (**Authentication → Users**).
+
 In **Authentication → URL Configuration**:
 
 - Site URL: your production origin, e.g. `https://app.example.com`

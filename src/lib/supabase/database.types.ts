@@ -3902,6 +3902,7 @@ export type Database = {
         };
         Returns: string;
       };
+      needs_second_step: { Args: never; Returns: boolean }
       save_delivery_integration: {
         Args: {
           p_restaurant: string;

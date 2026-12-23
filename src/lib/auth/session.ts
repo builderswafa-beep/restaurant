@@ -3,24 +3,43 @@ import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { Tables } from "@/lib/supabase/database.types";
+import { twoStepPath } from "@/features/auth/two-step";
 import { hasPermission, type MembershipGrant, type Permission } from "./permissions";
 
-export type SessionUser = { id: string; email: string | null };
+export type SessionUser = {
+  id: string;
+  email: string | null;
+  /** Signed in with a code from an authenticator device, not only a password. */
+  secondStepDone: boolean;
+};
 
 /** Verified current user (JWT signature checked) or null. Deduplicated per request. */
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await getSupabaseServerClient();
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims?.sub) return null;
-  return { id: data.claims.sub, email: (data.claims.email as string | undefined) ?? null };
+  return { id: data.claims.sub, email: (data.claims.email as string | undefined) ?? null, secondStepDone: data.claims.aal === "aal2" };
+});
+
+/**
+ * The account has an authenticator device but this session only passed the password.
+ * This decides which screen to show; the database itself refuses such a session
+ * (app.second_step_ok), whichever screen it reaches.
+ */
+export const needsSecondStep = cache(async (): Promise<boolean> => {
+  const supabase = await getSupabaseServerClient();
+  const { data } = await supabase.rpc("needs_second_step");
+  return data === true;
 });
 
 export async function requireUser(next?: string): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) redirect(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
+  if (!user.secondStepDone && (await needsSecondStep())) redirect(twoStepPath(next));
   return user;
 }
 
+/** Whether the account is a platform admin. Admin powers also need the second step: see canUsePlatformConsole. */
 export const isPlatformAdmin = cache(async (): Promise<boolean> => {
   const user = await getCurrentUser();
   if (!user) return false;
@@ -28,6 +47,11 @@ export const isPlatformAdmin = cache(async (): Promise<boolean> => {
   const { data } = await supabase.from("platform_admins").select("user_id").eq("user_id", user.id).maybeSingle();
   return Boolean(data);
 });
+
+/** A platform admin who signed in with a code. Two-step login is required for the platform console. */
+export async function canUsePlatformConsole(): Promise<boolean> {
+  return Boolean((await getCurrentUser())?.secondStepDone) && (await isPlatformAdmin());
+}
 
 export type StaffContext = {
   user: SessionUser;
@@ -44,7 +68,8 @@ export type StaffContext = {
  * under RLS, so a user can never load a restaurant they are not a member of.
  */
 export const getStaffContext = cache(async (slug: string): Promise<StaffContext> => {
-  const user = await requireUser(`/dashboard/${slug}`);
+  const user = await getCurrentUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/dashboard/${slug}`)}`);
   const supabase = await getSupabaseServerClient();
 
   const { data: restaurant } = await supabase
@@ -52,7 +77,12 @@ export const getStaffContext = cache(async (slug: string): Promise<StaffContext>
     .select("*")
     .eq("slug", slug.toLowerCase())
     .maybeSingle();
-  if (!restaurant) notFound();
+  if (!restaurant) {
+    // The database also hides the restaurant from a session still waiting for its code. Asking
+    // only now keeps every other staff page free of an extra query.
+    if (!user.secondStepDone && (await needsSecondStep())) redirect(twoStepPath(`/dashboard/${slug}`));
+    notFound();
+  }
 
   const { data: memberships } = await supabase
     .from("staff_memberships")

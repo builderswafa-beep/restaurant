@@ -10,6 +10,7 @@ import { STAFF_RESTAURANT_COOKIE, STAFF_RESTAURANT_COOKIE_MAX_AGE } from "@/feat
 import {
   STAFF_EMAIL_SUFFIX, staffLoginEmail, staffSignInSchema, type StaffSignInInput,
 } from "@/features/staff/staff-login";
+import { twoStepPath, verifiedDevices } from "./two-step";
 import {
   forgotPasswordSchema,
   signInSchema,
@@ -35,7 +36,7 @@ export async function signInAction(input: SignInInput): Promise<ActionResult> {
   if (!parsed.success) return fromZodError(parsed.error);
 
   const supabase = await getSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
   });
@@ -52,8 +53,10 @@ export async function signInAction(input: SignInInput): Promise<ActionResult> {
     }
     return fail("Incorrect email or password.");
   }
+  const next = safeNextPath(parsed.data.next);
+  if (verifiedDevices(data.user.factors).length > 0) redirect(twoStepPath(next));
   await supabase.rpc("accept_staff_invitations");
-  redirect(safeNextPath(parsed.data.next));
+  redirect(next);
 }
 
 export async function signUpAction(input: SignUpInput): Promise<ActionResult<{ needsConfirmation: boolean }>> {
@@ -112,6 +115,7 @@ export async function updatePasswordAction(input: UpdatePasswordInput): Promise<
   if (!parsed.success) return fromZodError(parsed.error);
   const supabase = await getSupabaseServerClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error?.code === "insufficient_aal") redirect(twoStepPath("/account/password"));
   if (error) return fail(error.code === "same_password" ? "Choose a password you haven't used." : "Could not update the password.");
   return ok(null, "Password updated.");
 }

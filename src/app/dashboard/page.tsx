@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { ConfigRequired } from "@/components/config-required";
 import { Button } from "@/components/ui/button";
@@ -46,6 +46,12 @@ export default async function DashboardIndexPage() {
         <p className="text-muted-foreground text-sm">Signed in as {user.email}</p>
       </div>
 
+      {platformAdmin && !user.secondStepDone && (
+        <p className="border-warning/40 bg-warning/10 rounded-lg border px-4 py-3 text-sm">
+          Protect your admin account: set up two-step login. You need it to open the platform console.
+        </p>
+      )}
+
       {restaurants && restaurants.length > 0 ? (
         <ul className="divide-y rounded-lg border">
           {restaurants.map((r) => (
@@ -76,6 +82,13 @@ export default async function DashboardIndexPage() {
         {platformAdmin && (
           <Button asChild>
             <Link href="/platform">Platform console</Link>
+          </Button>
+        )}
+        {platformAdmin && (
+          <Button asChild variant="outline">
+            <Link href="/account/two-step">
+              <ShieldCheck /> Two-step login
+            </Link>
           </Button>
         )}
       </div>

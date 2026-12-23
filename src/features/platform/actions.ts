@@ -3,14 +3,13 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { describeDbError, fail, ok, type ActionResult } from "@/lib/actions";
-import { isPlatformAdmin } from "@/lib/auth/session";
+import { canUsePlatformConsole } from "@/lib/auth/session";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 const idSchema = z.uuid();
 
 async function requirePlatformAdmin() {
-  if (!(await isPlatformAdmin())) return false;
-  return true;
+  return canUsePlatformConsole();
 }
 
 export async function setRestaurantStatusAction(

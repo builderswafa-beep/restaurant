@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { isConfiguredAtRuntime } from "@/components/config-gate";
 import { ConfigRequired } from "@/components/config-required";
@@ -18,8 +18,9 @@ export const metadata: Metadata = { title: "Platform Console" };
 async function PlatformContent() {
   await connection();
   if (!(await isConfiguredAtRuntime())) return <ConfigRequired />;
-  await requireUser("/platform");
+  const user = await requireUser("/platform");
   if (!(await isPlatformAdmin())) notFound();
+  if (!user.secondStepDone) redirect("/account/two-step");
 
   const supabase = await getSupabaseServerClient();
   const [restaurantsRes, plansRes, flagsRes, announcementsRes, ticketsRes, auditRes] = await Promise.all([
@@ -43,11 +44,18 @@ async function PlatformContent() {
       <header className="bg-background/90 sticky top-0 z-20 border-b backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Logo />
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/dashboard">
-              <ArrowLeft className="size-4" /> Back to restaurants
-            </Link>
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/account/two-step">
+                <ShieldCheck className="size-4" /> <span className="max-sm:sr-only">Two-step login</span>
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/dashboard">
+                <ArrowLeft className="size-4" /> <span className="max-sm:sr-only">Back to restaurants</span>
+              </Link>
+            </Button>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">

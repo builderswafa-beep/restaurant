@@ -18,6 +18,13 @@ create table auth.users (
   created_at timestamptz not null default now()
 );
 
+create type auth.factor_status as enum ('unverified', 'verified');
+create table auth.mfa_factors (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  status auth.factor_status not null
+);
+
 create function auth.uid() returns uuid
 language sql stable
 as $$
