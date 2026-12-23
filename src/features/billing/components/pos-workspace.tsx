@@ -61,6 +61,7 @@ import {
 import type { ActiveSessionBilling, InvoiceRow, PosWorkspaceData } from "../data";
 import { InvoiceCustomerPanel } from "./invoice-customer-panel";
 import { AddToBillDialog } from "./add-to-bill-dialog";
+import { PosReceipt, PosReceiptPrintCopy } from "./pos-receipt";
 import { tableShort, tableTitle } from "@/lib/table-label";
 import { ChannelBadge, isDeliveryChannel } from "@/features/delivery/components/channel-badge";
 
@@ -83,6 +84,7 @@ export function PosWorkspace({
   restaurantName,
   branchId,
   currency,
+  timezone,
   data,
   menu,
   onlineProviders,
@@ -93,6 +95,7 @@ export function PosWorkspace({
   restaurantName: string;
   branchId: string;
   currency: string;
+  timezone: string;
   data: PosWorkspaceData;
   menu: GuestMenu;
   onlineProviders: { razorpay: boolean; stripe: boolean };
@@ -175,6 +178,17 @@ export function PosWorkspace({
     currentInvoices.find((i) => i.id === selectedInvoiceId) ?? currentInvoices[0] ?? null;
 
   const balanceMinor = activeInvoice ? Math.max(0, activeInvoice.total_minor - activeInvoice.paid_minor) : 0;
+
+  const receipt = activeInvoice
+    ? {
+        restaurantName,
+        currency,
+        timezone,
+        settings: data.settings,
+        invoice: activeInvoice,
+        tableLabel: activeSession?.tableCode ?? null,
+      }
+    : null;
 
   // Summary for the top card, from the bills and tables already loaded.
   const openBills = [...data.sessions.flatMap((s) => s.invoices), ...data.standaloneInvoices].filter(
@@ -1260,68 +1274,21 @@ export function PosWorkspace({
 
       {/* Printable Receipt Dialog */}
       <Dialog open={receiptOpen} onOpenChange={setReceiptOpen}>
-        <DialogContent className="max-w-sm print:border-0 print:shadow-none">
-          {activeInvoice ? (
-            <div className="space-y-3 font-mono text-xs">
-              <div className="text-center">
-                <p className="text-sm font-bold">{restaurantName}</p>
-                {data.settings.taxRegistrationNumber ? (
-                  <p>Tax ID: {data.settings.taxRegistrationNumber}</p>
-                ) : null}
-                {data.settings.receiptHeader ? <p className="mt-1">{data.settings.receiptHeader}</p> : null}
-                <p className="mt-1 font-semibold">{activeInvoice.invoice_number ?? "PROFORMA DRAFT"}</p>
-              </div>
-              <div className="border-y border-dashed py-2 space-y-1">
-                {activeInvoice.items.map((it) => (
-                  <div key={it.id} className="flex justify-between gap-2">
-                    <span>
-                      {it.quantity}x {it.description}
-                    </span>
-                    <span>{formatMoney(it.total_minor, currency)}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="space-y-1">
-                <div className="flex justify-between">
-                  <span>Subtotal</span>
-                  <span>{formatMoney(activeInvoice.subtotal_minor, currency)}</span>
-                </div>
-                {activeInvoice.discount_minor > 0 ? (
-                  <div className="flex justify-between">
-                    <span>Discount</span>
-                    <span>-{formatMoney(activeInvoice.discount_minor, currency)}</span>
-                  </div>
-                ) : null}
-                {activeInvoice.service_charge_minor > 0 ? (
-                  <div className="flex justify-between">
-                    <span>{data.settings.serviceChargeLabel}</span>
-                    <span>{formatMoney(activeInvoice.service_charge_minor, currency)}</span>
-                  </div>
-                ) : null}
-                {activeInvoice.tax_minor > 0 ? (
-                  <div className="flex justify-between">
-                    <span>Tax</span>
-                    <span>{formatMoney(activeInvoice.tax_minor, currency)}</span>
-                  </div>
-                ) : null}
-                <div className="flex justify-between border-t border-dashed pt-1 text-sm font-bold">
-                  <span>TOTAL</span>
-                  <span>{formatMoney(activeInvoice.total_minor, currency)}</span>
-                </div>
-              </div>
-              {data.settings.receiptFooter ? (
-                <p className="pt-2 text-center text-xs">{data.settings.receiptFooter}</p>
-              ) : null}
-              <DialogFooter className="print:hidden">
+        <DialogContent className="max-w-sm">
+          {receipt ? (
+            <>
+              <PosReceipt {...receipt} />
+              <DialogFooter>
                 <Button size="sm" onClick={() => window.print()}>
                   <Printer className="mr-1.5 size-3.5" />
                   Print
                 </Button>
               </DialogFooter>
-            </div>
+            </>
           ) : null}
         </DialogContent>
       </Dialog>
+      {receiptOpen && receipt ? <PosReceiptPrintCopy {...receipt} /> : null}
     </div>
   );
 }

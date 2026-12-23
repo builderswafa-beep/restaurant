@@ -55,6 +55,7 @@ export default async function PosPage({
         restaurantName={ctx.restaurant.name}
         branchId={branch.id}
         currency={ctx.restaurant.currency}
+        timezone={branch.timezone ?? ctx.restaurant.timezone}
         data={data}
         menu={menu}
         onlineProviders={{

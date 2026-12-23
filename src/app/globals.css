@@ -517,3 +517,49 @@
     font-size: 1rem;
   }
 }
+
+/*
+ * POS receipt on 58 mm and 80 mm thermal paper. The paper size comes from the printer
+ * driver, so the receipt fills whatever width it is given, up to 80 mm (which also keeps
+ * it receipt-sized on A4). Side padding keeps text off the strip thermal heads cannot
+ * reach. The named page leaves other printouts, such as table QR sheets, untouched.
+ */
+.receipt-print {
+  display: none;
+}
+@page receipt {
+  margin: 0;
+}
+@media print {
+  html:has(> body > .receipt-print),
+  body:has(> .receipt-print) {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color-scheme: light;
+  }
+  body:has(> .receipt-print) > :not(.receipt-print) {
+    display: none !important;
+  }
+  .receipt-print {
+    page: receipt;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 80mm;
+    /* 5mm a side; 1mm when the driver reports only the 48mm printable strip of a 58mm roll. */
+    padding: 3mm clamp(1mm, 50% - 24mm, 5mm);
+  }
+  .receipt-print * {
+    color: #000 !important;
+    border-color: #000 !important;
+    break-inside: avoid;
+  }
+  .receipt-print > *,
+  .receipt-print > * > * {
+    break-inside: auto;
+  }
+}
