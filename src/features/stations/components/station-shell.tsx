@@ -1,14 +1,15 @@
 "use client";
 
-import { useSyncExternalStore, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
-  Building2, ChefHat, ConciergeBell, CreditCard, KeyRound, LayoutDashboard, LogOut, Maximize2, Minimize2, Moon, Sun, UtensilsCrossed,
+  Building2, ChefHat, ConciergeBell, CreditCard, Download, KeyRound, LayoutDashboard, LogOut, Maximize2, Minimize2, Moon, Sun, UtensilsCrossed, WifiOff,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -17,7 +18,10 @@ import { signOutAction } from "@/features/auth/actions";
 import { selectBranchAction } from "@/features/dashboard/actions";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { cn } from "@/lib/utils";
+import { STATION_COOKIE } from "../pos-app";
 import { STATIONS, stationHref, type StationKey } from "../stations";
+import { InstallSteps, promptInstall, useInstallState } from "./install-app";
+import { PosAppHead } from "./pos-app-head";
 
 const STATION_ICON: Record<StationKey, LucideIcon> = { waiter: ConciergeBell, kitchen: ChefHat, pos: CreditCard };
 
@@ -53,6 +57,16 @@ function subscribeFullscreen(cb: () => void) {
 }
 const readFullscreen = () => Boolean(document.fullscreenElement);
 
+function subscribeOnline(cb: () => void) {
+  window.addEventListener("online", cb);
+  window.addEventListener("offline", cb);
+  return () => {
+    window.removeEventListener("online", cb);
+    window.removeEventListener("offline", cb);
+  };
+}
+const readOnline = () => navigator.onLine;
+
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   return (
@@ -81,6 +95,26 @@ export function StationShell(props: Props) {
   const fullscreen = useSyncExternalStore(subscribeFullscreen, readFullscreen, () => false);
   const initial = (props.userEmail?.trim()[0] ?? "D").toUpperCase();
 
+  const online = useSyncExternalStore(subscribeOnline, readOnline, () => true);
+  const install = useInstallState();
+  const canInstall = install === "ready" || install === "manual";
+  const [stepsOpen, setStepsOpen] = useState(false);
+  const installApp = () => {
+    if (install === "ready") void promptInstall();
+    else setStepsOpen(true);
+  };
+
+  // The installed app reopens on the screen this device used last.
+  const current = STATIONS.find((s) => pathname.startsWith(stationHref(slug, s.key)))?.key;
+  useEffect(() => {
+    if (current) document.cookie = `${STATION_COOKIE}=${current}; path=/station; max-age=31536000; samesite=lax`;
+  }, [current]);
+
+  // Shows a clear "No internet" page instead of a browser error (see public/sw.js).
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production") navigator.serviceWorker?.register("/sw.js", { scope: "/station/" }).catch(() => {});
+  }, []);
+
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.();
@@ -88,6 +122,7 @@ export function StationShell(props: Props) {
 
   return (
     <div className="bg-background flex min-h-dvh flex-col">
+      <PosAppHead slug={slug} />
       <header className="glass-strong sticky top-0 z-30 border-x-0 border-t-0 print:hidden">
         <div className="flex h-14 items-center gap-2 px-3 sm:px-5">
           {props.logoUrl ? (
@@ -193,6 +228,11 @@ export function StationShell(props: Props) {
                     <Link href={`/dashboard/${slug}/menu`}><UtensilsCrossed /> Dish availability</Link>
                   </DropdownMenuItem>
                 )}
+                {canInstall && (
+                  <DropdownMenuItem onClick={installApp}>
+                    <Download /> Install app
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem asChild>
                   <Link href="/dashboard"><Building2 /> Switch restaurant</Link>
                 </DropdownMenuItem>
@@ -207,7 +247,21 @@ export function StationShell(props: Props) {
             </DropdownMenu>
           </div>
         </div>
+        {!online && (
+          <p role="alert" className="bg-destructive flex items-center justify-center gap-2 px-3 py-2 text-center text-sm font-medium text-white dark:text-black">
+            <WifiOff className="size-4 shrink-0" aria-hidden /> No internet. Orders and payments can&apos;t be saved until it is back.
+          </p>
+        )}
       </header>
+      <Dialog open={stepsOpen} onOpenChange={setStepsOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Install Dinezoq POS</DialogTitle>
+            <DialogDescription>Open it from an icon, in its own window, like any other app.</DialogDescription>
+          </DialogHeader>
+          <InstallSteps />
+        </DialogContent>
+      </Dialog>
       <main className="flex-1 px-3 pt-4 pb-6 sm:px-5 lg:px-6 print:p-0">{children}</main>
     </div>
   );

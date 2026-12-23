@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { useTheme } from "next-themes";
 import {
-  BarChart3, Bell, MonitorSmartphone, Box, Building2, CalendarClock, ChefHat, ChevronsLeft, ChevronsRight, ClipboardList, CreditCard,
+  BarChart3, Bell, Download, MonitorSmartphone, Box, Building2, CalendarClock, ChefHat, ChevronsLeft, ChevronsRight, ClipboardList, CreditCard,
   FileText, Gift, LayoutDashboard, LayoutGrid, LogOut, Menu as MenuIcon, Monitor, Moon, Package, QrCode, Receipt,
   Settings, Star, Sun, Tag, Truck, UserCog, Users, UtensilsCrossed, KeyRound,
 } from "lucide-react";
@@ -294,6 +294,14 @@ export function DashboardShell(props: Props) {
                       </Link>
                     </DropdownMenuItem>
                   ))}
+                  {nav.some((n) => n.segment === "") && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link href={`/dashboard/${slug}/install`}><Download /> Install on devices</Link>
+                      </DropdownMenuItem>
+                    </>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}

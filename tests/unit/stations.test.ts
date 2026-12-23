@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { stationAccess, stationRedirect } from "@/features/stations/stations";
+import { startStation } from "@/features/stations/pos-app";
 import type { Permission } from "@/lib/auth/permissions";
 
 const role = (...perms: Permission[]) => (p: Permission) => perms.includes(p);
@@ -38,5 +39,14 @@ describe("staff screens", () => {
     const m = stationAccess(manager);
     expect(m.stationOnly).toBe(false);
     expect(stationRedirect("spoon", "orders", m)).toBeNull();
+  });
+});
+
+describe("installed app", () => {
+  it("reopens the device's last screen only if this person may use it", () => {
+    expect(startStation(["waiter", "kitchen", "pos"], "pos")).toBe("pos");
+    expect(startStation(["waiter"], "pos")).toBe("waiter");
+    expect(startStation(["waiter", "pos"], undefined)).toBe("waiter");
+    expect(startStation([], "pos")).toBeUndefined();
   });
 });

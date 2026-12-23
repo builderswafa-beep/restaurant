@@ -41,6 +41,14 @@ export async function proxy(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub);
   const { pathname, search } = request.nextUrl;
 
+  // The installed staff app starts at /station/<restaurant>: staff sign in with a username, not an email.
+  const appStart = /^\/station\/([^/]+)\/?$/.exec(pathname);
+  if (!signedIn && appStart && RESTAURANT_CODE_PATTERN.test(appStart[1])) {
+    const staffLogin = request.nextUrl.clone();
+    staffLogin.pathname = `/staff-login/${appStart[1]}`;
+    staffLogin.search = "";
+    return NextResponse.redirect(staffLogin);
+  }
   if (!signedIn && PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
