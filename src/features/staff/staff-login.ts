@@ -19,6 +19,11 @@ export function staffLoginEmail(restaurantId: string, username: string): string 
   return `${username}@r-${restaurantId}${STAFF_EMAIL_SUFFIX}`;
 }
 
+/** Whether an account is the one created for this username in this restaurant (never someone's own email account). */
+export function isStaffLoginAccount(email: string | null | undefined, restaurantId: string, username: string): boolean {
+  return email?.toLowerCase() === staffLoginEmail(restaurantId, username).toLowerCase();
+}
+
 /** What to show for an account: the username for staff logins, otherwise the email. */
 export function accountLabel(email: string | null | undefined): string | undefined {
   if (!email) return undefined;

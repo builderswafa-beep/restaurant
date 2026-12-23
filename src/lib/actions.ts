@@ -50,6 +50,10 @@ export function describeDbError(error: PgLikeError, fallback = "Something went w
 /** Only allow same-origin relative redirects (prevents open-redirects via ?next=). */
 export function safeNextPath(next: unknown, fallback = "/dashboard"): string {
   if (typeof next !== "string") return fallback;
-  if (!next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
-  return next;
+  // Browsers drop tabs and line breaks and read "\\" as "/", so "/<tab>/evil.com" would leave the site.
+  if (!next.startsWith("/") || /[\s\\]/.test(next)) return fallback;
+  const base = "https://same-origin.invalid";
+  if (!URL.canParse(next, base)) return fallback;
+  const url = new URL(next, base);
+  return url.origin === base && !url.pathname.startsWith("//") ? next : fallback;
 }

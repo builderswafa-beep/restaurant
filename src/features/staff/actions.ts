@@ -10,6 +10,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import {
   createStaffLoginSchema,
+  isStaffLoginAccount,
   resetStaffPasswordSchema,
   staffLoginEmail,
   type CreateStaffLoginInput,
@@ -301,6 +302,13 @@ async function loadStaffLogin(
   if (!ctx.can("staff.manage", membership.branch_id)) return { ok: false, error: fail(NO_PERMISSION) };
   const { data: role } = await supabase.from("roles").select("is_owner").eq("id", membership.role_id).maybeSingle();
   if (role?.is_owner && !ctx.isOwner) return { ok: false, error: fail("Only the restaurant owner can change an owner's login.") };
+  // The username column alone is not proof: only touch the account created for this username here.
+  const admin = adminOrNull();
+  if (!admin) return { ok: false, error: fail(ADMIN_MISSING) };
+  const { data: account, error: accountError } = await admin.auth.admin.getUserById(membership.user_id);
+  if (accountError || !isStaffLoginAccount(account.user?.email, ctx.restaurant.id, membership.login_username)) {
+    return { ok: false, error: fail("Staff login not found.") };
+  }
   return {
     ok: true,
     membership: { id: membership.id, user_id: membership.user_id, login_username: membership.login_username, branch_id: membership.branch_id },
